@@ -9,6 +9,7 @@ import {
   Languages,
   Palette,
   Martini,
+  Users,
 } from "lucide-react";
 import { useThemeStore } from "@/stores/useThemeStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
@@ -168,6 +169,15 @@ export function Header({ settingsOpen, onOpenSettings, onCloseSettings }: Props)
             >
               <span className="flex items-center gap-1">
                 <Palette className="w-3.5 h-3.5" /> {t("header.draw")}
+              </span>
+            </button>
+            <button
+              onClick={() => setView("team")}
+              className={navTab(view === "team")}
+              title={t("team.title")}
+            >
+              <span className="flex items-center gap-1">
+                <Users className="w-3.5 h-3.5" /> {t("team.title")}
               </span>
             </button>
           </>

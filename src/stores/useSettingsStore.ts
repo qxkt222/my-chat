@@ -1,22 +1,19 @@
+// stores/useSettingsStore.ts — 设置 store 入口
+//
+// 拆分说明（只搬家，不改行为）：
+//   子目录 useSettingsStore/ 下按职责存放类型、默认值与持久化解析；
+//   本文件保留 create() 组装、状态字段与 action 实现。
+//   外部 `import ... from "@/stores/useSettingsStore"` 的路径与公开名称不变。
 import { create } from "zustand";
 import type {
-  DrawEngine,
-  ModelConfig,
   ModelParameters,
   SamplerPreset,
   ModelWrapper,
   ProjectInstruction,
-  BudgetConfig,
   ConnectionProfile,
 } from "@/types";
 import { BUILTIN_REGEX_RULES, type RegexRule } from "@/lib/regex-format";
-import { sanitizeContextWindow } from "@/lib/context-budget";
-import {
-  sanitizeBudgetConfig,
-  sanitizeConnectionProfiles,
-  sanitizeRegexRules,
-  sanitizeStringArray,
-} from "@/lib/persist-sanitize";
+import { sanitizeConnectionProfiles, sanitizeRegexRules } from "@/lib/persist-sanitize";
 import {
   dbSaveModel,
   dbListModelsDecrypted,
@@ -25,421 +22,37 @@ import {
   dbSaveSetting,
   logDiag,
 } from "@/lib/tauri";
+import {
+  BUILTIN_SAMPLERS,
+  DEFAULT_BUDGET,
+  DEFAULT_DRAW_CONFIG,
+  DEFAULT_DRAW_DEFAULTS,
+  DEFAULT_PARAMS,
+  defaultScopedValues,
+  readInitialScope,
+} from "./useSettingsStore/defaults";
+import {
+  parseParams,
+  patchScope,
+  readDrawConfig,
+  readScopedValues,
+  scopedSettingKey,
+} from "./useSettingsStore/parse";
+import { normalizeApiUrl } from "./useSettingsStore/api-url";
+import type { SettingsState, SettingsScope, ScopedSettingsValues } from "./useSettingsStore/types";
 
-/** 工作区子模式：设置「值」按这两套分开存（数据类内容仍全局共享） */
-export type SettingsScope = "chat" | "work";
-
-// ── 绘图全局配置(阶段 2c2):不分 scope,引擎/服务地址与对话行为无关 ──
-/** 绘图引擎设置：chat-model = 沿用当前聊天模型(旧行为)，其余为独立出图服务 */
-export type DrawEngineSetting = DrawEngine | "chat-model";
-
-/** 默认出图参数(存为 `draw_defaults` JSON) */
-export interface DrawDefaults {
-  size: string;
-  steps: number;
-  cfgScale: number;
-  seed: number;
-  sampler: string;
-}
-
-export interface DrawConfig {
-  engine: DrawEngineSetting;
-  baseUrl: string;
-  apiKey: string;
-  model: string;
-  defaults: DrawDefaults;
-  comfyWorkflow: string;
-}
-
-export const DEFAULT_DRAW_DEFAULTS: DrawDefaults = {
-  size: "1024x1024",
-  steps: 20,
-  cfgScale: 7,
-  seed: -1,
-  sampler: "",
-};
-
-export const DEFAULT_DRAW_CONFIG: DrawConfig = {
-  engine: "chat-model",
-  baseUrl: "",
-  apiKey: "",
-  model: "",
-  defaults: { ...DEFAULT_DRAW_DEFAULTS },
-  comfyWorkflow: "",
-};
-
-/** 每个 scope 独立的一份设置值 */
-export interface ScopedSettingsValues {
-  activeModel: string;
-  defaultParameters: ModelParameters;
-  budgetConfig: BudgetConfig;
-  globalInstruction: string;
-  thinkingEnabled: boolean;
-  reasoningEffort: "low" | "medium" | "high" | "max";
-  stoppingStrings: string[];
-}
-
-interface SettingsState {
-  appDir: string;
-  models: ModelConfig[];
-  activeModel: string;
-  defaultParameters: ModelParameters;
-  loaded: boolean;
-  /** 当前编辑/生效的子模式 scope */
-  scope: SettingsScope;
-  /** 两套独立设置值（顶层字段始终是 scope 对应的一份） */
-  scopes: Record<SettingsScope, ScopedSettingsValues>;
-  /** 采样器预设(酒馆 API 响应配置存档) */
-  samplerPresets: SamplerPreset[];
-  /** AI 回复 Regex 后处理规则(内置 + 自定义) */
-  regexRules: RegexRule[];
-  /** 模型包装器预设(模型+知识库+工具+人设 打包,Open WebUI 式) */
-  modelWrappers: ModelWrapper[];
-  /** 三层指令作用域:项目级指令(全局 < 项目/知识库 < 会话) */
-  projectInstructions: ProjectInstruction[];
-  /** 全局自定义指令(作用域最低层) */
-  globalInstruction: string;
-  /** Token 预算系统配置(监控 + 手动/自动双模式) */
-  budgetConfig: BudgetConfig;
-  /** 停止字符串(酒馆 Stopping Strings):生成到这些串时提前终止;每行一个 */
-  stoppingStrings: string[];
-  /** 连接配置档案(酒馆 Connection Profiles):多套 API 连接一键切换 */
-  connectionProfiles: ConnectionProfile[];
-  /** Reasoning model controls (global): thinking on/off + effort level */
-  thinkingEnabled: boolean;
-  reasoningEffort: "low" | "medium" | "high" | "max";
-  /** 绘图全局配置(引擎/服务地址/密钥/默认参数/ComfyUI 工作流) */
-  drawConfig: DrawConfig;
-  /** 更新并立即落盘绘图配置(设置键:draw_engine/draw_base_url/draw_api_key/…) */
-  setDrawConfig: (patch: Partial<DrawConfig>) => Promise<void>;
-  load: () => Promise<void>;
-  save: () => Promise<void>;
-  /** 切换生效 scope：把顶层字段换成该 scope 的值（不落盘） */
-  applyScope: (mode: SettingsScope) => void;
-  addModel: (model: ModelConfig) => void;
-  updateModel: (name: string, patch: Partial<ModelConfig>) => void;
-  removeModel: (name: string) => void;
-  setActiveModel: (name: string) => void;
-  setDefaultParameters: (params: ModelParameters) => void;
-  setThinkingConfig: (enabled: boolean, effort: "low" | "medium" | "high" | "max") => void;
-  /** Token 预算:保存配置(自动/手动 + 使用率 + 缺省窗口) */
-  setBudgetConfig: (cfg: BudgetConfig) => Promise<void>;
-  /** F5 轻量持久化：只写 active_model 单条设置（不重写全部模型） */
-  persistActiveModel: (name: string) => void;
-  /** F5 轻量持久化：只重写单个模型记录（含其 parameters） */
-  persistModel: (name: string) => void;
-  /** 采样器预设 CRUD */
-  saveSamplerPreset: (p: SamplerPreset) => Promise<void>;
-  removeSamplerPreset: (id: string) => Promise<void>;
-  /** 采样器应用到当前模型(合并进 model.parameters 并落盘) */
-  applySamplerToActive: (s: Omit<SamplerPreset, "id" | "name">) => Promise<void>;
-  /** Regex 规则:保存(增改)/删除/切换启用 */
-  saveRegexRule: (r: RegexRule) => Promise<void>;
-  removeRegexRule: (id: string) => Promise<void>;
-  toggleRegexRule: (id: string) => Promise<void>;
-  /** 模型包装器:保存/删除/应用(切模型 + 切知识库 + 注入指令) */
-  saveModelWrapper: (w: ModelWrapper) => Promise<void>;
-  removeModelWrapper: (id: string) => Promise<void>;
-  /** 项目级指令:保存/删除 */
-  saveProjectInstruction: (p: ProjectInstruction) => Promise<void>;
-  removeProjectInstruction: (id: string) => Promise<void>;
-  setGlobalInstruction: (s: string) => Promise<void>;
-  setStoppingStrings: (ss: string[]) => Promise<void>;
-  /** 连接档案:保存当前模型连接为档案 */
-  saveConnectionProfile: (p: ConnectionProfile) => Promise<void>;
-  /** 连接档案:删除 */
-  removeConnectionProfile: (id: string) => Promise<void>;
-  /** 连接档案:应用到当前激活模型(覆盖 api_url/api_key/model 并落盘) */
-  applyConnectionProfile: (id: string) => Promise<boolean>;
-}
-
-const DEFAULT_PARAMS: ModelParameters = { temperature: 0.7, max_tokens: 2048 };
-
-/** Token 预算默认:自动模式 + 90% 使用率 + 缺省 8k 窗口 */
-const DEFAULT_BUDGET: BudgetConfig = {
-  mode: "auto",
-  usage_pct: 90,
-  default_context_window: 8192,
-};
-
-const BUILTIN_SAMPLERS: SamplerPreset[] = [
-  {
-    id: "sampler-default-rp",
-    name: "RP 默认(酒馆风格)",
-    temperature: 0.8,
-    top_p: 0.95,
-    repetition_penalty: 1.1,
-  },
-  {
-    id: "sampler-local-dry",
-    name: "本地后端(DRY+重复抑制)",
-    temperature: 0.9,
-    dry_multiplier: 0.8,
-    dry_base: 1.75,
-    dry_allowed_length: 2,
-  },
-];
-
-function parseParams(raw: string | undefined): ModelParameters {
-  if (!raw) return {};
-  try {
-    const obj = JSON.parse(raw) as Record<string, unknown>;
-    const out: ModelParameters = {};
-    if (typeof obj.temperature === "number") out.temperature = obj.temperature;
-    if (typeof obj.max_tokens === "number") out.max_tokens = obj.max_tokens;
-    // Token 预算:模型上下文窗口(缺省保守 8192,可手动覆盖)。
-    // T-112: 0/NaN/负数与过小值在这里就收敛,坏数据不得进入发送链路。
-    const contextWindow = sanitizeContextWindow(obj.context_window);
-    if (contextWindow !== undefined) out.context_window = contextWindow;
-    if (typeof obj.top_p === "number") out.top_p = obj.top_p;
-    if (typeof obj.top_k === "number") out.top_k = obj.top_k;
-    if (typeof obj.repetition_penalty === "number") out.repetition_penalty = obj.repetition_penalty;
-    if (typeof obj.frequency_penalty === "number") out.frequency_penalty = obj.frequency_penalty;
-    if (typeof obj.presence_penalty === "number") out.presence_penalty = obj.presence_penalty;
-    if (typeof obj.min_p === "number") out.min_p = obj.min_p;
-    if (typeof obj.mirostat === "number") out.mirostat = obj.mirostat;
-    if (typeof obj.mirostat_tau === "number") out.mirostat_tau = obj.mirostat_tau;
-    if (typeof obj.mirostat_eta === "number") out.mirostat_eta = obj.mirostat_eta;
-    if (typeof obj.dry_multiplier === "number") out.dry_multiplier = obj.dry_multiplier;
-    if (typeof obj.dry_base === "number") out.dry_base = obj.dry_base;
-    if (typeof obj.dry_allowed_length === "number") out.dry_allowed_length = obj.dry_allowed_length;
-    if (typeof obj.dry_penalty_last_n === "number") out.dry_penalty_last_n = obj.dry_penalty_last_n;
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function parseDrawDefaults(raw: string | undefined): DrawDefaults {
-  if (!raw) return { ...DEFAULT_DRAW_DEFAULTS };
-  try {
-    const obj = JSON.parse(raw) as Record<string, unknown>;
-    const num = (camel: string, snake: string, fallback: number): number => {
-      const v = obj[camel] ?? obj[snake];
-      return typeof v === "number" && Number.isFinite(v) ? v : fallback;
-    };
-    return {
-      size: typeof obj.size === "string" && obj.size.trim() ? obj.size : DEFAULT_DRAW_DEFAULTS.size,
-      steps: num("steps", "steps", DEFAULT_DRAW_DEFAULTS.steps),
-      cfgScale: num("cfgScale", "cfg_scale", DEFAULT_DRAW_DEFAULTS.cfgScale),
-      seed: num("seed", "seed", DEFAULT_DRAW_DEFAULTS.seed),
-      sampler: typeof obj.sampler === "string" ? obj.sampler : DEFAULT_DRAW_DEFAULTS.sampler,
-    };
-  } catch {
-    return { ...DEFAULT_DRAW_DEFAULTS };
-  }
-}
-
-function parseDrawEngine(raw: string | undefined): DrawEngineSetting {
-  return raw === "openai" || raw === "comfyui" || raw === "sdwebui" ? raw : "chat-model";
-}
-
-/**
- * 读全局绘图配置。单个 key 失败只回退默认值,不拖垮其它设置
- * (与 readScopedValues 同样是「坏一条不影响全局」的策略)。
- */
-async function readDrawConfig(): Promise<DrawConfig> {
-  const safe = async (key: string): Promise<string> => {
-    try {
-      return (await dbGetSetting(key)) || "";
-    } catch {
-      return "";
-    }
-  };
-  const [engine, baseUrl, apiKey, model, defaults, comfyWorkflow] = await Promise.all([
-    safe("draw_engine"),
-    safe("draw_base_url"),
-    safe("draw_api_key"),
-    safe("draw_model"),
-    safe("draw_defaults"),
-    safe("draw_comfy_workflow"),
-  ]);
-  return {
-    engine: parseDrawEngine(engine),
-    baseUrl,
-    apiKey,
-    model,
-    defaults: parseDrawDefaults(defaults),
-    comfyWorkflow,
-  };
-}
-
-/** 工作 scope 沿用历史 key；对话 scope 用 `${key}#chat` —— 旧数据天然继续属于「工作」 */
-export function scopedSettingKey(base: string, scope: SettingsScope): string {
-  return scope === "chat" ? `${base}#chat` : base;
-}
-
-/** api_url 归一化结果；reason 供向导选择提示文案。 */
-export type ApiUrlNormalization =
-  | { ok: true; url: string; changed: boolean }
-  | { ok: false; reason: "empty" | "scheme" | "invalid" };
-
-/** 无 scheme 的输入是否「像主机名」——避免把误贴的 API key 补成 http://sk-xxx */
-function looksLikeHost(parsed: URL): boolean {
-  const host = parsed.hostname;
-  return (
-    host === "localhost" ||
-    host.includes(".") ||
-    host.startsWith("[") || // IPv6 字面量（URL.hostname 带动方括号）
-    parsed.port !== ""
-  );
-}
-
-/**
- * 把用户输入的 api_url 归一化为 http(s) 地址（T-033）。
- *
- * - 缺 scheme 且形如 `host:port/path` → 自动补 `http://`；
- * - 非 http(s) scheme → 拒绝（reason: "scheme"），不允许保存；
- * - 保存前统一去首尾空白与尾斜杠。
- *
- * 与 Rust `normalize_api_url` 保持同一套判定，避免「前端能存、后端自愈丢弃」。
- */
-export function normalizeApiUrl(raw: string): ApiUrlNormalization {
-  const input = raw.trim();
-  if (!input) return { ok: false, reason: "empty" };
-  if (/[\s\u0000-\u001f\u007f]/.test(input)) return { ok: false, reason: "invalid" };
-
-  const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\//.exec(input);
-  let candidate: string;
-  if (schemeMatch) {
-    const scheme = schemeMatch[1]?.toLowerCase() ?? "";
-    if (scheme !== "http" && scheme !== "https") return { ok: false, reason: "scheme" };
-    candidate = input;
-  } else {
-    if (input.startsWith("/") || input.startsWith("\\")) {
-      return { ok: false, reason: "invalid" };
-    }
-    candidate = `http://${input}`;
-  }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(candidate);
-  } catch {
-    return { ok: false, reason: "invalid" };
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return { ok: false, reason: "scheme" };
-  }
-  if (!parsed.hostname) return { ok: false, reason: "invalid" };
-  if (!schemeMatch && !looksLikeHost(parsed)) return { ok: false, reason: "invalid" };
-
-  const url = candidate.replace(/\/+$/, "");
-  return { ok: true, url, changed: url !== raw };
-}
-
-const WORK_SUB_MODE_STORAGE_KEY = "work_sub_mode";
-
-/**
- * 启动时读子模式。直接读 localStorage 而不是 import useAppModeStore：
- * useAppModeStore 不应反向依赖设置 store，避免循环依赖。
- */
-function readInitialScope(): SettingsScope {
-  try {
-    if (
-      typeof localStorage !== "undefined" &&
-      localStorage.getItem(WORK_SUB_MODE_STORAGE_KEY) === "chat"
-    ) {
-      return "chat";
-    }
-  } catch {
-    /* ignore */
-  }
-  return "work";
-}
-
-function defaultScopedValues(): ScopedSettingsValues {
-  return {
-    activeModel: "",
-    defaultParameters: { ...DEFAULT_PARAMS },
-    budgetConfig: { ...DEFAULT_BUDGET },
-    globalInstruction: "",
-    thinkingEnabled: true,
-    reasoningEffort: "high",
-    stoppingStrings: [],
-  };
-}
-
-/**
- * 读一套 scope 的值。fallback 是「这个 key 缺失时」的取值：
- * 工作 scope 传默认值，对话 scope 传工作 scope 的值（首次继承，不落盘）。
- */
-async function readScopedValues(
-  scope: SettingsScope,
-  fallback: ScopedSettingsValues
-): Promise<ScopedSettingsValues> {
-  const values: ScopedSettingsValues = {
-    activeModel: fallback.activeModel,
-    defaultParameters: { ...fallback.defaultParameters },
-    budgetConfig: { ...fallback.budgetConfig },
-    globalInstruction: fallback.globalInstruction,
-    thinkingEnabled: fallback.thinkingEnabled,
-    reasoningEffort: fallback.reasoningEffort,
-    stoppingStrings: [...fallback.stoppingStrings],
-  };
-  const read = (base: string) => dbGetSetting(scopedSettingKey(base, scope));
-
-  try {
-    const raw = await read("active_model");
-    if (raw) values.activeModel = raw;
-  } catch {
-    /* ignore */
-  }
-  try {
-    const raw = await read("default_parameters");
-    if (raw) values.defaultParameters = { ...DEFAULT_PARAMS, ...parseParams(raw) };
-  } catch {
-    /* ignore */
-  }
-  try {
-    const raw = await read("thinking_config");
-    if (raw) {
-      const cfg = JSON.parse(raw) as { enabled?: unknown; effort?: unknown };
-      if (typeof cfg.enabled === "boolean") values.thinkingEnabled = cfg.enabled;
-      // 逐字面量比较而不是 includes()：这样 TS 会把类型收窄，不需要断言
-      if (
-        cfg.effort === "low" ||
-        cfg.effort === "medium" ||
-        cfg.effort === "high" ||
-        cfg.effort === "max"
-      ) {
-        values.reasoningEffort = cfg.effort;
-      }
-    }
-  } catch {
-    /* ignore bad JSON */
-  }
-  try {
-    const raw = await read("global_instruction");
-    if (raw) values.globalInstruction = raw;
-  } catch {
-    /* ignore */
-  }
-  try {
-    const raw = await read("budget_config");
-    if (raw) values.budgetConfig = sanitizeBudgetConfig(JSON.parse(raw));
-  } catch {
-    /* ignore */
-  }
-  try {
-    const raw = await read("stopping_strings");
-    if (raw) values.stoppingStrings = sanitizeStringArray(JSON.parse(raw));
-  } catch {
-    /* ignore */
-  }
-  return values;
-}
-
-/** 把补丁写进当前 scope；调用处仍需同步顶层字段（顶层 = 当前 scope 的镜像） */
-function patchScope(
-  state: SettingsState,
-  patch: Partial<ScopedSettingsValues>
-): Record<SettingsScope, ScopedSettingsValues> {
-  return {
-    ...state.scopes,
-    [state.scope]: { ...state.scopes[state.scope], ...patch },
-  };
-}
+// 公开类型/常量/函数（名称与拆分前完全一致）
+export type {
+  SettingsScope,
+  DrawEngineSetting,
+  DrawDefaults,
+  DrawConfig,
+  ScopedSettingsValues,
+} from "./useSettingsStore/types";
+export type { ApiUrlNormalization } from "./useSettingsStore/api-url";
+export { DEFAULT_DRAW_DEFAULTS, DEFAULT_DRAW_CONFIG } from "./useSettingsStore/defaults";
+export { scopedSettingKey } from "./useSettingsStore/parse";
+export { normalizeApiUrl } from "./useSettingsStore/api-url";
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   appDir: "",

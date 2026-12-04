@@ -5,79 +5,34 @@ import {
   RefreshCw,
   Database,
   Layers,
-  X,
   FileText,
   Sparkles,
   Package,
 } from "lucide-react";
-import { useAppModeStore, type AppMode, type WorkSubMode } from "@/stores/useAppModeStore";
+import { useAppModeStore } from "@/stores/useAppModeStore";
 import { showToast } from "@/components/ui/Toast";
 import { useChatStore } from "@/stores/useChatStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useConversationStore } from "@/stores/useConversationStore";
 import { useKnowledgeStore } from "@/stores/useKnowledgeStore";
 import { useSkillStore } from "@/stores/useSkillStore";
-import { useMemoryStore } from "@/stores/useMemoryStore";
-import { pluginAPI } from "@/plugin/PluginHost";
-import { SLASH_COMMANDS } from "@/plugin/commands";
-import {
-  mcpListServers,
-  mcpListLiteTools,
-  ragSearch,
-  ragRerank,
-  logDiag,
-  type RagResult,
-} from "@/lib/tauri";
+import { type RagResult } from "@/lib/tauri";
 import { useT } from "@/lib/i18n";
-import { countTokens } from "@/lib/token-counter";
 import { detectChainTrigger, detectMentionQuery } from "./input-triggers";
-import { createLiteAllowStep, runMcpChain, runMcpStep, type AllowStep } from "./mcp-step";
-import { AtMentionMenu, type MentionSelection, type AtMentionMenuHandle } from "./AtMentionMenu";
+import { type MentionSelection, type AtMentionMenuHandle } from "./AtMentionMenu";
 import { setCodeInsertHandler } from "@/lib/code-insert";
-import { loadChains, runPromptChain, type PromptChain } from "@/lib/prompt-chain";
+import { loadChains, type PromptChain } from "@/lib/prompt-chain";
 import type { Message, Skill, ModelWrapper } from "@/types";
+import { useSendPipeline, useRunChain } from "./chat-input/useSendPipeline";
+import { InputOverlays } from "./chat-input/InputOverlays";
+import { InputAccessories } from "./chat-input/InputAccessories";
+
+export { capabilitiesFor } from "./chat-input/capabilities";
+export type { ChatCapabilities } from "./chat-input/capabilities";
 
 interface Props {
   quoted?: Message | null;
   onClearQuote?: () => void;
-}
-
-/** 输入区可用的能力集合 */
-export interface ChatCapabilities {
-  skills: boolean;
-  knowledge: boolean;
-  mcp: boolean;
-  projectInstructions: boolean;
-  compare: boolean;
-}
-
-const FULL_CAPABILITIES: ChatCapabilities = {
-  skills: true,
-  knowledge: true,
-  mcp: true,
-  projectInstructions: true,
-  compare: true,
-};
-
-const LITE_CAPABILITIES: ChatCapabilities = {
-  // 技能 / 知识库 / MCP 在对话模式都「可用但受限」：
-  // 技能仅 lite_enabled、MCP 仅白名单；知识库 RAG 完全恢复。
-  skills: true,
-  knowledge: true,
-  mcp: true,
-  projectInstructions: false,
-  compare: false,
-};
-
-/**
- * 工作区子模式 → 能力集合。
- * 「对话」= 轻量：技能仅 lite_enabled、MCP 仅白名单、知识库可用、无项目指令、无多模型对比；
- * 「工作」= 全能力。酒馆模式不参与该判定（保持原有逻辑，即使 workSubMode 有残留值）。
- */
-export function capabilitiesFor(mode: AppMode, workSubMode: WorkSubMode): ChatCapabilities {
-  return mode === "work" && workSubMode === "chat"
-    ? { ...LITE_CAPABILITIES }
-    : { ...FULL_CAPABILITIES };
 }
 
 export function ChatInput({ quoted, onClearQuote }: Props) {
@@ -161,335 +116,33 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
     );
   };
 
-  const handleSend = useCallback(async () => {
-    const content = input.trim();
-    // T-034: 门闩必须在任何 await 之前同步置位。旧实现里 RAG/rerank/技能工具
-    // 的 await 都发生在 isStreaming 置位之前，期间可并发进入两条 sendMessage。
-    if (!content || isStreaming || isCompressing || sendingRef.current) return;
-    sendingRef.current = true;
-    setSending(true);
-    try {
-      const convStore = useConversationStore.getState();
-      // T-034: 预处理开始即钉住目标会话；期间切换 activeId 不会写错会话，
-      // 本轮 systemPrompt 也取自这个会话。
-      const pinnedConvId = convStore.activeId;
-
-      // Slash command (plugin dispatch) — no model required
-      if (content.startsWith("/")) {
-        const [cmdRawRaw, ...rest] = content.slice(1).split(/\s+/);
-        const cmdRaw = cmdRawRaw ?? "";
-        const args = rest.join(" ");
-        setInput("");
-        if (textareaRef.current) textareaRef.current.style.height = "auto";
-
-        let convId = convStore.activeId;
-        if (!convId) {
-          const conv = await convStore.create();
-          convId = conv.id;
-        }
-
-        const userMsg = {
-          id: crypto.randomUUID(),
-          role: "user" as const,
-          content,
-          timestamp: new Date().toISOString(),
-        };
-        await convStore.addMessage(convId, userMsg);
-
-        let result: string | null = null;
-
-        // 工具调用阶段化状态(工具阶段状态):初始化→调用中→读取结果→完成,
-        // 在输入区上方显示当前阶段,避免长工具调用看起来像卡死
-        const setStage = (stage: string) =>
-          setToolStatus({ server: cmdRaw, tool: stage.split(" ")[0] || cmdRaw, stage });
-
-        // MCP tool chain: /mcp <server> <tool> [argsJson] :: <tool2> [argsJson] :: ...
-        // 步骤解析与顺序执行已抽到 ./mcp-step.ts 的 runMcpChain
-        if (cmdRaw.toLowerCase() === "mcp") {
-          if (args) {
-            try {
-              if (isLite) {
-                // 对话模式：只放行 mcpListLiteTools() 白名单内的 (server.id, tool)。
-                // 白名单为空 → 每一步都被拒绝并返回明确说明，且不发起 MCP IPC。
-                const allowStep = createLiteAllowStep(await mcpListLiteTools());
-                result = await runMcpChain(args, setStage, allowStep);
-              } else {
-                result = await runMcpChain(args, setStage);
-              }
-            } catch (e) {
-              result = `${t("chat.mcpCallFailed")}${e}`;
-            } finally {
-              setToolStatus(null);
-            }
-          } else {
-            result = t("chat.mcpUsage");
-          }
-        }
-
-        if (result === null) {
-          setStage(t("tool.calling"));
-          try {
-            result = await pluginAPI.executeCommand(cmdRaw.toLowerCase(), args);
-          } finally {
-            setToolStatus(null);
-          }
-        }
-
-        if (result != null) {
-          const asmMsg = {
-            id: crypto.randomUUID(),
-            role: "assistant" as const,
-            content: result,
-            timestamp: new Date().toISOString(),
-          };
-          await convStore.addMessage(convId, asmMsg);
-        } else {
-          await convStore.addMessage(convId, {
-            id: crypto.randomUUID(),
-            role: "assistant" as const,
-            content: t("chat.unknownCmd", {
-              cmd: cmdRaw,
-              list: SLASH_COMMANDS.map((c) => "/" + c.cmd).join("、"),
-            }),
-            timestamp: new Date().toISOString(),
-          });
-        }
-        return;
-      }
-
-      if (!model) return;
-
-      setInput("");
-      if (textareaRef.current) textareaRef.current.style.height = "auto";
-
-      // Build RAG context if enabled(结构化检索:候选片段 + rerank 重排 + 来源卡)
-      // 知识库在对话子模式同样可用（能力矩阵：两种子模式都保留 RAG）
-      let knowledgeContext: string | undefined;
-      let sources: RagResult[] = [];
-      if (ragEnabled && activeBaseId) {
-        try {
-          // 1) 结构化检索(hybrid = BM25 + 向量 + RRF;mode 切换走双模式分流)
-          sources = await ragSearch(content, { kbId: activeBaseId, topK: 5, mode: ragMode });
-          // 2) LLM rerank:候选 top-5 交给当前模型按相关性重排(费 token,可选)
-          if (ragRerankEnabled && sources.length > 1) {
-            try {
-              const order = await ragRerank(
-                content,
-                sources.map((s) => s.content),
-                { api_url: model.api_url, api_key: model.api_key, model: model.model }
-              );
-              if (order.length > 0) {
-                const byOrder = order
-                  .map((i) => sources[i])
-                  .filter((s): s is RagResult => !!s)
-                  .concat(sources.filter((_, i) => !order.includes(i)));
-                sources = byOrder.slice(0, 5);
-              }
-            } catch {
-              /* rerank 失败静默,用原始顺序 */
-            }
-          }
-          // 3) 拼上下文(片段内容,来源信息在发送后以来源卡展示)
-          knowledgeContext = sources
-            .map((s) => s.content)
-            .join("\n\n---\n\n")
-            .slice(0, 9000);
-        } catch (e: unknown) {
-          // 知识库注入整体失败，会让用户以为「这次带了知识」其实没带 —— 必须留痕
-          logDiag(`knowledge inject failed: ${String(e)}`);
-        }
-      }
-      setLastSources(sources);
-
-      // Prepend quoted message (Chatbox Message Quoting) as markdown blockquote
-      let finalContent = content;
-      if (quoted?.content) {
-        const quoteText = quoted.content.replace(/\n/g, "\n> ").slice(0, 600);
-        const who = quoted.model
-          ? `${quoted.model}`
-          : quoted.role === "user"
-            ? t("chat.quoteUser")
-            : t("chat.quoteAI");
-        finalContent = `> **${t("chat.quoteBy", { who })}**：\n> ${quoteText}\n\n${content}`;
-      }
-      onClearQuote?.();
-
-      // 三层指令作用域(全局 < 项目/知识库 < 会话):合并后作为 systemPrompt 基础
-      // 对话子模式：技能仅 lite_enabled 可用，项目指令不应用
-      // （全局指令/会话提示词属于用户既有上下文，保留）
-      const activeSkill = isLite ? (skill && skill.lite_enabled ? skill : null) : skill;
-      // T-034: 会话级提示词也按钉住的会话取 —— 预处理期间切走不能换掉本轮人设。
-      const liveConvStore = useConversationStore.getState();
-      const activeConv = pinnedConvId
-        ? (liveConvStore.allConversations.find((c) => c.id === pinnedConvId) ??
-          liveConvStore.conversations.find((c) => c.id === pinnedConvId))
-        : liveConvStore.getActive();
-      const settingsState = useSettingsStore.getState();
-      let systemPrompt = activeSkill?.systemPrompt || activeConv?.system_prompt || undefined;
-      // 会话级系统提示词优先,否则按作用域合并:全局指令 + 命中当前知识库的项目指令
-      if (!systemPrompt) {
-        const scoped: string[] = [];
-        if (settingsState.globalInstruction.trim()) {
-          scoped.push(settingsState.globalInstruction.trim());
-        }
-        if (!isLite) {
-          const proj = settingsState.projectInstructions.filter(
-            (p) => !p.kbId || p.kbId === activeBaseId
-          );
-          for (const p of proj) {
-            if (p.instruction.trim()) scoped.push(p.instruction.trim());
-          }
-        }
-        if (scoped.length > 0) systemPrompt = scoped.join("\n\n");
-      }
-
-      // Agent 记忆：技能绑定的记忆标签 → 注入长期记忆（稳定前缀，缓存友好）
-      if (activeSkill) {
-        const memText = useMemoryStore
-          .getState()
-          .byTags(JSON.parse(activeSkill.memory_tags || "[]") as string[]);
-        if (memText) {
-          systemPrompt = systemPrompt ? `${systemPrompt}\n\n${memText}` : memText;
-        }
-      }
-
-      // Agent 工具：技能绑定的 MCP 工具（tools_json = ["server/tool", ...]）→ 真实调用，
-      // 结果注入 systemPrompt（此前 tools_json 从不执行，绑定工具是死字段）
-      if (activeSkill?.tools_json) {
-        try {
-          // 对话模式：技能绑定的工具同样受白名单约束（按 server.id 匹配）。
-          // 白名单拉取失败按「全拒」处理 —— fail-closed，宁可不调也不越权。
-          let allowStep: AllowStep | undefined;
-          if (isLite) {
-            try {
-              allowStep = createLiteAllowStep(await mcpListLiteTools());
-            } catch {
-              allowStep = () => false;
-            }
-          }
-          const toolRefs = JSON.parse(activeSkill.tools_json) as string[];
-          const servers = await mcpListServers();
-          const outputs: string[] = [];
-          let prev = "";
-          for (const ref of toolRefs) {
-            const [serverName, toolName] = ref.split("/");
-            const server = servers.find(
-              (s) => s.name === (serverName || "").trim() || s.id === (serverName || "").trim()
-            );
-            if (!server || !toolName) continue;
-            try {
-              const out = await runMcpStep(server, toolName.trim(), "", prev, allowStep);
-              outputs.push(`【工具 ${server.name}/${toolName.trim()}】\n${out}`);
-              prev = out;
-            } catch (e) {
-              outputs.push(`【工具 ${server.name}/${toolName.trim()}】调用失败: ${e}`);
-            }
-          }
-          if (outputs.length > 0) {
-            const toolCtx = outputs.join("\n\n");
-            systemPrompt = systemPrompt
-              ? `${systemPrompt}\n\n【工具调用结果】\n${toolCtx}`
-              : `【工具调用结果】\n${toolCtx}`;
-          }
-        } catch {
-          /* tools_json 解析失败静默,不影响发送 */
-        }
-      }
-
-      // @ 旧会话上下文(自动压缩):选择会话后,发送时拉取其最近消息作为上下文
-      if (convMentions.length > 0) {
-        const convs = convStore.conversations;
-        const parts: string[] = [];
-        for (const m of convMentions) {
-          const c = convs.find((x) => x.id === m.id);
-          if (!c) continue;
-          // 自动压缩:最多取最近 8 条,每条截断 300 字(超出上下文上限不硬塞)
-          const snippet = c.messages
-            .slice(-8)
-            .map((mm) => `${mm.role === "user" ? "用户" : "AI"}：${mm.content.slice(0, 300)}`)
-            .join("\n");
-          parts.push(`【引用会话 ${m.name}】\n${snippet}`);
-        }
-        if (parts.length > 0) {
-          const refText = parts.join("\n\n");
-          systemPrompt = systemPrompt ? `${systemPrompt}\n\n${refText}` : refText;
-        }
-      }
-
-      // 角色扮演会话:三段式在 useChatStore.sendMessage 内组装(DeepSeek 缓存核心——
-      // stableSystem 前缀恒定、世界书/摘要尾部),这里只保留基础提示词(技能/记忆/会话 prompt)
-      void activeConv?.character_id;
-
-      // 对话子模式无多模型对比能力：只发当前模型
-      let targetModels = isLite
-        ? [
-            {
-              name: model.name,
-              api_url: model.api_url,
-              api_key: model.api_key,
-              model: model.model,
-            },
-          ]
-        : [
-            model,
-            ...compareList.map((m) => ({
-              name: m.name,
-              api_url: m.api_url,
-              api_key: m.api_key,
-              model: m.model,
-            })),
-          ];
-      // A skill can pin a specific model; otherwise send to active + compare models
-      if (activeSkill?.model) {
-        const pinned = models.find((m) => m.name === activeSkill.model);
-        if (pinned)
-          targetModels = [
-            {
-              name: pinned.name,
-              api_url: pinned.api_url,
-              api_key: pinned.api_key,
-              model: pinned.model,
-            },
-          ];
-      }
-      // F2: 技能可覆写温度（如「严谨代码」用低温）——发送时注入目标模型配置
-      if (activeSkill?.temperature != null) {
-        targetModels = targetModels.map((m) => ({
-          ...m,
-          temperature: activeSkill.temperature as number,
-        }));
-      }
-
-      // T-034: 显式传入钉住的 convId；缺省（无会话）时 sendMessage 自行创建。
-      await sendMessage(finalContent, targetModels, systemPrompt, knowledgeContext, {
-        convId: pinnedConvId ?? undefined,
-      });
-      setSkill(null); // skills apply to a single message
-      setConvMentions([]); // @ 会话引用单次生效
-    } finally {
-      sendingRef.current = false;
-      setSending(false);
-    }
-  }, [
+  const { handleSend } = useSendPipeline({
     input,
     isStreaming,
     isCompressing,
     model,
-    sendMessage,
-    ragEnabled,
-    activeBaseId,
     compareList,
-    quoted,
-    onClearQuote,
+    models,
     skill,
     convMentions,
+    quoted,
+    onClearQuote,
+    ragEnabled,
     ragRerankEnabled,
     ragMode,
-    models,
+    activeBaseId,
     isLite,
     t,
-  ]);
-
+    sendMessage,
+    textareaRef,
+    sendingRef,
+    setInput,
+    setSending,
+    setToolStatus,
+    setLastSources,
+    setSkill,
+    setConvMentions,
+  });
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       // @ 菜单键盘导航:↑↓ 移动,Enter 选中,Esc 关闭
@@ -588,35 +241,16 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
     },
     [setActiveKb]
   );
-  const handleRunChain = useCallback(
-    async (chain: PromptChain) => {
-      if (!input.trim() || !model || sendingRef.current) return;
-      const initial = input.trim();
-      // T-034: 整条链钉住同一个会话，并占用同一个发送门闩。
-      const pinnedConvId = useConversationStore.getState().activeId;
-      sendingRef.current = true;
-      setSending(true);
-      setInput("");
-      setChainPick(null);
-      setChainRunning(true);
-      try {
-        // T-021: send 直接返回该步最终正文（已落库），不再回读最后一条 assistant。
-        await runPromptChain(chain, initial, (content) =>
-          sendMessage(content, [model], undefined, undefined, {
-            convId: pinnedConvId ?? undefined,
-          })
-        );
-      } catch (e) {
-        logDiag(`Prompt chain error: ${String(e)}`);
-      } finally {
-        sendingRef.current = false;
-        setSending(false);
-        setChainRunning(false);
-      }
-    },
-    [input, model, sendMessage]
-  );
-
+  const { handleRunChain } = useRunChain({
+    input,
+    model,
+    sendMessage,
+    sendingRef,
+    setSending,
+    setInput,
+    setChainPick,
+    setChainRunning,
+  });
   const handleInput = useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -628,143 +262,29 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
     <div className="border-t border-border p-3">
       <div className="max-w-3xl mx-auto flex gap-2 items-end">
         <div className="flex-1 relative">
-          {/* Pending skill preview (injects system prompt on send) */}
-          {skill && (!isLite || skill.lite_enabled === true) && (
-            <div className="mb-1.5 flex items-center gap-2 px-2 py-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs">
-              <Sparkles className="w-3 h-3 text-primary shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="text-[10px] text-primary mb-0.5">
-                  {t("chat.skillPreview", { name: skill.name })}
-                  {skill.model ? ` · ${skill.model}` : ""}
-                </div>
-                <div className="text-muted-foreground truncate">
-                  {skill.description || t("chat.skillNoDesc")}
-                </div>
-              </div>
-              <button
-                onClick={() => setSkill(null)}
-                className="p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0"
-                title={t("settings.cancel")}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-          {/* Quoted message preview (Chatbox style) */}
-          {quoted?.content && (
-            <div className="mb-1.5 flex items-start gap-2 px-2 py-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs">
-              <span className="text-primary shrink-0 mt-0.5">❝</span>
-              <div className="flex-1 min-w-0">
-                <div className="text-[10px] text-primary mb-0.5">
-                  {t("chat.quoteBy", {
-                    who:
-                      quoted.model ||
-                      (quoted.role === "user" ? t("chat.quoteUser") : t("chat.quoteAI")),
-                  })}
-                </div>
-                <div className="text-muted-foreground line-clamp-2 whitespace-pre-wrap break-words">
-                  {quoted.content.slice(0, 200)}
-                  {quoted.content.length > 200 ? "…" : ""}
-                </div>
-              </div>
-              <button
-                onClick={onClearQuote}
-                className="p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-          {/* `@` 提及菜单(打字流内触发,技能/命令/知识库/最近会话) */}
-          {mentionQuery !== null && (
-            <AtMentionMenu
-              ref={mentionRef}
-              trigger={mentionQuery}
-              highlight={mentionHighlight}
-              onHighlightChange={setMentionHighlight}
-              onSelect={handleMentionSelect}
-              skillsOverride={visibleSkills}
-            />
-          )}
-          {/* prompt 链选择器(`..` 触发,多步工作流) */}
-          {chainPick && (
-            <div className="absolute bottom-full mb-1 w-72 rounded-md border border-border bg-card shadow-lg z-20">
-              <div className="px-2.5 py-1.5 text-[10px] text-muted-foreground border-b border-border">
-                {t("chat.chainTitle")}
-              </div>
-              {chainPick.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => void handleRunChain(c)}
-                  disabled={chainRunning || !input.trim()}
-                  className="w-full px-2.5 py-1.5 text-left text-xs hover:bg-muted disabled:opacity-40"
-                >
-                  <div className="font-medium text-foreground">{c.name}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">{c.description}</div>
-                  <div className="text-[9px] text-primary mt-0.5">
-                    {t("chat.chainSteps", { n: c.steps.length })}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-          {/* 模型包装器选择(模型+知识库+指令 打包预设) */}
-          {wrapperPick && (
-            <div className="absolute bottom-full mb-1 w-64 rounded-md border border-border bg-card shadow-lg z-20">
-              <div className="px-2.5 py-1.5 text-[10px] text-muted-foreground border-b border-border">
-                {t("chat.wrapperTitle")}
-              </div>
-              {modelWrappers.length === 0 && (
-                <div className="px-2.5 py-2 text-[11px] text-muted-foreground">
-                  {t("chat.wrapperEmpty")}
-                </div>
-              )}
-              {modelWrappers.map((w) => (
-                <button
-                  key={w.id}
-                  onClick={() => applyWrapper(w)}
-                  className="w-full px-2.5 py-1.5 text-left text-xs hover:bg-muted"
-                >
-                  <div className="font-medium text-foreground">{w.name}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">
-                    {w.description || w.modelName}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-          {/* RAG 来源卡(引用回链+摘录:点击可查原文文件) */}
-          {lastSources.length > 0 && (
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 px-2 py-1.5 rounded-md border border-primary/20 bg-primary/5">
-              <span className="text-[10px] text-primary shrink-0">{t("chat.sources")}</span>
-              {lastSources.map((s, i) => (
-                <span
-                  key={s.chunk_id}
-                  className="text-[10px] px-1.5 py-0.5 rounded bg-card border border-border text-muted-foreground max-w-[180px] truncate"
-                  title={`${s.file_name} — ${s.content.slice(0, 120)}`}
-                >
-                  {i + 1}. {s.file_name}
-                </span>
-              ))}
-              <button
-                onClick={() => setLastSources([])}
-                className="p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0"
-                title={t("settings.cancel")}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          )}
-          {/* 工具调用阶段化状态:初始化→调用中→读取结果→完成 */}
-          {toolStatus && (
-            <div className="mb-1.5 flex items-center gap-2 px-2 py-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs">
-              <span className="inline-block w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
-              <span className="text-primary">{toolStatus.stage}</span>
-              <span className="text-[10px] text-muted-foreground truncate">
-                {toolStatus.server}/{toolStatus.tool}
-              </span>
-            </div>
-          )}
+          <InputOverlays
+            skill={skill}
+            setSkill={setSkill}
+            isLite={isLite}
+            quoted={quoted}
+            onClearQuote={onClearQuote}
+            mentionQuery={mentionQuery}
+            mentionRef={mentionRef}
+            mentionHighlight={mentionHighlight}
+            setMentionHighlight={setMentionHighlight}
+            handleMentionSelect={handleMentionSelect}
+            visibleSkills={visibleSkills}
+            chainPick={chainPick}
+            chainRunning={chainRunning}
+            input={input}
+            handleRunChain={handleRunChain}
+            wrapperPick={wrapperPick}
+            modelWrappers={modelWrappers}
+            applyWrapper={applyWrapper}
+            lastSources={lastSources}
+            setLastSources={setLastSources}
+            toolStatus={toolStatus}
+          />
           <textarea
             ref={textareaRef}
             value={input}
@@ -880,126 +400,30 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
         </div>
       </div>
 
-      {/* Slash command hints */}
-      {input.startsWith("/") && (
-        <div className="max-w-3xl mx-auto mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{t("chat.commands")}</span>
-          {SLASH_COMMANDS.map((c) => (
-            <button
-              key={c.cmd}
-              onClick={() => {
-                setInput("/" + c.cmd + " ");
-                textareaRef.current?.focus();
-              }}
-              className="px-2 py-0.5 rounded border border-input bg-background text-muted-foreground hover:text-foreground hover:border-primary/50"
-              title={c.description}
-            >
-              /{c.cmd}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Input token estimation (Chatbox style) */}
-      {!input.startsWith("/") && input.trim() && (
-        <div className="max-w-3xl mx-auto mt-1 text-right text-[10px] text-muted-foreground">
-          ~{countTokens(input)} tokens
-        </div>
-      )}
-
-      {/* RAG 检索选项(双模式分流 + rerank 重排) */}
-      {ragEnabled && activeBaseId && (
-        <div className="max-w-3xl mx-auto mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{t("chat.ragMode")}</span>
-          {(["hybrid", "bm25", "vector"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setRagMode(m)}
-              className={`px-2 py-0.5 rounded border transition-colors ${
-                ragMode === m
-                  ? "bg-primary/20 border-primary text-primary"
-                  : "border-input bg-background text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {m === "hybrid"
-                ? t("chat.ragModeHybrid")
-                : m === "bm25"
-                  ? "BM25"
-                  : t("chat.ragModeVector")}
-            </button>
-          ))}
-          <label
-            className="flex items-center gap-1 text-[11px] text-muted-foreground cursor-pointer"
-            title={t("chat.ragRerankHint")}
-          >
-            <input
-              type="checkbox"
-              checked={ragRerankEnabled}
-              onChange={(e) => setRagRerankEnabled(e.target.checked)}
-              className="accent-[#1A6FB5]"
-            />
-            {t("chat.ragRerank")}
-          </label>
-        </div>
-      )}
-
-      {/* Compare (一问多答) model picker */}
-      {!isLite && showCompare && models.length > 1 && (
-        <div className="max-w-3xl mx-auto mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{t("chat.compare")}</span>
-          <span className="px-2 py-0.5 rounded bg-primary/20 border border-primary text-primary">
-            {model?.name || activeModel}
-            {t("chat.primary")}
-          </span>
-          {models
-            .filter((m) => m.name !== activeModel)
-            .map((m) => {
-              const on = compareModels.includes(m.name);
-              return (
-                <button
-                  key={m.name}
-                  onClick={() => toggleCompare(m.name)}
-                  className={`px-2 py-0.5 rounded border transition-colors ${
-                    on
-                      ? "bg-primary/20 border-primary text-primary"
-                      : "border-input bg-background text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {on ? "☑" : "☐"} {m.name}
-                </button>
-              );
-            })}
-          {compareModels.length > 0 && (
-            <span className="text-muted-foreground ml-1">
-              {t("chat.compareCount", { n: 1 + compareList.length })}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Skill picker（对话模式只列 lite_enabled 技能，列表为空时整个选择器消失） */}
-      {showSkills && visibleSkills.length > 0 && (
-        <div className="max-w-3xl mx-auto mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{t("chat.skillsLabel")}</span>
-          {visibleSkills.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => {
-                setSkill(s);
-                setShowSkills(false);
-              }}
-              className={`px-2 py-0.5 rounded border transition-colors ${
-                skill?.id === s.id
-                  ? "bg-primary/20 border-primary text-primary"
-                  : "border-input bg-background text-muted-foreground hover:text-foreground"
-              }`}
-              title={s.description || s.systemPrompt}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <InputAccessories
+        input={input}
+        setInput={setInput}
+        textareaRef={textareaRef}
+        ragEnabled={ragEnabled}
+        activeBaseId={activeBaseId}
+        ragMode={ragMode}
+        setRagMode={setRagMode}
+        ragRerankEnabled={ragRerankEnabled}
+        setRagRerankEnabled={setRagRerankEnabled}
+        isLite={isLite}
+        showCompare={showCompare}
+        models={models}
+        model={model}
+        activeModel={activeModel}
+        compareModels={compareModels}
+        toggleCompare={toggleCompare}
+        compareList={compareList}
+        visibleSkills={visibleSkills}
+        skill={skill}
+        setSkill={setSkill}
+        showSkills={showSkills}
+        setShowSkills={setShowSkills}
+      />
     </div>
   );
 }

@@ -37,6 +37,8 @@ const ipc = vi.hoisted(() => ({
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 
 vi.mock("@/lib/tauri", () => ipc);
+// OCR 改走内置 WASM（@/lib/ocr），不再经 tauri IPC
+vi.mock("@/lib/ocr", () => ({ ocrImage: ipc.ocrImage }));
 vi.mock("@/stores/useKnowledgeStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/stores/useKnowledgeStore")>();
   return { ...actual, useKnowledgeStore: () => storeState };

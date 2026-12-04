@@ -39,7 +39,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
     en: "Supports .json (V1/V2/V3) and .png (SillyTavern cards with trailing JSON)",
   },
   "char.exportJson": { zh: "导出 JSON", en: "Export JSON" },
-  "char.exportPng": { zh: "导出 PNG（需头像）", en: "Export PNG (needs avatar)" },
   "char.exportNeedAvatar": {
     zh: "导出 PNG 需要角色头像（请先上传头像）",
     en: "Exporting PNG requires an avatar (upload one first)",
@@ -136,7 +135,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
     zh: "暂无 Persona，先到「角色」创建",
     en: "No persona yet — create one in Characters",
   },
-  "lore.noBind": { zh: "（不绑定）", en: "(none)" },
   "lore.noBooks": {
     zh: "（尚无独立世界书，先导入）",
     en: "(no standalone lorebooks yet — import one)",
@@ -189,10 +187,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
     zh: "已导入 {n} 条正则规则（其中 {k} 条会在发送给模型前生效，不改变界面显示）",
     en: "Imported {n} rules ({k} apply before sending, without changing the UI)",
   },
-  "regex.importedPartial": {
-    zh: "已导入 {n} 条正则规则；另有 {k} 条「只改提示词」的脚本本应用做不到，已跳过",
-    en: "Imported {n} rules; {k} prompt-only scripts skipped (not supported here)",
-  },
   "regex.importFail": { zh: "不是可识别的正则套件", en: "Not a recognizable regex suite" },
   "regex.hint2": {
     zh: "酒馆正则套件（JSON 数组，含 findRegex）可直接导入；placement=2 的脚本只改「发给模型的消息」，不在界面上显示",
@@ -212,11 +206,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   "preset.activate": { zh: "启用", en: "Use" },
   "preset.active": { zh: "已启用", en: "In use" },
   "preset.back": { zh: "返回", en: "Back" },
-  "preset.activated": { zh: "已启用预设：{name}", en: "Preset in use: {name}" },
-  "preset.needCard": {
-    zh: "请先在酒馆里选中一个角色 —— 预设是绑在角色卡上的",
-    en: "Select a character first — presets are bound to a character card",
-  },
   // ── 全局条目名册（2026-09-25）──
   "preset.collapse": { zh: "收起", en: "Collapse" },
   "preset.builtinTag": { zh: "(内置)", en: "(built-in)" },
@@ -240,7 +229,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
     en: "No character cards. Open ⚙ to import tavern cards.",
   },
   "tavern.start": { zh: "开始与 {name} 的角色扮演", en: "Start roleplay with {name}" },
-  "tavern.chats": { zh: "RP 会话", en: "RP Chats" },
   "tavern.searchChats": { zh: "搜索会话/角色…", en: "Search chats / characters…" },
   "tavern.emptyChats": { zh: "选一个角色开始扮演", en: "Pick a character to start" },
   "tavern.noPersona": { zh: "无 Persona(以 User 身份)", en: "No persona (play as User)" },
@@ -340,21 +328,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   "sim.inputPlaceholder": { zh: "输入你的行动 / 指令…", en: "Your action / command…" },
   "sim.aiName": { zh: "推演", en: "Narrator" },
   "sim.autoSummarize": { zh: "自动记忆", en: "Auto memory" },
-  "sim.type.story": { zh: "剧情推演", en: "Story" },
-  "sim.type.sandbox": { zh: "世界沙盒", en: "Sandbox" },
-  "sim.type.tactical": { zh: "战术行动", en: "Tactical" },
-  "sim.typeDesc.story": {
-    zh: "互动叙事:你设定背景与人物,每轮输入行动/决策,AI 推演剧情发展与后果,多分支多结局。",
-    en: "Interactive narrative: you act, AI narrates consequences — branching stories.",
-  },
-  "sim.typeDesc.sandbox": {
-    zh: "宏观演化:设定世界(文明/势力/资源/科技),按时间步推进,随时注入事件或命令。",
-    en: "Macro world evolution: time-steps, inject events, watch civilizations rise & fall.",
-  },
-  "sim.typeDesc.tactical": {
-    zh: "数值裁定:兵力/资源/士气/成功率,AI 结算数值变化,可掷骰(🎲)决定成败。",
-    en: "Numerical adjudication: dice rolls, success rates, tracked stats.",
-  },
   "sim.stateModeLabel": { zh: "状态跟踪", en: "State tracking" },
   "sim.stateMode.text": { zh: "轻状态·状态文本", en: "Light — state text" },
   "sim.stateMode.table": { zh: "重状态·结构化表", en: "Heavy — state table" },

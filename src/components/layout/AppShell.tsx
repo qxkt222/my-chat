@@ -11,6 +11,7 @@ import { useAppModeStore } from "@/stores/useAppModeStore";
 import { TavernView } from "@/components/tavern/TavernView";
 import { TranslationWorkspace } from "@/workspaces/TranslationWorkspace";
 import { DrawingWorkspace } from "@/workspaces/DrawingWorkspace";
+import { TeamWorkspace } from "@/workspaces/TeamWorkspace";
 
 interface Props {
   settingsOpen: boolean;
@@ -43,6 +44,7 @@ export function AppShell({ settingsOpen, onOpenSettings, onCloseSettings }: Prop
                 {view === "chat" && <ChatView />}
                 {view === "translation" && <TranslationWorkspace />}
                 {view === "drawing" && <DrawingWorkspace />}
+                {view === "team" && <TeamWorkspace />}
               </main>
             </div>
           </>

@@ -12,13 +12,11 @@ export const miscMessages: Record<string, Record<string, string>> = {
   // ── Status bar ──
   "status.ready": { zh: "就绪", en: "Ready" },
   "status.generating": { zh: "生成中…", en: "Generating…" },
-  "status.viewChat": { zh: "对话", en: "Chat" },
   "status.viewTranslate": { zh: "翻译工作区", en: "Translation" },
   "status.viewDraw": { zh: "绘图工作区", en: "Drawing" },
   "status.model": { zh: "模型：", en: "Model: " },
   "status.paletteHint": { zh: "⚡ Ctrl+K 命令面板", en: "⚡ Ctrl+K command palette" },
   // ── Skills ──
-  "skills.title": { zh: "技能管理", en: "Skills" },
   "skills.new": { zh: "新建技能", en: "New Skill" },
   "skills.search": { zh: "搜索技能...", en: "Search skills..." },
   "skills.name": { zh: "名称", en: "Name" },
@@ -170,12 +168,25 @@ export const miscMessages: Record<string, Record<string, string>> = {
   "draw.testFailed": { zh: "❌ 连接失败：", en: "❌ Connection failed: " },
   "draw.modelsLabel": { zh: "模型", en: "Models" },
   "draw.samplersLabel": { zh: "采样器", en: "Samplers" },
-  "draw.noModels": { zh: "（未返回模型列表）", en: "(no model list returned)" },
   "draw.needBaseUrl": { zh: "请先填写服务地址", en: "Enter a base URL first" },
   "draw.needModel": {
     zh: "请先在 设置 → 模型 中添加并激活一个模型",
     en: "Add and activate a model in Settings → Models first",
   },
+  // ── 内置 stable-diffusion.cpp（随应用分发，不用装 ComfyUI）──
+  "draw.sdTitle": { zh: "内置出图（stable-diffusion.cpp）", en: "Built-in (stable-diffusion.cpp)" },
+  "draw.sdSubtitle": {
+    zh: "选一个模型文件，应用自己起服务；启动后自动切到上面「SD WebUI」并填好地址",
+    en: "Pick a model file; the app starts the server and points the SD WebUI engine at it",
+  },
+  "draw.sdModel": { zh: "模型文件", en: "Model file" },
+  "draw.sdChoose": { zh: "选择…", en: "Browse…" },
+  "draw.sdStart": { zh: "启动", en: "Start" },
+  "draw.sdStarting": { zh: "启动中…", en: "Starting…" },
+  "draw.sdStop": { zh: "停止", en: "Stop" },
+  "draw.sdRunning": { zh: "运行中 · 端口 {{port}}", en: "Running · port {{port}}" },
+  "draw.sdStopped": { zh: "未运行", en: "Stopped" },
+  "draw.sdFailed": { zh: "启动失败", en: "Failed" },
   "draw.guide": { zh: "搭建指引", en: "Setup guide" },
   "draw.guideComfyDesc": {
     zh: "ComfyUI（节点式工作流，推荐）",
@@ -240,6 +251,5 @@ export const miscMessages: Record<string, Record<string, string>> = {
   // ── Plugins ──
   "plugins.title": { zh: "插件管理", en: "Plugins" },
   "plugins.active": { zh: "已启用", en: "Active" },
-  "plugins.inactive": { zh: "未启用", en: "Inactive" },
   "plugins.empty": { zh: "暂无插件", en: "No plugins installed" },
 };

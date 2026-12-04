@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  bundledRuntimes,
   dbGetSetting,
   dbSaveSetting,
   llamaStart,
@@ -54,6 +55,8 @@ async function autoFillLocalModel(baseUrl: string): Promise<void> {
 interface LlamaState {
   /** llama-server.exe 绝对路径 */
   serverPath: string;
+  /** 随应用分发的 llama-server.exe；null = 没找到 */
+  bundledServer: string | null;
   /** .gguf 模型绝对路径 */
   modelPath: string;
   /** 上下文长度；null = 后端默认 4096 */
@@ -68,6 +71,10 @@ interface LlamaState {
   autoFilledUrl: string | null;
   loaded: boolean;
   load: () => Promise<void>;
+  /** 检测内置 llama-server 是否存在 */
+  detectBundled: () => Promise<void>;
+  /** 使用内置 llama-server（清空自定义路径） */
+  useBundled: () => Promise<void>;
   /** 把当前表单值全部写回设置（启动前调用，保证下次启动即恢复配置） */
   saveConfig: () => Promise<void>;
   setServerPath: (p: string) => Promise<void>;
@@ -91,6 +98,7 @@ interface LlamaState {
  */
 export const useLlamaStore = create<LlamaState>((set, get) => ({
   serverPath: "",
+  bundledServer: null,
   modelPath: "",
   ctxSize: null,
   nGpuLayers: null,
@@ -124,6 +132,22 @@ export const useLlamaStore = create<LlamaState>((set, get) => ({
     } catch {
       set({ loaded: true });
     }
+    await get().detectBundled();
+  },
+
+  detectBundled: async () => {
+    try {
+      const runtimes = await bundledRuntimes();
+      set({ bundledServer: runtimes.llamaServer });
+    } catch {
+      set({ bundledServer: null });
+    }
+  },
+
+  useBundled: async () => {
+    const path = get().bundledServer;
+    if (!path) return;
+    await get().setServerPath(path);
   },
 
   saveConfig: async () => {
