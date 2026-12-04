@@ -10,6 +10,7 @@ import { tavernMessages } from "./tavern";
 import { settingsMessages } from "./settings";
 import { knowledgeMessages } from "./knowledge";
 import { miscMessages } from "./misc";
+import { teamMessages } from "./team";
 
 // Sidebar 操作失败的用户可见提示(T-148)。key 与 shell.ts 同命名空间,
 // 集中在此避免只为三条提示改自动生成的文案分片。
@@ -35,6 +36,7 @@ const translations: Record<string, Record<string, string>> = {
   ...settingsMessages,
   ...knowledgeMessages,
   ...miscMessages,
+  ...teamMessages,
   ...sidebarActionMessages,
 };
 

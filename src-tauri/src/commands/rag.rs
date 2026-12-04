@@ -134,13 +134,7 @@ pub async fn rag_rerank(
         "temperature": 0.0,
         "max_tokens": 512,
     });
-    let mut url = api_url.trim().to_string();
-    if !url.ends_with("/chat/completions") {
-        if !url.ends_with('/') {
-            url.push('/');
-        }
-        url.push_str("chat/completions");
-    }
+    let url = chat_completions_url(&api_url);
     let resp = client
         .post(&url)
         .bearer_auth(api_key)
@@ -159,16 +153,36 @@ pub async fn rag_rerank(
         .as_str()
         .unwrap_or("")
         .to_string();
-    // 解析编号序列
+    Ok(parse_rerank_indices(&content, candidates.len()))
+}
+
+/// 把用户填的 base URL 归一成 chat completions 端点。
+///
+/// 已以 `/chat/completions` 结尾则原样用；否则补 `/`（若缺）再拼路径。
+fn chat_completions_url(api_url: &str) -> String {
+    let mut url = api_url.trim().to_string();
+    if !url.ends_with("/chat/completions") {
+        if !url.ends_with('/') {
+            url.push('/');
+        }
+        url.push_str("chat/completions");
+    }
+    url
+}
+
+/// 从模型输出里解析候选编号：按非数字切分，去重，丢弃越界编号。
+///
+/// 模型偶尔会输出 `2,0,3` 之外的废话，或重复/越界编号，这里统一收敛。
+fn parse_rerank_indices(content: &str, len: usize) -> Vec<usize> {
     let mut indices: Vec<usize> = Vec::new();
     for tok in content.split(|c: char| !c.is_ascii_digit()) {
         if let Ok(n) = tok.parse::<usize>() {
-            if n < candidates.len() && !indices.contains(&n) {
+            if n < len && !indices.contains(&n) {
                 indices.push(n);
             }
         }
     }
-    Ok(indices)
+    indices
 }
 
 /// 前端参数不可信：`chunk_size` / `overlap` 直接来自 invoke 入参。
@@ -224,4 +238,67 @@ pub fn delete_kb(id: String) -> Result<(), String> {
 #[tauri::command]
 pub fn rag_delete_document(kb_id: String, file_id: String) -> Result<usize, String> {
     crate::db::knowledge::delete_document(&kb_id, &file_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{chat_completions_url, index_params, parse_rerank_indices, IndexRequest};
+
+    fn req(chunk_size: Option<usize>, overlap: Option<usize>) -> IndexRequest {
+        IndexRequest {
+            kb_id: "kb".to_string(),
+            file_id: "f".to_string(),
+            content: String::new(),
+            chunk_size,
+            overlap,
+        }
+    }
+
+    #[test]
+    fn base_url_gets_chat_completions_suffix() {
+        assert_eq!(
+            chat_completions_url("https://api.example.com/v1"),
+            "https://api.example.com/v1/chat/completions"
+        );
+        assert_eq!(
+            chat_completions_url("https://api.example.com/v1/"),
+            "https://api.example.com/v1/chat/completions"
+        );
+        assert_eq!(
+            chat_completions_url("  https://api.example.com/v1  "),
+            "https://api.example.com/v1/chat/completions"
+        );
+    }
+
+    #[test]
+    fn full_endpoint_is_left_alone() {
+        let full = "https://api.example.com/v1/chat/completions";
+        assert_eq!(chat_completions_url(full), full);
+    }
+
+    #[test]
+    fn rerank_indices_parse_and_dedupe() {
+        assert_eq!(parse_rerank_indices("2,0,3,1", 4), vec![2, 0, 3, 1]);
+        // 重复编号只保留第一次
+        assert_eq!(parse_rerank_indices("1,1,2", 3), vec![1, 2]);
+        // 越界编号丢弃
+        assert_eq!(parse_rerank_indices("0,9,1", 2), vec![0, 1]);
+        // 混杂文字只取数字
+        assert_eq!(parse_rerank_indices("按相关性：3 然后是 0", 4), vec![3, 0]);
+        assert!(parse_rerank_indices("", 3).is_empty());
+        assert!(parse_rerank_indices("没有数字", 3).is_empty());
+    }
+
+    #[test]
+    fn index_params_use_defaults_when_missing() {
+        assert_eq!(index_params(&req(None, None)), (500, 50));
+    }
+
+    #[test]
+    fn index_params_clamp_bad_input() {
+        // chunk_size=0 钳到 1，overlap 随之归零
+        assert_eq!(index_params(&req(Some(0), Some(50))), (1, 0));
+        // overlap >= chunk_size 钳到 chunk_size - 1
+        assert_eq!(index_params(&req(Some(10), Some(99))), (10, 9));
+    }
 }

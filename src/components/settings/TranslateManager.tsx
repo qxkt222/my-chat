@@ -327,6 +327,20 @@ export function TranslateManager() {
               >
                 {t("translate.llama.choose")}
               </button>
+              <button
+                onClick={() => {
+                  void llama.useBundled();
+                }}
+                disabled={!llama.bundledServer}
+                title={
+                  llama.bundledServer
+                    ? t("translate.llama.useBundledTitle")
+                    : t("translate.llama.bundledMissing")
+                }
+                className="px-2 py-1.5 text-xs border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {t("translate.llama.useBundled")}
+              </button>
             </div>
 
             <div className="flex items-center gap-2">

@@ -40,12 +40,6 @@ export const shellMessages: Record<string, Record<string, string>> = {
     en: "Delete {n} conversations? This cannot be undone.",
   },
   "sidebar.tasks": { zh: "任务", en: "Tasks" },
-  "sidebar.characters": { zh: "角色", en: "Characters" },
-  "sidebar.startCharacter": {
-    zh: "开始与 {name} 的角色扮演对话",
-    en: "Start a roleplay chat with {name}",
-  },
-  "dialog.confirm": { zh: "确定", en: "OK" },
   "dialog.ok": { zh: "确定", en: "OK" },
   // ── Command palette ──
   "palette.placeholder": { zh: "搜索对话、消息、命令…", en: "Search chats, messages, commands…" },
@@ -76,11 +70,4 @@ export const shellMessages: Record<string, Record<string, string>> = {
   // ── Error ──
   "error.title": { zh: "出错了", en: "Something went wrong" },
   "error.reload": { zh: "重新加载", en: "Reload" },
-  // ── Onboarding ──
-  "onboarding.step1": { zh: "① 点击右上角 ⚙ 进入设置", en: "Step 1: Click ⚙ to open Settings" },
-  "onboarding.step2": {
-    zh: "② 添加 AI 模型（名称、API地址、密钥）",
-    en: "Step 2: Add an AI model (name, API URL, key)",
-  },
-  "onboarding.step3": { zh: "③ 新建对话，开始聊天！", en: "Step 3: Start a new chat and talk!" },
 };

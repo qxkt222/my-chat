@@ -37,9 +37,9 @@ missing_panics_doc = "allow"
 needless_pass_by_value = "allow"
 # 文档引用风格(引号/反引号)对注释不强制
 doc_link_with_quotes = "allow"
-# 2026-11 新版 clippy 新增:测试里的空值断言、常量分块写法沿用既有风格
-assert_is_empty = "allow"
-chunks_exact_to_as_chunks = "allow"
+# 2026-12 清理:clippy 0.1.97 不存在 assert_is_empty / chunks_exact_to_as_chunks
+# 这两个 lint 名(写在这里只会产生 unknown lint E0602,而 -D warnings 管不住),
+# 故删除;若将来工具链真的提供它们,再按真实名字补回。
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }

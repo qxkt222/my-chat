@@ -14,10 +14,6 @@ export const chatMessages: Record<string, Record<string, string>> = {
     zh: "新建对话或从左侧选择已有对话开始",
     en: "Start a new conversation or select one from the sidebar",
   },
-  "chat.placeholder": {
-    zh: "输入消息... Enter 发送, Shift+Enter 换行",
-    en: "Message... Enter to send, Shift+Enter for new line",
-  },
   "chat.placeholderModel": {
     zh: "给 {model} 发消息...（Enter 发送）",
     en: "Message {model}... (Enter to send)",
@@ -150,17 +146,9 @@ export const chatMessages: Record<string, Record<string, string>> = {
     en: "No presets yet — create one in Settings → Models",
   },
   // ── 对话子模式能力裁剪（对话 = 轻量）──
-  "chat.mcpLiteUnsupported": {
-    zh: "对话模式不支持 MCP，请切换到工作模式",
-    en: "MCP is not available in Chat mode. Switch to Work mode.",
-  },
   "chat.skillLiteUnsupported": {
     zh: "对话模式不支持技能，请切换到工作模式",
     en: "Skills are not available in Chat mode. Switch to Work mode.",
-  },
-  "chat.knowledgeLiteUnsupported": {
-    zh: "对话模式不支持知识库检索，请切换到工作模式",
-    en: "Knowledge base retrieval is not available in Chat mode. Switch to Work mode.",
   },
   "chat.mcpUsage": {
     zh: "用法：/mcp <服务器> <工具> [参数JSON] :: <工具2> [参数JSON] ...（`{prev}` 引用上一步输出）",
@@ -259,10 +247,19 @@ export const chatMessages: Record<string, Record<string, string>> = {
   // ── 翻译引擎:内置 llama.cpp 运行时(用户自备 llama-server.exe + GGUF)──
   "translate.llama.title": { zh: "内置运行时（llama.cpp）", en: "Built-in runtime (llama.cpp)" },
   "translate.llama.subtitle": {
-    zh: "选择 llama-server.exe 与 .gguf，启动后自动填入服务地址",
-    en: "Pick llama-server.exe and a .gguf; Base URL is filled in on start",
+    zh: "默认用应用内置的 llama-server，只需选一个 .gguf；也可指定自己的二进制",
+    en: "Uses the bundled llama-server by default — just pick a .gguf (or your own binary)",
   },
   "translate.llama.serverPath": { zh: "llama-server 路径", en: "llama-server path" },
+  "translate.llama.useBundled": { zh: "用内置", en: "Bundled" },
+  "translate.llama.useBundledTitle": {
+    zh: "使用应用内置的 llama-server",
+    en: "Use the app's bundled llama-server",
+  },
+  "translate.llama.bundledMissing": {
+    zh: "未找到内置运行时（请重新构建或指定路径）",
+    en: "Bundled runtime not found (rebuild or set a path)",
+  },
   "translate.llama.serverPathPlaceholder": {
     zh: "C:\\...\\llama-server.exe",
     en: "C:\\...\\llama-server.exe",

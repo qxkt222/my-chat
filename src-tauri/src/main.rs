@@ -7,6 +7,7 @@
 mod adapters;
 mod commands;
 mod db;
+mod guard;
 mod net;
 mod rag;
 
@@ -16,127 +17,11 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
-// ── App data dir ──────────────────────────────────────────
-fn app_data_dir() -> PathBuf {
-    let base = std::env::var("APPDATA").map_or_else(
-        |_| {
-            let home = std::env::var("USERPROFILE").unwrap_or_default();
-            PathBuf::from(home).join("AppData").join("Roaming")
-        },
-        PathBuf::from,
-    );
-    base.join("com.my-chat")
-}
-
-/// 守卫：把前端传来的路径限制在应用数据目录内。
-///
-/// 防的不是外部攻击者（本应用不做公网部署），而是**自己代码把路径拼错**：
-/// `delete_item` 走的是 `remove_dir_all`，一次误传就是一棵目录树没了，
-/// 而且没有任何二次确认。写文件 / 删文件 / 建目录 / 列目录一律先过它。
-///
-/// 读类命令走 `resolve_readable_path`：应用数据目录内，或用户刚在原生
-/// 文件对话框里选过的路径（10 分钟令牌）。导入仍需读桌面/任意盘的文件，
-/// 但不再允许前端凭一段字符串读取任意文件。
-pub(crate) fn guard_path(raw: &str) -> Result<PathBuf, String> {
-    match guard_path_within(&app_data_dir(), raw) {
-        Ok(p) => Ok(p),
-        Err(msg) => {
-            crate::commands::chat::log_chat_error(&msg);
-            Err(msg)
-        }
-    }
-}
-
-/// 守卫的纯函数核心：root 可注入，便于用临时目录单测。
-///
-/// 关键点（RS-13）：目标**不存在**时不能退回纯词法路径 ——
-/// `app_data/link-out/new.txt`（`link-out` 是指向外部的目录联接）整串不存在，
-/// 词法检查会放行，写入却落到根外。这里改为 canonicalize「最近存在的祖先」
-/// 再拼回不存在的尾部，前缀判断始终基于真实路径。
-fn guard_path_within(root: &Path, raw: &str) -> Result<PathBuf, String> {
-    let root = std::fs::canonicalize(root).map_err(|e| format!("应用数据目录不可用: {e}"))?;
-    // ⚠️ Windows 的 canonicalize 返回 `\\?\C:\...` 形式的 verbatim 路径，
-    //    与普通路径做前缀比较会**假失败**（实测踩过：根内的合法路径被判成越界，
-    //    而只测「越界被拒」的话它会假绿通过）。两侧统一剥掉此前缀。
-    let root = strip_verbatim(&root);
-
-    // 词法规范化：消掉 "." 与 ".."。不能只靠 `canonicalize` ——
-    // `create_dir` 的目标必然不存在，`canonicalize` 会直接失败。
-    let norm = lexical_normalize(Path::new(raw));
-
-    let resolved = resolve_via_existing_ancestor(&norm)
-        .ok_or_else(|| format!("无法解析路径: {}", norm.display()))?;
-    if !resolved.starts_with(&root) {
-        return Err(format!(
-            "拒绝越界路径（只允许应用数据目录内）: {}",
-            norm.display()
-        ));
-    }
-    Ok(norm)
-}
-
-/// 词法规范化：消掉 `.` 与 `..`（不访问文件系统）。
-fn lexical_normalize(p: &Path) -> PathBuf {
-    let mut norm = PathBuf::new();
-    for c in p.components() {
-        match c {
-            std::path::Component::CurDir => {}
-            std::path::Component::ParentDir => {
-                norm.pop();
-            }
-            other => norm.push(other.as_os_str()),
-        }
-    }
-    norm
-}
-
-/// 把「最近存在的祖先目录」canonicalize（解掉符号链接 / 目录联接），
-/// 再把尚不存在的尾部原样拼回去。返回的是**真实**路径。
-fn resolve_via_existing_ancestor(path: &Path) -> Option<PathBuf> {
-    let mut tail: Vec<std::ffi::OsString> = Vec::new();
-    let mut cur = path.to_path_buf();
-    loop {
-        if let Ok(canonical) = std::fs::canonicalize(&cur) {
-            let mut resolved = strip_verbatim(&canonical);
-            for seg in tail.iter().rev() {
-                resolved.push(seg);
-            }
-            return Some(resolved);
-        }
-        let name = cur.file_name()?.to_os_string();
-        if !cur.pop() {
-            return None;
-        }
-        tail.push(name);
-    }
-}
-
-/// 写入后复核：写入目标 canonicalize 后再与根比一次，越界就删掉。
-///
-/// 守卫 + 写入之间仍有 TOCTOU 窗口（祖先目录被换成联接），这一步兜底。
-pub(crate) fn verify_write_inside_app_dir(p: &Path) -> Result<(), String> {
-    let root =
-        std::fs::canonicalize(app_data_dir()).map_err(|e| format!("应用数据目录不可用: {e}"))?;
-    let root = strip_verbatim(&root);
-    let actual = std::fs::canonicalize(p).map_err(|e| format!("写入后复核失败: {e}"))?;
-    let actual = strip_verbatim(&actual);
-    if actual.starts_with(&root) {
-        return Ok(());
-    }
-    // 越界：先删真实目标（万一 p 是链接），再删 p 本身。
-    let _ = std::fs::remove_file(&actual);
-    let _ = std::fs::remove_file(p);
-    let msg = format!("写入目标越界，已删除: {}", p.display());
-    crate::commands::chat::log_chat_error(&msg);
-    Err(msg)
-}
-
-/// 剥掉 Windows `canonicalize` 产生的 `\\?\` verbatim 前缀。
-fn strip_verbatim(p: &Path) -> PathBuf {
-    let s = p.to_string_lossy();
-    s.strip_prefix(r"\\?\")
-        .map_or_else(|| p.to_path_buf(), PathBuf::from)
-}
+#[allow(unused_imports)] // 根模块内与测试经 `super::*` 使用
+pub(crate) use guard::{
+    app_data_dir, guard_path, guard_path_within, lexical_normalize, resolve_via_existing_ancestor,
+    strip_verbatim, verify_write_inside_app_dir,
+};
 
 // ── 读令牌（RS-05）───────────────────────────────────────
 //
@@ -263,6 +148,63 @@ fn create_dir(path: String) -> Result<(), String> {
     std::fs::create_dir_all(&p).map_err(|e| format!("Create dir error: {e}"))
 }
 
+// ── 窗口尺寸自适应小屏 ──────────────────────────────────
+//
+// `tauri.conf.json` 写死 1200×800；在 1024×768 一类小屏上窗口会超出屏幕，
+// 底部「删除」按钮与输入区被裁掉。启动时按主显示器可用区域收拢并居中。
+
+/// 期望窗口尺寸（与 `tauri.conf.json` 的 `width` / `height` 保持一致）。
+const DESIRED_WINDOW_WIDTH: f64 = 1200.0;
+const DESIRED_WINDOW_HEIGHT: f64 = 800.0;
+
+/// 屏幕放不下期望尺寸时，最多占用可用区域的这个比例。
+const SCREEN_USE_RATIO: f64 = 0.9;
+
+/// 期望尺寸不超过屏幕可用区域的 90%；屏幕足够大时原样返回。
+///
+/// 屏幕放不下期望尺寸时逐轴取 `min(desired, screen * 0.9)`：只收拢放不下
+/// 的轴，不会把本来放得下的轴线反向放大。极小屏时 `minWidth/minHeight`
+/// 让位于「放得下」，但仍保证返回值恒为正数（不会出现 0 或负数尺寸）。
+#[must_use]
+pub(crate) fn clamp_window_size(screen: (f64, f64), desired: (f64, f64)) -> (f64, f64) {
+    let fits = desired.0 <= screen.0 && desired.1 <= screen.1;
+    if fits {
+        return desired;
+    }
+    let clamp_axis = |want: f64, available: f64| (available * SCREEN_USE_RATIO).min(want).max(1.0);
+    (
+        clamp_axis(desired.0, screen.0),
+        clamp_axis(desired.1, screen.1),
+    )
+}
+
+/// 按主显示器可用区域自适应主窗口尺寸并居中（小屏下避免窗口超出屏幕）。
+///
+/// 取 `work_area()`（已扣除任务栏）而非整屏；个别后端拿不到工作区时退回
+/// 整屏尺寸，避免把窗口缩成 1px。任何一步失败都保留配置里的默认窗口。
+fn fit_window_to_monitor(app: &tauri::App) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let Ok(Some(monitor)) = window.current_monitor() else {
+        return;
+    };
+    let scale = monitor.scale_factor();
+    let work = monitor.work_area().size;
+    let physical = if work.width > 0 && work.height > 0 {
+        work
+    } else {
+        *monitor.size()
+    };
+    let logical = physical.to_logical::<f64>(scale);
+    let (width, height) = clamp_window_size(
+        (logical.width, logical.height),
+        (DESIRED_WINDOW_WIDTH, DESIRED_WINDOW_HEIGHT),
+    );
+    let _ = window.set_size(tauri::LogicalSize::new(width, height));
+    let _ = window.center();
+}
+
 // ── Single instance (T-061) ─────────────────────────────
 //
 // 未注册单实例时，第二次启动会因 sled 独占锁失败 → `init_db` Err →
@@ -270,147 +212,7 @@ fn create_dir(path: String) -> Result<(), String> {
 // 用户只看到双击无反应。这里用命名 mutex 判重（不新增依赖），第二个实例
 // 通过命名事件请第一个实例把主窗口前置，然后弹提示退出。
 #[cfg(windows)]
-mod single_instance {
-    use std::ffi::OsStr;
-    use std::os::windows::ffi::OsStrExt;
-    use std::time::Duration;
-    use windows_sys::Win32::Foundation::{
-        CloseHandle, GetLastError, SetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0,
-    };
-    use windows_sys::Win32::System::Threading::{
-        CreateEventW, CreateMutexW, OpenEventW, SetEvent, WaitForSingleObject, EVENT_MODIFY_STATE,
-        INFINITE,
-    };
-
-    /// 命名对象都在当前登录会话内（无 `Global\` 前缀），多用户互不干扰。
-    const MUTEX_NAME: &str = "Local\\com.my-chat.single-instance";
-    const FOCUS_EVENT_NAME: &str = "Local\\com.my-chat.focus-event";
-    /// 第二个实例等第一个实例建好事件的最长时间（冷启动竞态）。
-    const NOTIFY_RETRY_TIMES: usize = 40;
-    const NOTIFY_RETRY_INTERVAL: Duration = Duration::from_millis(50);
-
-    fn wide(name: &str) -> Vec<u16> {
-        OsStr::new(name)
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect()
-    }
-
-    /// 首个实例持有的内核对象句柄；进程存活期间必须一直持有。
-    pub struct InstanceGuard {
-        mutex: HANDLE,
-        event: HANDLE,
-    }
-
-    impl InstanceGuard {
-        pub fn event(&self) -> HANDLE {
-            self.event
-        }
-    }
-
-    impl Drop for InstanceGuard {
-        fn drop(&mut self) {
-            // SAFETY: 句柄由本进程创建，且只在 Drop 里关闭一次。
-            unsafe {
-                if self.mutex != 0 {
-                    CloseHandle(self.mutex);
-                }
-                if self.event != 0 {
-                    CloseHandle(self.event);
-                }
-            }
-        }
-    }
-
-    pub enum Instance {
-        First(InstanceGuard),
-        Second,
-    }
-
-    /// 判定本次启动是不是第一个实例。
-    ///
-    /// mutex 创建失败（极罕见）时降级为放行启动：宁可重复启动，也不要因为
-    /// 判重机制本身把用户挡在门外。
-    pub fn acquire() -> Instance {
-        acquire_named(MUTEX_NAME, FOCUS_EVENT_NAME)
-    }
-
-    pub(super) fn acquire_named(mutex_name: &str, event_name: &str) -> Instance {
-        let mutex_name = wide(mutex_name);
-        let event_name = wide(event_name);
-        // SAFETY: 传入合法的以 NUL 结尾的 UTF-16 字符串；句柄由 InstanceGuard 关闭。
-        unsafe {
-            // ⚠️ 必须先清零 last-error：CreateMutexW **新建**对象时不会设置
-            // last-error，上一次调用残留的 ERROR_ALREADY_EXISTS 会造成假阳性。
-            SetLastError(0);
-            let mutex = CreateMutexW(std::ptr::null(), 0, mutex_name.as_ptr());
-            if mutex == 0 {
-                return Instance::First(InstanceGuard { mutex: 0, event: 0 });
-            }
-            if GetLastError() == ERROR_ALREADY_EXISTS {
-                let _ = CloseHandle(mutex);
-                return Instance::Second;
-            }
-            let event = CreateEventW(std::ptr::null(), 0, 0, event_name.as_ptr());
-            Instance::First(InstanceGuard { mutex, event })
-        }
-    }
-
-    /// 第二个实例：通知第一个实例聚焦主窗口。
-    ///
-    /// 第一个实例可能还在初始化、尚未创建事件，因此短暂重试。
-    pub fn notify_existing() -> bool {
-        let name = wide(FOCUS_EVENT_NAME);
-        for _ in 0..NOTIFY_RETRY_TIMES {
-            // SAFETY: 合法名字指针；OpenEventW 返回的句柄在本函数内关闭。
-            unsafe {
-                let event = OpenEventW(EVENT_MODIFY_STATE, 0, name.as_ptr());
-                if event != 0 {
-                    let ok = SetEvent(event) != 0;
-                    let _ = CloseHandle(event);
-                    return ok;
-                }
-            }
-            std::thread::sleep(NOTIFY_RETRY_INTERVAL);
-        }
-        false
-    }
-
-    /// 第一个实例：后台等待聚焦事件。
-    ///
-    /// `event == 0` 说明事件创建失败，静默跳过 —— 单实例判重本身仍然有效。
-    pub fn spawn_focus_listener(event: HANDLE, app: tauri::AppHandle) {
-        if event == 0 {
-            return;
-        }
-        std::thread::spawn(move || loop {
-            // SAFETY: event 句柄由 InstanceGuard 持有，进程退出前一直有效。
-            let rc = unsafe { WaitForSingleObject(event, INFINITE) };
-            if rc != WAIT_OBJECT_0 {
-                return;
-            }
-            focus_main_window(&app);
-        });
-    }
-
-    /// 把已有主窗口置前。窗口尚未创建完时短暂重试（第二个实例可能在
-    /// 第一个实例初始化期间启动）。
-    fn focus_main_window(app: &tauri::AppHandle) {
-        use tauri::Manager;
-        for _ in 0..100 {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                // Windows 前台锁：置顶再取消是常见的强制前置手段。
-                let _ = window.set_always_on_top(true);
-                let _ = window.set_always_on_top(false);
-                let _ = window.set_focus();
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        }
-    }
-}
+mod single_instance;
 
 #[cfg(windows)]
 static SINGLE_INSTANCE_GUARD: OnceLock<single_instance::InstanceGuard> = OnceLock::new();
@@ -479,11 +281,15 @@ pub fn run() {
     let app = tauri::Builder::default()
         // 内置 llama.cpp 运行时：用户自备 llama-server.exe + GGUF，应用只管生命周期。
         .manage(commands::llama::LlamaState::default())
+        // 内置 sd.cpp 运行时：应用自带 sd-server.exe，用户只需提供模型文件。
+        .manage(commands::sdcpp::SdState::default())
         // opener：markdown 里的外链改由**系统浏览器**打开。
         // 此前注册的是 shell 插件——前端零引用、capabilities 也没授权，
         // 等于白背一个「能起子进程」的插件，已随本次一并移除。
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
+            // 小屏自适应：窗口放不下时缩小到屏幕可用区域的 90% 并居中。
+            fit_window_to_monitor(app);
             // T-061：第一个实例在后台等「聚焦」事件；第二个实例启动时会发。
             #[cfg(windows)]
             single_instance::spawn_focus_listener(focus_event, app.handle().clone());
@@ -587,7 +393,6 @@ pub fn run() {
             commands::rag::rag_index_with_openai,
             commands::rag::rag_delete_document,
             commands::rag::delete_kb,
-            import_json_data,
             get_db_status,
             commands::backup::create_backup,
             commands::backup::list_backups,
@@ -624,6 +429,17 @@ pub fn run() {
             commands::llama::llama_start,
             commands::llama::llama_stop,
             commands::llama::llama_status,
+            commands::runtime::bundled_runtimes,
+            commands::sdcpp::sd_start,
+            commands::sdcpp::sd_stop,
+            commands::sdcpp::sd_status,
+            commands::team::team_list,
+            commands::team::team_save,
+            commands::team::team_get,
+            commands::team::team_delete,
+            commands::team::team_run,
+            commands::team::team_promote,
+            commands::team::team_dismiss_persist,
         ])
         .build(tauri::generate_context!());
     // T-062：去掉 `expect` —— 构建/插件初始化失败同样要留下可读现场，
@@ -646,6 +462,9 @@ pub fn run() {
             // 退出回调是同步的，这里走同步 taskkill + 轮询回收。
             let llama_state = app_handle.state::<commands::llama::LlamaState>();
             commands::llama::shutdown_blocking(&llama_state);
+            // 内置 sd.cpp：同理，退出时确保 sd-server 进程树不残留。
+            let sd_state = app_handle.state::<commands::sdcpp::SdState>();
+            commands::sdcpp::shutdown_blocking(&sd_state);
             match db::db() {
                 Ok(db) => {
                     if let Err(e) = db.flush() {
@@ -663,11 +482,6 @@ pub fn run() {
 }
 
 // ── Database commands ────────────────────────────────────
-
-#[tauri::command]
-fn import_json_data() -> Result<db::import::ImportResult, String> {
-    db::import::import_all_from_json()
-}
 
 #[tauri::command]
 #[allow(clippy::unnecessary_wraps)] // Tauri 命令签名强制 Result
@@ -700,240 +514,16 @@ fn chrono_now_secs() -> u64 {
 }
 
 #[cfg(test)]
-mod guard_tests {
-    use super::*;
-
-    /// 保证根目录存在 —— 否则 `guard_path` 会因 `canonicalize` 失败而报错，
-    /// 让「越界被拒」的用例**因为错误的原因**通过（假绿）。
-    fn ensure_root() {
-        std::fs::create_dir_all(app_data_dir()).expect("创建应用数据目录");
-    }
-
-    /// 越界路径必须被拒。
-    #[test]
-    fn guard_rejects_paths_outside_app_dir() {
-        ensure_root();
-
-        let outside = if cfg!(windows) {
-            "C:/Windows/System32"
-        } else {
-            "/etc"
-        };
-        assert!(
-            guard_path(outside).is_err(),
-            "应用数据目录之外的绝对路径应被拒绝"
-        );
-
-        // 用 .. 从根目录爬出去（app_data_dir/../../.. 落到用户目录）
-        let climb = format!("{}/../../..", app_data_dir().to_string_lossy());
-        assert!(
-            guard_path(&climb).is_err(),
-            "含 .. 爬出根目录的路径应被拒绝"
-        );
-    }
-
-    /// 根目录内的路径必须放行 —— 否则守卫会把正常功能一起挡掉。
-    #[test]
-    fn guard_allows_paths_inside_app_dir() {
-        ensure_root();
-
-        let inside = app_data_dir().join("characters").join("guard-test.json");
-        assert!(
-            guard_path(inside.to_string_lossy().as_ref()).is_ok(),
-            "根目录内的路径应放行"
-        );
-
-        // 目标不存在也应放行（create_dir / write_file 的常态）
-        let not_yet = app_data_dir().join("nonexistent-dir").join("x.json");
-        assert!(
-            guard_path(not_yet.to_string_lossy().as_ref()).is_ok(),
-            "根目录内尚不存在的路径也应放行"
-        );
-    }
-
-    // ── 以下用例一律用临时目录，不碰用户数据 ──────────────
-
-    fn temp_dir(tag: &str) -> PathBuf {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        let p =
-            std::env::temp_dir().join(format!("my-chat-test-{tag}-{}-{stamp}", std::process::id()));
-        std::fs::create_dir_all(&p).expect("创建临时目录");
-        p
-    }
-
-    /// 目标不存在时，越界仍必须被拒（不能退回纯词法路径）。
-    #[test]
-    fn guard_rejects_nonexistent_target_outside_root() {
-        let root = temp_dir("root-a");
-        let outside = temp_dir("outside-a");
-        let target = outside.join("nope.txt");
-        let result = guard_path_within(&root, target.to_string_lossy().as_ref());
-        assert!(result.is_err(), "根外不存在的目标应被拒绝");
-
-        // 根内不存在的目标应放行
-        let inside = root.join("sub").join("nope.txt");
-        assert!(
-            guard_path_within(&root, inside.to_string_lossy().as_ref()).is_ok(),
-            "根内不存在的目标应放行"
-        );
-
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::remove_dir_all(&outside);
-    }
-
-    /// 目录联接（junction）指向根外时，即使叶子不存在也必须拒绝（RS-13）。
-    #[cfg(windows)]
-    #[test]
-    fn guard_rejects_junction_escape() {
-        let root = temp_dir("root-j");
-        let outside = temp_dir("outside-j");
-        let link = root.join("link-out");
-
-        let status = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(&link)
-            .arg(&outside)
-            .status();
-        let created = matches!(&status, Ok(s) if s.success()) && link.exists();
-        if !created {
-            // 某些环境禁用了 junction：跳过而不是假绿/假红
-            eprintln!("跳过：无法创建目录联接");
-            let _ = std::fs::remove_dir_all(&root);
-            let _ = std::fs::remove_dir_all(&outside);
-            return;
-        }
-
-        let target = link.join("sub").join("new.txt");
-        let result = guard_path_within(&root, target.to_string_lossy().as_ref());
-        assert!(result.is_err(), "经目录联接逃出根外的路径必须被拒绝");
-
-        // 先删联接本身（remove_dir 只删 reparse point，不递归目标），再清临时目录
-        let _ = std::fs::remove_dir(&link);
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::remove_dir_all(&outside);
-    }
-
-    /// 对话框令牌：登记后可用，过期后失效。只碰临时文件。
-    #[test]
-    fn read_token_expires() {
-        let dir = temp_dir("token");
-        let file = dir.join("picked.txt");
-        std::fs::write(&file, b"x").expect("写临时文件");
-
-        register_read_token(&file);
-        let now = Instant::now();
-        assert!(read_token_valid_at(&file, now), "刚登记应有效");
-
-        let later = now
-            .checked_add(READ_TOKEN_TTL + Duration::from_secs(1))
-            .expect("时间加法");
-        assert!(!read_token_valid_at(&file, later), "过期后应失效");
-
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// 未登记的根外路径读不到；登记后可读。
-    #[test]
-    fn resolve_readable_path_requires_token_or_app_dir() {
-        let dir = temp_dir("read-gate");
-        let file = dir.join("secret.txt");
-        std::fs::write(&file, b"secret").expect("写临时文件");
-
-        assert!(
-            resolve_readable_path(file.to_string_lossy().as_ref()).is_err(),
-            "未登记的根外路径应拒绝"
-        );
-
-        register_read_token(&file);
-        assert!(
-            resolve_readable_path(file.to_string_lossy().as_ref()).is_ok(),
-            "登记后应放行"
-        );
-
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// 50 MB 上限的判定逻辑（用极小阈值测，不生成大文件）。
-    #[test]
-    fn read_size_limit_is_enforced() {
-        let dir = temp_dir("size");
-        let file = dir.join("small.txt");
-        std::fs::write(&file, b"0123456789").expect("写临时文件");
-
-        assert!(check_read_size(&file, 5).is_err(), "超过上限应拒绝");
-        assert!(check_read_size(&file, 100).is_ok(), "未超上限应放行");
-
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+mod guard_tests;
 
 /// T-062：启动失败提示必须给出原因、日志路径与可重试说明。
 #[cfg(test)]
-mod startup_failure_tests {
-    use super::startup_failure_text;
-    use std::path::Path;
+mod startup_failure_tests;
 
-    #[test]
-    fn failure_text_contains_reason_and_log_path() {
-        let text = startup_failure_text(
-            "数据库 schema 版本为 9,高于本程序支持的最新版本 8",
-            Path::new("C:/data/com.my-chat/startup_error.log"),
-        );
-        assert!(text.contains("启动失败"), "要明确告知应用没起来: {text}");
-        assert!(text.contains("schema 版本"), "要保留具体原因: {text}");
-        assert!(
-            text.contains("startup_error.log"),
-            "必须告诉用户日志落在哪里: {text}"
-        );
-        assert!(text.contains("可重新启动"), "要说明数据未被破坏、可以重试");
-    }
-}
+/// 小屏窗口自适应：`clamp_window_size` 纯函数的分支覆盖。
+#[cfg(test)]
+mod window_tests;
 
 /// T-061：命名 mutex 判重（同一进程内第二次获取即视为第二实例）。
 #[cfg(all(test, windows))]
-mod single_instance_tests {
-    use super::single_instance::{acquire_named, Instance};
-
-    fn unique_names(tag: &str) -> (String, String) {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        (
-            format!(
-                "Local\\my-chat-test-mutex-{tag}-{}-{stamp}",
-                std::process::id()
-            ),
-            format!(
-                "Local\\my-chat-test-event-{tag}-{}-{stamp}",
-                std::process::id()
-            ),
-        )
-    }
-
-    #[test]
-    fn second_acquire_detects_running_instance() {
-        let (mutex, event) = unique_names("dup");
-
-        let first = acquire_named(&mutex, &event);
-        assert!(
-            matches!(&first, Instance::First(_)),
-            "第一个实例必须拿到 First"
-        );
-
-        let second = acquire_named(&mutex, &event);
-        assert!(
-            matches!(&second, Instance::Second),
-            "命名 mutex 已存在时第二次获取必须识别为 Second"
-        );
-
-        drop(first);
-        // 所有句柄关闭后命名对象销毁：下次启动应能重新成为第一个实例。
-        let third = acquire_named(&mutex, &event);
-        assert!(
-            matches!(&third, Instance::First(_)),
-            "第一个实例退出后应能重新启动"
-        );
-    }
-}
+mod single_instance_tests;

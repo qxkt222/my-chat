@@ -8,4 +8,7 @@ pub mod llama;
 pub mod mcp;
 pub mod memory;
 pub mod rag;
+pub mod runtime;
+pub mod sdcpp;
+pub mod team;
 pub mod translate;

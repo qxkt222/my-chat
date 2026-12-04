@@ -33,7 +33,7 @@
  * 重定向到文件在两种环境下都稳。
  *
  * 用法:
- *   node scripts/gate.mjs typecheck | lint | format | rustfmt | test | coverage | build | all
+ *   node scripts/gate.mjs contract | typecheck | lint | format | rustfmt | test | coverage | build | all
  *   node scripts/gate.mjs rust-check | rust-test | rust-clippy
  *   node scripts/gate.mjs assert-git     版本控制基线是否真的成立
  *   node scripts/gate.mjs assert-tests   0 失败、通过数 ≥ 基线、跳过数 ≤ 上限
@@ -176,6 +176,12 @@ function finish(title) {
 
 // ── 闸门 ────────────────────────────────────────────────────
 const GATES = {
+  contract: {
+    desc: "前后端契约与文案完整性审计(scripts/audit.mjs)",
+    // 与其他闸门的分工：这里查编译器抓不到的断裂（invoke 命令名、i18n key、
+    // 设置键、模块测试）。默认只对 error 失败，warn 仅提示。
+    run: () => step(NODE, [path.join("scripts", "audit.mjs")]),
+  },
   typecheck: {
     desc: "TypeScript 严格类型检查(tsc --noEmit)",
     run: () => step(NODE, [BIN.tsc, "--noEmit"]),
@@ -217,9 +223,22 @@ const GATES = {
     },
   },
   all: {
-    desc: "全套闸门:typecheck → lint → format → rustfmt → test → coverage → build",
+    // 口径与 CLAUDE.md 的八项门禁一致(顺序也照抄);coverage / build 是额外项,放八项之后。
+    desc: "全套闸门:contract → typecheck → lint → format → test → rustfmt → rust-test → rust-clippy → coverage → build",
     run: () => {
-      for (const g of ["typecheck", "lint", "format", "rustfmt", "test", "coverage", "build"]) {
+      const gates = [
+        "contract",
+        "typecheck",
+        "lint",
+        "format",
+        "test",
+        "rustfmt",
+        "rust-test",
+        "rust-clippy",
+        "coverage",
+        "build",
+      ];
+      for (const g of gates) {
         const code = GATES[g].run();
         if (code !== 0) {
           console.error(`\n✗ 闸门 "${g}" 失败(exit ${code})`);

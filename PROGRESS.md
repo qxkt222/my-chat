@@ -1121,3 +1121,47 @@ store 进一步拆分、ReDoS 的 Worker 化、剩余 `JSON.parse(...) as X`（�
 - 测试：前端 **381 passed / 5 skipped**，Rust **128 passed**，coverage lines **43.21%**。
 - 未做：对话/工作各自的设置 tab 集拆分（当前两组 tab 相同，差异体现在值与能力门禁）。
 
+
+### 7.14 多智能体团队协作（2026-11-29）
+
+> 工作模式新增「团队」视图：一个经理 + 若干一次性子智能体。经理只解析命令和派活，
+> 子体独立跑 agent loop 后把结果压缩回传，用户看不见子体过程（可展开详查）。
+
+**架构（后端 `commands/team/`）**
+
+| 文件 | 职责 |
+|---|---|
+| `llm.rs` | 非流式 chat completions + tool_calls 解析；请求构造/响应解析抽成纯函数 |
+| `budget.rs` | token 预算（80% 警告 / 100% 强制收尾）、循环检测（3 次提醒 / 5 次硬停）、终止原因 |
+| `runner.rs` | agent loop 状态机：deadline、步数、收尾轮、警告注入时机 |
+| `protocol.rs` | 经理工具 schema（delegate / propose_persist）、子体 MCP 工具映射、`WorkerResult` 渲染 |
+| `worker.rs` | 子体执行器：独立上下文、MCP 白名单、大输出落盘为 artifact |
+| `manager.rs` | 经理循环、事件流 `team-stream`、转正审批命令 |
+| `config.rs` | 团队配置 CRUD |
+| `db/teams.rs` | `TeamConfig` / `WorkerSpec` / `WorkerBudget` + sled 持久化 |
+
+**关键设计**
+
+- **摘要策略**：子体按 Anthropic 实测口径只回传 1–2k token 的蒸馏结果（`SUMMARY_MAX_CHARS = 8000`），
+  中间工具轨迹留在子体内部；MCP 工具输出超过 8000 字符落盘到
+  `%APPDATA%\com.my-chat\teams\artifacts\`，上下文只放引用。
+- **失败显式化**：`WorkerStatus = Success | Partial{missing} | Failed{error,retryable}`，
+  不让经理从自然语言里猜成败。
+- **三层刹车**：每个子体独立 token / 步数 / 墙钟上限；超时时用绝对 deadline，不是每次调用重置。
+- **循环检测**：同一「调用+结果」连续 3 次 nudge、5 次强制收尾；A,B 交替到第 6 个周期硬停。
+- **警告注入时机**：一律排在工具结果之后，绝不插在 assistant `tool_calls` 与 `tool` 消息之间。
+- **订阅契约**：`team-stream` 事件带 `request_id` + `kind`，前端只接受当前轮的 id。
+
+**前端**
+
+- `workspaces/TeamWorkspace.tsx`（左配置右对话）、`components/team/WorkerEditor.tsx`、
+  `components/team/WorkerRunCard.tsx`、`stores/useTeamStore.ts`、`types/team.ts`、`lib/ipc/team.ts`。
+- 工作区视图新增 `view === "team"`，顶栏第四个 tab。
+
+**读数**：前端 **691 passed / 5 skipped**（+17），Rust **390 passed**（+69），八项门禁全绿；
+命令注册 89 个（+7）。
+
+**真机验证（2026-11-29）**：团队 tab / 建团队 / 选模型 / 加子体 / 配置回显 / 发消息全部通过；
+delegate 派活链路真跑两次成功——经理派活 → 子体卡片「正在执行」→「完成」→ 经理原样转述，
+卡片可展开看任务与产出；无 Rust panic、无未翻译 key。
+**仍未验证**：子体调用 MCP 工具的真实链路（两次验收中子体都未获授任何 MCP 工具，纯模型作答）。

@@ -8,6 +8,13 @@ dist/
 # Rust 构建目录:本机实测已涨到 8.6 GB,绝不能进版本库
 src-tauri/target/
 
+# ── 内置运行时（构建时由 scripts/fetch-runtimes.mjs 拉取，不进版本库）──
+src-tauri/resources/
+.runtime-cache/
+# OCR 的 wasm 核心与中文语言包（约 20MB，构建时从 node_modules 拷贝 / 下载）
+src/public/tesseract/
+src/public/tessdata/
+
 # ── 编辑器 / 系统 ─────────────────────────────────────
 .DS_Store
 Thumbs.db

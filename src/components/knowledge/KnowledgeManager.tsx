@@ -19,9 +19,9 @@ import {
   ragDeleteKb,
   pickFile,
   extractDocumentText,
-  ocrImage,
   logDiag,
 } from "@/lib/tauri";
+import { ocrImage } from "@/lib/ocr";
 import { showToast } from "@/components/ui/Toast";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { askConfirm } from "@/components/ui/ConfirmDialog";
