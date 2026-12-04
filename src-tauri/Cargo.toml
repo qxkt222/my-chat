@@ -1,6 +1,6 @@
 [package]
 name = "my-chat"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 # 代码用到的最高 std 特性是 Duration::from_mins(稳定于 1.91.0,
 # 依据本机 rustc 1.97.1 自带 std 文档的稳定性标注;LazyLock=1.80、

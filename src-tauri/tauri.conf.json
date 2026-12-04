@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicedoc/schemas/master/json/tauri-v2.config.json",
   "productName": "My Chat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.my-chat.app",
   "build": {
     "frontendDist": "../dist",
