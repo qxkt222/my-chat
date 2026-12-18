@@ -1,137 +1,214 @@
-# my-chat
+<p align="center">
+  <img src="src-tauri/app-icon.png" width="112" alt="My Chat icon" />
+</p>
 
-桌面 AI 聊天客户端 —— Tauri 2 + React 19 + TypeScript,本地优先,支持多模型适配器、
-知识库检索(RAG)、MCP 客户端,以及一套 SillyTavern 兼容的角色扮演(酒馆)子系统。
+<h1 align="center">My Chat</h1>
+
+<p align="center">本地优先的桌面 AI 工作台与角色扮演客户端 —— Tauri 2 · React 19 · Rust</p>
+
+My Chat 是一个 Windows 桌面 AI 客户端：把**多模型对话、团队协作、翻译、绘图、知识库 RAG、角色扮演（SillyTavern 兼容）、搜索聚合、小游戏和插件生态**收进同一个应用。界面分为「工作 / 娱乐」两个总功能，19 个内置面板全部插件化，支持 `.mychat-plugin` / `.mychat-game` 单文件导入，并提供「正常 / 插件」双模式与保护程序，防止 AI 改坏应用自身。
+
+> 当前版本 **0.4.0** · 仅支持 Windows 10/11 x64 · [MIT License](./LICENSE)
 
 ---
 
-## 技术栈(2026-09 现代化后实测版本)
+## 功能一览
+
+### 工作
+
+- **对话（chat）**：16 家模型适配器预设（OpenAI、Claude、Gemini、DeepSeek、Groq、Moonshot、智谱、通义、文心、MiniMax、零一、Mistral、Cohere、OpenRouter、SiliconFlow、Ollama），支持自定义模板、SSE 流式 / 非流式、思考强度、采样器、Token 预算与前缀稳定缓存优化；会话置顶 / 项目分组、标题与正文搜索、消息复制 / 编辑重发 / 删除 / 书签 / Fork、导出 Markdown / JSON、会话级知识库挂载。
+- **团队（team）**：多智能体团队，三栏配置（团队 / 子体 / 消息区），对话历史落库，支持派活、提升与解散。
+- **翻译（translate）**：Google（免费）、DeepL、LibreTranslate 与本地 OpenAI 兼容端点四类引擎，双栏对照，可选 AI 润色。
+- **绘图（draw）**：本地 `stable-diffusion.cpp`（`sd-server`）绘图，任务队列支持进度与取消，历史记录落库。
+- **知识库（knowledge）**：导入 PDF / DOCX / TXT / Markdown / JSON / CSV 及图片（图片走内置 OCR），BM25 关键词 + 向量双路混合检索（RRF 融合）并重排；向量可用本地 keyword embedding 或 OpenAI embedding。
+- **技能 / 记忆 / 预设（skills / memory / presets）**：自定义技能、向量记忆、采样器与提示词预设、正则清洗。
+- **MCP 客户端（mcp）**：stdio + JSON-RPC 接入外部 MCP 服务器，工具调用带权限确认。
+- **模型管理（models）**：多服务商、多模型配置与参数覆盖。
+- **工作台（dashboard）**：继续上次、最近团队、运行中任务与快捷新建。
+
+### 娱乐
+
+- **角色扮演（roleplay）**：SillyTavern 兼容子系统 —— 角色卡 V1/V2/V3、PNG 卡导入、Persona、世界书（lorebook）、群聊、swipe 备用开场白、深度提示词、记忆图。
+- **推演（simulate）**：三段式提示词、骰子数据化、时间线分层。
+- **搜索（search）**：17 家内嵌聚合服务商（zhipu / yuanbao / stepfun / deepseek / bocha / tavily / exa / jina / firecrawl / parallel / querit / searchapi / serply / serpkite / desearch / searxng / duckduckgo，其中 DuckDuckGo 免费免 key、SearXNG 自填实例，其余需 API key），另有预置 5 个通用 + 6 个站内跳转引擎与自定义 URL 模板；内嵌结果页 + 外跳、抓取失败回退跳转式、AI 摘要、搜索历史。
+- **小游戏（games）**：34 款原生实现（React / Canvas，无 iframe）经典小游戏；最高分、存档、键位映射、应用内 / 独立窗口两种游玩方式；支持导入自定义 `.mychat-game` 包（原生 ESM 模块，不走网页嵌入）。
+- **角色 / 世界书（characters / lorebook）**：角色卡与世界书资源管理。
+
+### 应用平台
+
+- **信息架构**：顶部「工作 / 娱乐」双总功能切换 + 每个子功能的通用程度设置（全通用 / 子通用 / 专用）；六组侧栏（概览 / 工作 / 创作 / 资源 / 工具 / 系统），19 个内置面板（工作 13 + 娱乐 6）。`Ctrl+K` 命令面板，`Ctrl+1..7`、`Ctrl+,` 快捷键。
+- **应用插件**：19 个内置面板全部以插件形式注册，四类扩展点（面板 / 设置页 / 命令 / 模型工具）；用户插件放在 `<app_data>/plugins/<id>/`，前端入口为 ESM，可热启用；支持 `.mychat-plugin` zip 导入导出、权限声明（`notify` / `navigate` / `storage` / `http` / `settings`）、插件调试面板与新建向导；热启动失败可声明式降级为冷启动（用户点击后重启）。`src/plugin/` 保留旧式聊天插件兼容层（代码审查、图像生成、提示词模板、摘要、翻译、TTS、语音输入、联网搜索）。
+- **双模式与保护程序**：顶栏一键切换「正常模式 / 插件模式」（二次确认）。正常模式不能写插件目录与前端源码；插件模式允许改前端 `src/**` 与 `<app_data>/plugins/**`，`src-tauri` 核心与保护模块始终拒写。保护程序 = 写白名单 + 启动哈希校验 + 只读保护态；插件模式的写入先暂存快照，可逐条接受 / 拒绝 / 回滚。
+- **基准测试与报告**：启动时自动运行自检并生成基准报告；「设置 → 报告」统一管理四类报告（插件热启动 / 基准测试 / 插件加载错误 / 插件模式改动记录），每类默认保留 20 份，可配置报告目录。
+- **语音与 OCR**：本地语音输入（录音 → Whisper 转写，Python `faster-whisper` sidecar 或可选组件，模型在设置中下载）；OCR 使用内嵌 `tesseract.js` WASM，中文语言包首次使用时按需下载。TTS 由内置 Web Speech 插件提供。
+- **性能诊断与自动更新**：「设置 → 性能诊断」展示启动分阶段耗时、包体构成（exe / resources / appData）、可选组件（llama / sdcpp / whisper / OCR 数据）安装状态；自动更新为自研闭环（manifest 检查 → 下载 → SHA-256 校验 → 启动安装器），并支持 `components/` 下的文件级增量更新。
+- **备份与同步**：本地备份创建 / 列出 / 恢复 / 删除；WebDAV 上传、列出与下载恢复（下次启动生效）。
+- **其它**：敏感设置（API key / token / 密码）经 Windows DPAPI 加密存储（密文 `ENC:` 前缀，旧明文首次读取时惰性迁移）；单实例（二次启动激活已有窗口）；中 / 英文界面。
+
+---
+
+## 面板清单
+
+| 总功能 | 面板 |
+|---|---|
+| **工作**（13） | 工作台 `dashboard` · 对话 `chat` · 团队 `team` · 翻译 `translate` · 绘图 `draw` · 知识库 `knowledge` · 技能 `skills` · 记忆 `memory` · MCP `mcp` · 插件 `plugins` · 预设 `presets` · 模型 `models` · 设置 `settings` |
+| **娱乐**（6） | 角色扮演 `roleplay` · 推演 `simulate` · 搜索 `search` · 小游戏 `games` · 角色 `characters` · 世界书 `lorebook` |
+
+---
+
+## 技术栈
 
 ### 前端
 
-| 类别 | 包 | 版本 |
+| 类别 | 技术 | 版本 |
 |---|---|---|
-| UI 框架 | react / react-dom | 19.3.0 |
-| 类型 | @types/react / @types/react-dom | 19.3.0 |
-| 语言 | typescript | 5.9.3(见下方「为什么没升 TS 7」)|
-| 构建 | vite | 8.3.0(底层 rolldown) |
-| 构建 | @vitejs/plugin-react | 6.1.1 |
-| 样式 | tailwindcss | 4.3.3 |
-| 测试 | vitest | 5.0.1 |
-| Lint | eslint | 10.11.0 |
-| 状态 | zustand | 5.0.15 |
-| 渲染 | marked / react-markdown | 18.0.13 / 10.1.0 |
+| UI | React / react-dom | 19.3 |
+| 语言 | TypeScript | 5.9 |
+| 构建 | Vite（Rolldown） | 8.3 |
+| 样式 | Tailwind CSS | 4.3 |
+| 状态 | Zustand | 5.0 |
+| 测试 | Vitest + Testing Library（jsdom） | 5.0 |
+| Lint / 格式 | ESLint（`strict-type-checked`）+ Prettier | 10.11 / 3.x |
+| 渲染 | react-markdown · rehype-highlight · remark-gfm · react-virtuoso | — |
+| OCR | tesseract.js | 7.0 |
 
-### 后端(Rust)
+### 后端（Rust）
 
-`tauri 2.11.5` · `tokio 1.53.0` · `reqwest 0.12.28` · `sled 0.34.7` ·
-`pdf-extract 0.12.1` · `zip 2` · Windows 下用 DPAPI 加密 API key
+`tauri 2.11` · `tokio` · `reqwest` · `sled` · `rfd` · `pdf-extract` · `zip` · `encoding_rs` · `sha2` · `windows-sys`（DPAPI / 单实例）· `tauri-plugin-opener`  
+Rust 最低版本：**1.91**（见 `src-tauri/Cargo.toml` 的 `rust-version`）。
 
 ---
 
-## 开发命令
+## 快速开始
+
+### 环境要求
+
+- Windows 10 / 11（x64）
+- [Node.js](https://nodejs.org/) 22+ 与 npm
+- [Rust](https://rustup.rs/) 1.91+（MSVC 工具链；仅运行后端与打包需要）
+- WebView2 Runtime（Windows 11 自带；安装器会按需引导安装）
+
+### 开发运行
 
 ```bash
-npm run dev        # 仅前端(vite,端口 1420)
-npm run tauri dev  # 完整应用(需 Rust 工具链,首次编译较久)
-npm run build      # 生产构建 = tsc && vite build
-npm test           # vitest run
-npm run lint       # eslint
+npm install
+npm run tauri dev     # 完整应用（首次编译 Rust 较久）
 ```
 
-Windows 上也可直接双击 `启动.bat`。
+仅前端：
 
-### 闸门脚本(审查期新增)
+```bash
+npm run dev           # Vite 开发服务器，端口 1420
+npm test              # vitest run
+npm run lint          # eslint（0 警告）
+npm run build         # tsc && vite build
+```
 
-`scripts/gate.mjs` 是统一的验证入口,**共 18 个条目**(`all` 为汇总入口,实际闸门 17 道):
+Windows 下也可运行 `启动.bat`：存在 release exe 时直接启动它，否则回退到 `npm run tauri dev`。
 
-| 类别 | 闸门 |
+### 打包
+
+```bash
+# 1. 拉取内置运行时（不入库）：llama-server 与 sd-server（CPU 版）
+node scripts/fetch-runtimes.mjs
+
+# 2. 构建前端 + 打包
+npm run tauri build
+```
+
+产物位于 `src-tauri/target/release/`：`my-chat.exe`、`bundle/nsis/` 安装包与 `bundle/msi/` 安装包。  
+`scripts/fetch-runtimes.mjs` 会从 GitHub Release 下载 llama.cpp 与 stable-diffusion.cpp 的 Windows CPU 构建，解压后裁掉 CLI / bench 等非必需文件（缺失项才下载，`--force` 全部重下，缓存位于 `.runtime-cache/`）。Whisper 与 OCR 语言包不随包分发，改由运行时组件按需安装。
+
+### 质量门禁
+
+```bash
+npm run build                     # 先生成 dist/（Rust 编译检查会读取 frontendDist）
+node scripts/gate.mjs all         # 全套：contract → typecheck → lint → format → test
+                                  #   → rustfmt → rust-test → rust-clippy → coverage → build
+                                  #   → assert-bundle-budget
+node scripts/ui-contract.mjs      # 面板 / 侧栏分组 / PanelHost / i18n 契约
+```
+
+- `contract`（`scripts/audit.mjs`）审计编译器抓不到的断裂：invoke 命令名与参数键、i18n key、设置键配对、模块测试覆盖。
+- `assert-bundle-budget` 按预算检查 `dist`（≤12 MB）、`resources`（≤75 MB）、release exe（≤45 MB）、NSIS（≤80 MB）、MSI（≤90 MB）。
+- 当前规模：前端 2133 个用例（5 skipped）、Rust 625 个用例、124 条 Tauri 命令。
+
+---
+
+## 数据与隐私
+
+应用数据位于 `%APPDATA%\com.my-chat\`：
+
+| 路径 | 内容 |
 |---|---|
-| 静态 / 构建(7) | `typecheck` `lint` `format` `rustfmt` `test` `coverage` `build` |
-| Rust(3) | `rust-check` `rust-test` `rust-clippy`(带 `-- -D warnings`)|
-| 行为型断言(7) | `assert-git` `assert-tests` `assert-lint` `assert-format` `assert-rustfmt` `assert-coverage` `assert-build` |
-| 汇总(1) | `all`(typecheck → lint → format → rustfmt → test → coverage → build)|
+| `sled` 数据库 | 会话消息、模型配置、设置、知识库索引、团队、绘图历史、旧式插件等 |
+| `conversations\` `tavern\` `simulation\` | 会话 / 酒馆 / 推演相关文件 |
+| `characters\`（含 `avatars\`）`presets\` | 角色卡与头像、提示词预设 |
+| `knowledge\` `skills\` `adapters\` | 知识库、技能、适配器文档 |
+| `games\` | 自定义游戏（`<id>/manifest.json` + 入口 ESM） |
+| `plugins\` | 用户插件（`<id>/manifest.json` + `index.js`） |
+| `components\` | 按需安装的可选组件（llama / sdcpp / whisper / tessdata） |
+| `reports\` `protection\` `plugin-mode\` | 报告、保护程序清单与状态、改动快照 |
+| `exports\` `updates\` `generated\` | 导出产物、更新下载、生成图片 |
+| `app_mode.txt` `startup.marker` `chat_errors.log` | 当前模式、启动标记、错误与性能日志 |
 
-几条关键判据:用例**通过数 ≥ 180** 且**跳过数 ≤ 5**;lint 0 错误 0 告警;
-prettier / rustfmt 0 diff;覆盖率按 `vite.config.ts` 的 `thresholds` 兜底;
-`assert-coverage` 解析 vitest 控制台 `All files` 行(不读 `coverage-summary.json`)。
-**完整清单与基线值以脚本内 `GATES` / `BASELINE` 为准**。
-
-**为什么需要它**:本机执行环境里的 `npm` / `npx` 被解析到一个损坏的 shim
-(该 Node runtime 的 `node_modules/` 只有 `pnpm`,根本没有 `npm` 包,那几条 shim 是残留物),
-导致 `npm run ...` 全部无法执行。`gate.mjs` 因此直接以 `node` 调本地二进制绕开。
-**在 npm 正常的机器上继续用 `npm run build` / `npm test` 即可,两者语义等价。**
-
----
-
-## 数据目录
-
-| 内容 | 位置 |
-|---|---|
-| 错误日志 | `%APPDATA%\com.my-chat\chat_errors.log` |
-| 启动标记 | `%APPDATA%\com.my-chat\startup.marker` |
-| 角色卡 | `%APPDATA%\com.my-chat\characters\`(含 `avatars\`) |
-| 预设 | `%APPDATA%\com.my-chat\presets\` |
-| 酒馆会话 | `%APPDATA%\com.my-chat\tavern\{id}.json` |
-| 推演会话 | `%APPDATA%\com.my-chat\simulation\{id}.json` |
-| 生成的图片 | `%APPDATA%\com.my-chat\generated\` |
-| 工作模式会话 | sled 库(与酒馆/推演目录完全隔离) |
-
-敏感设置(API key / token / 密码 / `connection_profiles`)经 Windows DPAPI 加密后存储,
-密文带 `ENC:` 前缀。旧版本留下的明文记录**不会在启动时批量迁移**,而是在**首次读取该键时**
-惰性重写为密文(`db/settings.rs` 的 `migrate_plaintext_sensitive`)。
-加密失败直接返回错误,不回落明文。
+- API key 等敏感设置经 Windows DPAPI（当前用户作用域）加密后落盘；**换机器 / 换用户复制数据目录后需要重新输入 key**。
+- 数据默认只存在本机。仅当你主动配置并触发时才会联网：模型请求、搜索服务商、可选组件 / 模型 / OCR 数据下载、自动更新 manifest、WebDAV 同步。
+- 保护程序只约束应用自身的 IPC 写入通道，不沙箱化外部 MCP 进程、本地推理服务等由你配置启动的可执行程序。
 
 ---
 
-## 排障要点
-
-1. **Tauri 2 的 ACL 坑**:`src-tauri/capabilities/default.json` 缺失会导致事件监听**静默失败**
-   —— 表现为「请求成功但没有输出」。
-2. **确认跑的是新版本**:看 `startup.marker` 的时间戳;release exe 才是独立可运行版。
-3. **Rust 依赖拉取慢**:本机访问 `static.crates.io` 实测被限速到约 65 KB/s
-   (同一包对比 rsproxy.cn 快约 17 倍)。已在 `~/.cargo/config.toml` 配 rsproxy 镜像;
-   删除该文件即可还原默认源。
-4. **坏记录自愈**:`db::settings::sanitize_models()` 在启动 setup 中执行。
-
----
-
-## 为什么没升 TypeScript 7
-
-`latest` 已是 7.0.2,但**实测证据否决了升级**:
+## 项目结构
 
 ```
-$ npm view @typescript-eslint/parser@8.70.0 peerDependencies
-{ eslint: '^8.57.0 || ^9.0.0 || ^10.0.0',
-  typescript: '>=4.8.4 <6.1.0' }        # ← 不含 7.x
+src/                      前端（React + TypeScript）
+  adapters/presets/       16 家模型适配器预设
+  components/             面板、设置页、通用 UI 组件库
+  games/                  34 款内置小游戏与游戏外壳 / 引擎
+  lib/                    IPC 封装、i18n、搜索聚合、OCR、更新等
+  plugin/ plugins/        旧式聊天插件 / 应用插件运行时（registry、权限、归档、用户插件）
+  router/                 路由与面板派生（真相源：plugins/builtin/panels.json）
+  stores/                 zustand 状态
+  styles/                 设计 token
+src-tauri/                Rust 后端
+  src/commands/           Tauri 命令（chat、db、rag、search、team、plugin、ops…）
+  src/db/                 sled 存储与迁移、DPAPI 加密、导出
+  src/net/                HTTP / SSE 客户端
+  src/rag/                分词、BM25 + 向量检索、embedding
+  src/protection.rs       双模式保护程序（写白名单 / 哈希校验 / 改动快照）
+  nsis-hooks.nsh          NSIS 安装前清理旧 resources
+scripts/                  门禁、契约审计、运行时拉取、包体预算
+docs/                     设计契约与性能基线
 ```
 
-且 TS 没有稳定版 6 —— `dist-tags` 里 `beta: 6.0.0-beta`,而 `latest` 从 5.9 直跳 7.0.2。
+---
 
-升到 7.x 会让 `@typescript-eslint` 超出 peer 范围,**静默废掉本项目刻意建立的
-`strict-type-checked` lint 闸** —— 那套规则正是靠 type-aware 解析工作的。
-故本项目在 TS 5.9.3 上等待 typescript-eslint 支持 TS 7 后再评估。
+## 文档
+
+- [`docs/ui-redesign.md`](./docs/ui-redesign.md) —— 界面重设计与设计系统
+- [`docs/plugin-runtime-contract.md`](./docs/plugin-runtime-contract.md) / [`docs/plugins-ecosystem-contract.md`](./docs/plugins-ecosystem-contract.md) —— 插件运行时、manifest v2、权限与 `.mychat-plugin`
+- [`docs/category-shell-contract.md`](./docs/category-shell-contract.md) —— 工作 / 娱乐分类壳与通用程度
+- [`docs/mode-protection-baseline-reports-contract.md`](./docs/mode-protection-baseline-reports-contract.md) —— 双模式、保护程序、基准测试与报告
+- [`docs/games-contract.md`](./docs/games-contract.md) —— 小游戏与 `.mychat-game`
+- [`docs/search-aggregation-contract.md`](./docs/search-aggregation-contract.md) —— 搜索聚合
+- [`docs/ops-update-contract.md`](./docs/ops-update-contract.md) —— 性能诊断、可选组件、自动更新与包体预算
+- [`docs/perf-baseline-2026-12-18.md`](./docs/perf-baseline-2026-12-18.md) / [`docs/perf-after-2026-12-18.md`](./docs/perf-after-2026-12-18.md) —— 优化前后基线
+- `HANDOFF.md`、`PROGRESS.md` 为开发过程记录，可能滞后于最新代码。
 
 ---
 
-## 已实现的子系统
+## 已知限制
 
-- **对话 / 工作双模式**:工作区内分轻量「对话」与全能力「工作」,会话与设置值按模式隔离;
-  对话可用知识库与白名单 MCP 工具,技能需显式标记「对话可用」
-- **多模型适配器**:16 个预设(OpenAI / Claude / Gemini / DeepSeek / Groq / Moonshot /
-  智谱 / 通义 / 文心 / MiniMax / 零一 / Mistral / Cohere / OpenRouter / SiliconFlow / Ollama),
-  支持自定义模板、SSE 规则、非流式
-- **知识库 / RAG**:文档导入(PDF / docx)、BM25 + 向量混合检索
-- **MCP 客户端**:stdio + JSON-RPC
-- **缓存优化**:针对 DeepSeek prompt cache 的前缀稳定设计
-- **Token 预算系统**:P0 稳定前缀 → … → P5 尾部注入 的优先级收缩,历史超限整段替换为摘要
-- **酒馆(SillyTavern 兼容)**:角色卡 V1/V2/V3、PNG 卡导入、Persona、世界书、
-  群聊、swipe 备用开场白、深度提示词
-- **推演模式**:三段式提示词、骰子数据化、时间线分层
-- **备份 / 导出 / WebDAV 同步**
+- **仅 Windows x64**：依赖 WebView2、DPAPI、NSIS / MSI 与 `windows-sys`。
+- 内置 `llama-server` / `sd-server` 为 CPU 构建；本地模型文件需自行准备。
+- 语音转写需要安装 Whisper 可选组件（或 Python `faster-whisper`）；OCR 中文语言包与搜索服务商均需联网获取。
+- 部分面板（翻译、绘图、团队、联网搜索、自动更新等）依赖相应 API key、外部服务或本地模型，未配置时不可用。
+- 保护程序覆盖应用 IPC 写入，不是通用的操作系统级沙箱。
 
 ---
 
-## 相关文档
+## 许可
 
-- [`PROGRESS.md`](./PROGRESS.md) —— 完整开发进展归档与排障经验
+[MIT License](./LICENSE) © 2026 qxkt222
+
+内置运行时的版权与许可见各自上游项目：[llama.cpp](https://github.com/ggml-org/llama.cpp)（MIT）、[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)（MIT）、[tesseract.js](https://github.com/naptha/tesseract.js)（Apache-2.0）、[faster-whisper](https://github.com/SYSTRAN/faster-whisper)（MIT）。
