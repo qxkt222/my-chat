@@ -12,8 +12,8 @@ cd D:\1233344\二\my-chat
 node node_modules\@tauri-apps\cli\tauri.js build
 
 # 传到 VM（走 ai-workbench MCP）
-wb_upload local_path=<安装包> remote_path=C:\Users\qxkt\Desktop\my-chat-setup.exe
-wb_run "C:\Users\qxkt\Desktop\my-chat-setup.exe /S"
+wb_upload local_path=<安装包> remote_path=C:\Users\<user>\Desktop\my-chat-setup.exe
+wb_run "C:\Users\<user>\Desktop\my-chat-setup.exe /S"
 ```
 
 - VM 分辨率固定 1024×768，外网默认关闭。
