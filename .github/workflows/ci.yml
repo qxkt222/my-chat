@@ -59,7 +59,10 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # 固定到项目验证过的工具链（rustc 1.97.1 / clippy 0.1.97）。
+      # 用 @stable 会随新 clippy 规则漂移：1.100 新增的 assert_is_empty /
+      # chunks_exact_to_as_chunks 等会让 clippy -D warnings 直接红。升工具链时改这里并同步 gate。
+      - uses: dtolnay/rust-toolchain@1.97.1
         with:
           components: rustfmt, clippy
 
