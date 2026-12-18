@@ -75,6 +75,19 @@ jobs:
       - name: 构建前端（生成 dist）
         run: npm run build
 
+      # bundle.resources（resources/llama、resources/sdcpp）不入库，而 tauri-build
+      # 会校验资源 glob：缺目录时 cargo check/test 直接失败。按仓库脚本拉取并裁剪。
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .runtime-cache
+            src-tauri/resources/llama
+            src-tauri/resources/sdcpp
+          key: runtimes-${{ runner.os }}-${{ hashFiles('scripts/fetch-runtimes.mjs') }}
+
+      - name: 拉取内置运行时
+        run: node scripts/fetch-runtimes.mjs
+
       - name: rustfmt
         working-directory: src-tauri
         run: cargo fmt --check
