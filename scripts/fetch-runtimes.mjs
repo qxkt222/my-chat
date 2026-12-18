@@ -147,7 +147,12 @@ function download(url, dest) {
   return dest;
 }
 
-/** PowerShell 自带的 Expand-Archive 解 zip（不依赖 7z / unzip） */
+/**
+ * PowerShell 自带的 .NET ZipFile 解 zip（不依赖 7z / unzip）。
+ * 不用 Expand-Archive -Force：它在 PowerShell 7 + 部分 .NET 运行时上会调不存在的
+ * 三参数 ExtractToDirectory 重载而失败（GitHub Actions windows-latest 实测）。
+ * outDir 在解压前已清空重建，因此直接用两参数重载。
+ */
 function expandZip(zip, outDir) {
   rmSync(outDir, { recursive: true, force: true });
   ensureDir(outDir);
@@ -159,7 +164,7 @@ function expandZip(zip, outDir) {
       "-NoProfile",
       "-NonInteractive",
       "-Command",
-      `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(outDir)}' -Force`,
+      `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${q(zip)}', '${q(outDir)}')`,
     ],
     { stdio: "inherit" },
   );
