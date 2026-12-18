@@ -4,6 +4,7 @@
 // 外部 `import { … } from "@/lib/tauri"` 的路径与导出名不变，
 // `vi.mock("@/lib/tauri")` 的整模块替换依然作用于同一模块入口。
 
+export * from "./ipc/app";
 export * from "./ipc/backup";
 export * from "./ipc/chat-stream";
 export * from "./ipc/classify";
@@ -14,8 +15,11 @@ export * from "./ipc/fs";
 export * from "./ipc/llama";
 export * from "./ipc/mcp";
 export * from "./ipc/memory";
+export * from "./ipc/ops";
+export * from "./ipc/plugin-mode";
 export * from "./ipc/rag";
 export * from "./ipc/runtime";
+export * from "./ipc/search";
 export * from "./ipc/team";
 export * from "./ipc/translate";
 

@@ -166,7 +166,7 @@ export function StatePanels({
               <span className="text-[9px] opacity-70">{t(`sim.stateMode.${conv.stateMode}`)}</span>
               {hasPending && (
                 <span
-                  className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+                  className="w-1.5 h-1.5 rounded-full bg-warning shrink-0"
                   title={t("sim.sync")}
                 />
               )}
@@ -274,7 +274,7 @@ export function StatePanels({
                     <span
                       className={`shrink-0 font-mono ${
                         e.kind === "milestone"
-                          ? "text-amber-500"
+                          ? "text-warning"
                           : e.kind === "log"
                             ? "text-muted-foreground/50"
                             : "text-muted-foreground"

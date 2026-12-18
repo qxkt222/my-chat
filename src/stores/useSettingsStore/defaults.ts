@@ -51,8 +51,8 @@ export const BUILTIN_SAMPLERS: SamplerPreset[] = [
 const WORK_SUB_MODE_STORAGE_KEY = "work_sub_mode";
 
 /**
- * 启动时读子模式。直接读 localStorage 而不是 import useAppModeStore：
- * useAppModeStore 不应反向依赖设置 store，避免循环依赖。
+ * 启动时读子模式。直接读 localStorage（key 与 useConversationStore/helpers 共用），
+ * 而不是反向 import 会话 store，避免循环依赖。
  */
 export function readInitialScope(): SettingsScope {
   try {

@@ -24,10 +24,12 @@ pub mod worker;
 // `__tauri_command_name_*` 两个私有项，`generate_handler!` 按模块路径查找它们。
 // 单独 `pub use` 函数本体不够用，必须把这两个也一并导出（同 commands/db.rs）。
 pub use config::{
-    __cmd__team_delete, __cmd__team_get, __cmd__team_list, __cmd__team_save,
-    __tauri_command_name_team_delete, __tauri_command_name_team_get,
-    __tauri_command_name_team_list, __tauri_command_name_team_save, team_delete, team_get,
-    team_list, team_save,
+    __cmd__team_delete, __cmd__team_get, __cmd__team_list, __cmd__team_list_messages,
+    __cmd__team_save, __cmd__team_save_message, __tauri_command_name_team_delete,
+    __tauri_command_name_team_get, __tauri_command_name_team_list,
+    __tauri_command_name_team_list_messages, __tauri_command_name_team_save,
+    __tauri_command_name_team_save_message, team_delete, team_get, team_list, team_list_messages,
+    team_save, team_save_message,
 };
 
 pub use manager::{

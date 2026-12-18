@@ -81,7 +81,7 @@ export function TavernChatHeader({
               type="checkbox"
               checked={!!active.autoRespond}
               onChange={(e) => tavern.setAutoRespond(active.id, e.target.checked)}
-              className="accent-[#1A6FB5]"
+              className="accent-blue-500"
             />
             {t("tavern.groupAuto")}
           </label>
@@ -111,7 +111,7 @@ export function TavernChatHeader({
           type="checkbox"
           checked={tavern.autoSummarize}
           onChange={(e) => tavern.setAutoSummarize(e.target.checked)}
-          className="accent-[#1A6FB5]"
+          className="accent-blue-500"
         />
         {t("tavern.autoSummarize")}
       </label>
@@ -125,7 +125,7 @@ export function TavernChatHeader({
           type="checkbox"
           checked={tavern.autoSwipe}
           onChange={(e) => tavern.setAutoSwipe(e.target.checked)}
-          className="accent-[#1A6FB5]"
+          className="accent-blue-500"
         />
         自动滑卡
       </label>
@@ -149,7 +149,7 @@ export function TavernChatHeader({
           type="checkbox"
           checked={tavern.autoTranslate}
           onChange={(e) => tavern.setAutoTranslate(e.target.checked)}
-          className="accent-[#1A6FB5]"
+          className="accent-blue-500"
         />
         {t("tavern.autoTranslate")}
       </label>

@@ -9,6 +9,8 @@ interface AdapterState {
   loaded: boolean;
 
   load: () => Promise<void>;
+  /** 未加载时才 load（App 启动第二批用）；不改变 load() 自身可重入语义 */
+  ensureLoaded: () => Promise<void>;
   save: (template: ApiTemplate) => Promise<void>;
   create: (template: Omit<ApiTemplate, "id" | "created_at" | "updated_at">) => Promise<ApiTemplate>;
   remove: (id: string) => Promise<void>;
@@ -17,6 +19,9 @@ interface AdapterState {
   importTemplate: (json: string) => Promise<void>;
   getActive: () => ApiTemplate | undefined;
 }
+
+/** ensureLoaded 并发单飞：多个调用方同时触发时只走一次 load() */
+let ensureLoadedInFlight: Promise<void> | null = null;
 
 export const useAdapterStore = create<AdapterState>((set, get) => ({
   templates: [],
@@ -49,6 +54,18 @@ export const useAdapterStore = create<AdapterState>((set, get) => ({
     } catch {
       set({ loaded: true });
     }
+  },
+
+  ensureLoaded: () => {
+    if (get().loaded) return Promise.resolve();
+    if (!ensureLoadedInFlight) {
+      ensureLoadedInFlight = get()
+        .load()
+        .finally(() => {
+          ensureLoadedInFlight = null;
+        });
+    }
+    return ensureLoadedInFlight;
   },
 
   save: async (template) => {

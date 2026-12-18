@@ -1,16 +1,20 @@
 // src/lib/ocr.ts — 内置 OCR（tesseract.js WASM）
 //
-// 不依赖用户机器上安装 tesseract：worker / wasm core / 中文语言包全部随应用分发
-// （src/public/tesseract、src/public/tessdata，构建时由 scripts/fetch-runtimes.mjs 准备）。
+// 不依赖用户机器上安装 tesseract：worker / wasm core 随应用分发
+// （/tesseract/worker.min.js、/tesseract/tesseract-core-simd-lstm.wasm.js）；
+// 中文语言包不再打进安装包，由后端 `ensure_ocr_data` 按需下载到
+// `<app_data>/components/tessdata/`，再经 Tauri asset 协议（convertFileSrc）
+// 作为 langPath 交给 tesseract.js（它会请求 `${langPath}/chi_sim.traineddata.gz`）。
 //
-// worker 常驻复用：首次识别要加载 20MB 语言包，之后同一 worker 直接复用；
-// 出错时清掉缓存的 promise，下次调用重新初始化。
+// worker 常驻复用：首次识别要加载 ~20MB 语言包，之后同一 worker 直接复用；
+// 出错（含 ensureOcrData 失败）时清掉缓存的 promise，下次调用重新初始化。
 
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { createWorker, type Worker } from "tesseract.js";
 import { readFileBytes } from "@/lib/tauri";
+import { ensureOcrData } from "@/lib/ipc/ops";
 
-const WORKER_OPTIONS = {
-  langPath: "/tessdata",
+const WORKER_PATHS = {
   workerPath: "/tesseract/worker.min.js",
   corePath: "/tesseract/tesseract-core-simd-lstm.wasm.js",
   workerBlobURL: false,
@@ -25,8 +29,15 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
+async function createOcrWorker(): Promise<Worker> {
+  const dir = await ensureOcrData();
+  const langPath = convertFileSrc(dir);
+  return createWorker("chi_sim", 1, { ...WORKER_PATHS, langPath });
+}
+
 function getWorker(): Promise<Worker> {
-  workerPromise ??= createWorker("chi_sim", 1, { ...WORKER_OPTIONS }).catch((e: unknown) => {
+  workerPromise ??= createOcrWorker().catch((e: unknown) => {
+    // 不缓存 rejected promise：失败后清空，下次调用可重试。
     workerPromise = null;
     throw e;
   });

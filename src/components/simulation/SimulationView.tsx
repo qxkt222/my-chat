@@ -1,13 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Send, Square, Clock, RefreshCw, Dices, BookOpen, ScrollText, Anchor } from "lucide-react";
+import {
+  Send,
+  Square,
+  Clock,
+  RefreshCw,
+  Dices,
+  BookOpen,
+  ScrollText,
+  Anchor,
+  PanelLeftOpen,
+  Settings2,
+} from "lucide-react";
 import { useSimulationStore } from "@/stores/useSimulationStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useT } from "@/lib/i18n";
 import { rollDice } from "@/lib/sim-prompt";
 import { QuickReplyBar } from "@/components/chat/QuickReplyBar";
 import { MessageBubble } from "@/components/chat/MessageBubble";
-import { DICE_OPTIONS, filterSimConversations, groupSimByType } from "./presets";
+import {
+  DICE_OPTIONS,
+  SIM_TYPE_LABEL,
+  filterSimConversations,
+  formatDiceForInput,
+  groupSimByType,
+} from "./presets";
 import { NewSimulationModal } from "./NewSimulationModal";
+import { SimulationConfigPanel } from "./SimulationConfigPanel";
 import { StatePanels } from "./StatePanels";
 import { SimulationSidebar } from "./SimulationSidebar";
 
@@ -28,6 +46,8 @@ export function SimulationView({ onOpenSettings }: Props) {
   const [search, setSearch] = useState("");
   const [input, setInput] = useState("");
   const [showNew, setShowNew] = useState(false);
+  const [showConfig, setShowConfig] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   // 状态/时间线面板折叠
   const [showState, setShowState] = useState(true);
   const [showTimeline, setShowTimeline] = useState(true);
@@ -78,26 +98,42 @@ export function SimulationView({ onOpenSettings }: Props) {
 
   const doRoll = () => {
     const th = diceTh.trim() ? Number(diceTh.trim()) : null;
-    // 骰子数据化(37):结构化结果拼入输入,tactical 指令让模型读结构化骰子(可展开判定明细)
+    // 骰子数据化(37):结构化结果拼入输入,tactical 指令让模型读结构化骰子。
+    // 阈值判定与普通掷骰是两种文本（旧实现两支都取 r.text，等于没分支）。
     const r = rollDice(diceSel, Number.isFinite(th) ? th : null);
-    const line = r.threshold != null ? r.text : r.text;
+    const line = formatDiceForInput(r);
     setInput((p) => (p ? `${p}\n${line}` : line));
   };
 
   return (
     <div className="flex flex-1 overflow-hidden">
-      {/* ── 左栏:推演会话列表 ── */}
-      <SimulationSidebar
-        conversations={sim.conversations}
-        byType={byType}
-        activeId={sim.activeId}
-        search={search}
-        onSearchChange={setSearch}
-        onNew={() => setShowNew(true)}
-        onOpenSettings={onOpenSettings}
-        onSelect={sim.setActive}
-        onDelete={sim.removeConv}
-      />
+      {/* ── 左栏:推演会话列表（可折叠） ── */}
+      {sidebarOpen ? (
+        <SimulationSidebar
+          conversations={sim.conversations}
+          byType={byType}
+          activeId={sim.activeId}
+          search={search}
+          onSearchChange={setSearch}
+          onNew={() => setShowNew(true)}
+          onOpenSettings={onOpenSettings}
+          onSelect={sim.setActive}
+          onDelete={sim.removeConv}
+          onCollapse={() => setSidebarOpen(false)}
+        />
+      ) : (
+        <aside className="flex w-10 shrink-0 flex-col items-center gap-sp-2 border-r border-line bg-surface py-sp-2">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="展开推演侧栏"
+            title="展开推演侧栏"
+            className="rounded-[var(--radius-sm)] p-sp-1 text-ink-dim hover:bg-surface-2 hover:text-ink"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        </aside>
+      )}
 
       {/* ── 右区:推演控制台 + 聊天 ── */}
       <main className="flex-1 flex flex-col overflow-hidden">
@@ -117,11 +153,11 @@ export function SimulationView({ onOpenSettings }: Props) {
                   active.type === "story"
                     ? "bg-primary/10 text-primary"
                     : active.type === "sandbox"
-                      ? "bg-emerald-500/10 text-emerald-500"
-                      : "bg-amber-500/10 text-amber-500"
+                      ? "bg-success-bg text-success"
+                      : "bg-warning-bg text-warning"
                 }`}
               >
-                {t(`sim.type.${active.type}`)}
+                {SIM_TYPE_LABEL[active.type]}
               </span>
               {active.timeLabel && (
                 <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
@@ -129,6 +165,15 @@ export function SimulationView({ onOpenSettings }: Props) {
                 </span>
               )}
               <div className="flex-1" />
+              {/* 会话配置（世界状态 / 规则 / 回合设置，显式保存） */}
+              <button
+                onClick={() => setShowConfig(true)}
+                className="p-1 rounded border border-input text-muted-foreground hover:text-foreground"
+                title="推演配置"
+                aria-label="推演配置"
+              >
+                <Settings2 className="w-3 h-3" />
+              </button>
               {/* 手动同步状态(every 自动刷;lazy/inline 提供手动入口) */}
               {active.stateUpdate !== "every" && (
                 <button
@@ -165,7 +210,7 @@ export function SimulationView({ onOpenSettings }: Props) {
                   type="checkbox"
                   checked={!!active.observerMode}
                   onChange={(e) => void sim.setObserverMode(active.id, e.target.checked)}
-                  className="accent-[#1A6FB5]"
+                  className="accent-blue-500"
                 />
                 {t("sim.observer")}
               </label>
@@ -187,7 +232,7 @@ export function SimulationView({ onOpenSettings }: Props) {
                   type="checkbox"
                   checked={sim.autoSummarize}
                   onChange={(e) => sim.setAutoSummarize(e.target.checked)}
-                  className="accent-[#1A6FB5]"
+                  className="accent-blue-500"
                 />
                 {t("sim.autoSummarize")}
               </label>
@@ -333,7 +378,7 @@ export function SimulationView({ onOpenSettings }: Props) {
                     />
                     <button
                       onClick={doRoll}
-                      className="px-2 py-1 rounded border border-amber-500/40 text-amber-500 hover:bg-amber-500/5 flex items-center gap-1"
+                      className="px-2 py-1 rounded border border-warning text-warning hover:bg-warning-bg flex items-center gap-1"
                       title={t("sim.diceHint")}
                     >
                       <Dices className="w-3 h-3" /> {t("sim.dice")}
@@ -348,7 +393,7 @@ export function SimulationView({ onOpenSettings }: Props) {
               {/* Quick Reply 快捷按钮(30+32):掷骰/继续/加注 + 自定义 */}
               <QuickReplyBar
                 input={input}
-                vars={{ char: t(`sim.type.${active.type}`), user: "玩家" }}
+                vars={{ char: SIM_TYPE_LABEL[active.type], user: "玩家" }}
                 disabled={sim.isStreaming}
                 onSend={(text) => {
                   setInput(text);
@@ -396,6 +441,11 @@ export function SimulationView({ onOpenSettings }: Props) {
 
       {/* 新建推演弹层:三张类型预设卡 + 高级选项 */}
       {showNew && <NewSimulationModal onClose={() => setShowNew(false)} />}
+
+      {/* 会话配置弹层：世界状态 / 规则 / 回合设置，保存后立即 patch 落盘 */}
+      {showConfig && active && (
+        <SimulationConfigPanel conv={active} onClose={() => setShowConfig(false)} />
+      )}
     </div>
   );
 }

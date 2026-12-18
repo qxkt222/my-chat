@@ -1,5 +1,5 @@
 // lib/i18n/misc.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：79
+// 条目数：163
 
 export const miscMessages: Record<string, Record<string, string>> = {
   "tool.initialize": { zh: "初始化工具…", en: "Initializing tools…" },
@@ -225,20 +225,48 @@ export const miscMessages: Record<string, Record<string, string>> = {
     en: "No image returned (check the model or service config)",
   },
   "draw.imagesCount": { zh: "已生成 {n} 张", en: "{n} image(s) generated" },
-  // ── 双模式(工作 / 酒馆)──
-  "appMode.work": { zh: "工作", en: "Work" },
-  "appMode.tavern": { zh: "酒馆", en: "Tavern" },
-  "appMode.workHint": {
-    zh: "工作模式:干活/普通聊天(角色扮演完全隔离)",
-    en: "Work mode: work & normal chat (roleplay fully separated)",
+  // ── 双模式:正常模式 / 插件模式(阶段 2 契约 §1.3) ──
+  "appMode.normal": { zh: "正常模式", en: "Normal mode" },
+  "appMode.plugin": { zh: "插件模式", en: "Plugin mode" },
+  "appMode.switchHint": { zh: "点击切换应用模式", en: "Click to switch app mode" },
+  "appMode.confirmToPlugin": {
+    zh: "切换到插件模式后，模型将可以修改应用前端源码与创建插件（src-tauri 核心与保护程序仍会拒写）。确定切换？",
+    en: "In plugin mode the model can modify app frontend source and create plugins (the src-tauri core and protection program remain write-protected). Switch?",
   },
-  "appMode.tavernHint": {
-    zh: "酒馆模式:独立创作空间(会话与工作模式互不干扰)",
-    en: "Tavern mode: creative space (chats isolated from work mode)",
+  "appMode.confirmToNormal": {
+    zh: "切回正常模式后，模型将不能再修改应用源码或创建插件。确定切换？",
+    en: "In normal mode the model can no longer modify app source or create plugins. Switch back?",
   },
-  // 酒馆子模式:角色扮演 / 推演
-  "appMode.tavernSub.rp": { zh: "角色扮演", en: "Roleplay" },
-  "appMode.tavernSub.simulate": { zh: "推演", en: "Simulate" },
+  "appMode.switched": { zh: "已切换到{mode}", en: "Switched to {mode}" },
+  "appMode.switchFailed": { zh: "切换模式失败：{error}", en: "Failed to switch mode: {error}" },
+  // ── 保护程序只读状态 + 基准测试提示(阶段 2 契约 §2.4 / §5.3) ──
+  "protection.readonlyToast": {
+    zh: "保护程序：受保护文件校验未通过，已进入只读保护状态（仅允许写报告目录）。违反项：{detail}",
+    en: "Protection: protected file check failed — read-only protection is active (only reports can be written). Violations: {detail}",
+  },
+  "protection.readonlyToastPlain": {
+    zh: "保护程序：受保护文件被改动，已进入只读保护状态（仅允许写报告目录）",
+    en: "Protection: protected files were modified — read-only protection is active (only reports can be written)",
+  },
+  "baseline.toast.ok": { zh: "基准测试通过，报告：{path}", en: "Baseline passed. Report: {path}" },
+  "baseline.toast.fail": {
+    zh: "基准测试失败，报告：{path}",
+    en: "Baseline failed. Report: {path}",
+  },
+  // ── 插件模式改动门面(阶段 2 契约 §3.2) ──
+  "pluginMode.confirmWrite": {
+    zh: "确认将以下改动写入 {path}？\n\n{diff}",
+    en: "Apply the following changes to {path}?\n\n{diff}",
+  },
+  "pluginMode.stageFailed": { zh: "暂存改动失败：{error}", en: "Failed to stage change: {error}" },
+  "pluginMode.acceptFailed": { zh: "应用改动失败：{error}", en: "Failed to apply change: {error}" },
+  "pluginMode.rejectFailed": {
+    zh: "撤销暂存失败：{error}",
+    en: "Failed to discard staged change: {error}",
+  },
+  "pluginMode.reportAccepted": { zh: "已接受并写入 {path}", en: "Accepted and wrote {path}" },
+  "pluginMode.reportRejected": { zh: "已拒绝写入 {path}", en: "Rejected write to {path}" },
+  "pluginMode.reportRollback": { zh: "已回滚改动 {id}", en: "Rolled back change {id}" },
   "qr.name": { zh: "名称", en: "Name" },
   "qr.template": { zh: "模板(支持 {{char}}/[roll]/[ask])", en: "Template ({{char}}/[roll]/[ask])" },
   "qr.add": { zh: "添加快捷按钮", en: "Add quick button" },
@@ -252,4 +280,26 @@ export const miscMessages: Record<string, Record<string, string>> = {
   "plugins.title": { zh: "插件管理", en: "Plugins" },
   "plugins.active": { zh: "已启用", en: "Active" },
   "plugins.empty": { zh: "暂无插件", en: "No plugins installed" },
+  // ── App Plugin runtime (v2) ──
+  "plugin.hotStartFailed": { zh: "开启失败", en: "Failed to enable plugin" },
+  "plugins.app.title": { zh: "应用插件", en: "App Plugins" },
+  "plugins.app.desc": {
+    zh: "内置面板插件：开关即时生效；加载失败时可重启应用后启用。",
+    en: "Built-in panel plugins. Toggles apply immediately; if loading fails, restart the app to enable.",
+  },
+  "plugins.app.builtin": { zh: "内置", en: "Built-in" },
+  "plugins.app.locked": {
+    zh: "系统入口，不可停用（防止设置入口被隐藏）",
+    en: "System entry — cannot be disabled (prevents hiding Settings)",
+  },
+  "plugins.app.manage": { zh: "应用插件管理", en: "Manage app plugins" },
+  "plugins.app.error": { zh: "错误", en: "Error" },
+  "plugins.app.restart": { zh: "重启启用", en: "Restart to enable" },
+  "plugins.app.restarting": { zh: "正在重启…", en: "Restarting…" },
+  "plugins.app.status.disabled": { zh: "已停用", en: "Disabled" },
+  "plugins.app.status.loading": { zh: "加载中", en: "Loading" },
+  "plugins.app.status.active": { zh: "已启用", en: "Active" },
+  "plugins.app.status.idle": { zh: "待加载", en: "Idle" },
+  "plugins.app.status.failed": { zh: "加载失败", en: "Failed" },
+  "plugins.app.status.pendingRestart": { zh: "待重启", en: "Pending restart" },
 };

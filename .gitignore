@@ -9,7 +9,12 @@ dist/
 src-tauri/target/
 
 # ── 内置运行时（构建时由 scripts/fetch-runtimes.mjs 拉取，不进版本库）──
-src-tauri/resources/
+# 只忽略二进制目录。whisper 的 Python sidecar 是源码，必须进版本库，
+# 否则别人 clone 后构建出来的安装包会缺语音转写能力。
+src-tauri/resources/llama/
+src-tauri/resources/sdcpp/
+src-tauri/resources/whisper/*
+!src-tauri/resources/whisper/whisper_sidecar.py
 .runtime-cache/
 # OCR 的 wasm 核心与中文语言包（约 20MB，构建时从 node_modules 拷贝 / 下载）
 src/public/tesseract/
@@ -33,3 +38,4 @@ src/.vitest-report.json
 coverage/
 # 审查过程截图（临时产物，不入库）
 audit-shot-*.png
+b7-evidence/

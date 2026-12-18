@@ -84,7 +84,7 @@ describe("DrawingWorkspace — 独立绘图服务", () => {
     fireEvent.change(screen.getByLabelText(/种子/), { target: { value: "42" } });
     fireEvent.change(screen.getByLabelText(/采样器/), { target: { value: "euler" } });
 
-    fireEvent.click(screen.getByText("生成图片", { selector: "button" }));
+    fireEvent.click(screen.getByRole("button", { name: /生成图片/ }));
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalled());
     expect(reqSent()).toMatchObject({
@@ -115,7 +115,7 @@ describe("DrawingWorkspace — 独立绘图服务", () => {
     render(<DrawingWorkspace />);
 
     fireEvent.change(screen.getByLabelText("提示词"), { target: { value: "a dog" } });
-    fireEvent.click(screen.getByText("生成图片", { selector: "button" }));
+    fireEvent.click(screen.getByRole("button", { name: /生成图片/ }));
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalled());
     expect(reqSent()).toMatchObject({
@@ -135,7 +135,7 @@ describe("DrawingWorkspace — 独立绘图服务", () => {
     render(<DrawingWorkspace />);
 
     fireEvent.change(screen.getByLabelText("提示词"), { target: { value: "a cat" } });
-    fireEvent.click(screen.getByText("生成图片", { selector: "button" }));
+    fireEvent.click(screen.getByRole("button", { name: /生成图片/ }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("HTTP 401");
@@ -144,7 +144,7 @@ describe("DrawingWorkspace — 独立绘图服务", () => {
   it("切走工作区（卸载）再回来，提示词与结果仍在", async () => {
     const first = render(<DrawingWorkspace />);
     fireEvent.change(screen.getByLabelText("提示词"), { target: { value: "keep me" } });
-    fireEvent.click(screen.getByText("生成图片", { selector: "button" }));
+    fireEvent.click(screen.getByRole("button", { name: /生成图片/ }));
     await screen.findAllByRole("img");
     first.unmount();
 

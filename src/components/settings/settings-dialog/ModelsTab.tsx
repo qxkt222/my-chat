@@ -2,6 +2,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useT } from "@/lib/i18n";
 import { showToast } from "@/components/ui/Toast";
+import { askConfirm } from "@/components/ui/ConfirmDialog";
 import type { ModelConfig } from "@/types";
 import { ModelWizard } from "../ModelWizard";
 
@@ -37,6 +38,23 @@ export function ModelsTab({
   s,
 }: ModelsTabProps) {
   const t = useT();
+
+  /**
+   * 删除模型/服务商：一律先确认。API Key 只存在这条配置里，删掉不可恢复，
+   * 所以文案必须把后果写清楚；落库失败要提示，成功后再从 store 刷新列表。
+   */
+  const removeProvider = async (name: string): Promise<void> => {
+    const ok = await askConfirm(t("models.removeConfirm", { name }));
+    if (!ok) return;
+    try {
+      await s.removeModel(name);
+    } catch (e) {
+      showToast("error", `${t("models.removeFailed")} ${String(e)}`);
+      return;
+    }
+    setModels([...useSettingsStore.getState().models]);
+    setActive(useSettingsStore.getState().activeModel);
+  };
 
   return (
     <>
@@ -74,11 +92,8 @@ export function ModelsTab({
               </div>
             </div>
             <button
-              onClick={() => {
-                s.removeModel(m.name);
-                setModels(models.filter((_, j) => j !== i));
-                if (active === m.name) setActive("");
-              }}
+              onClick={() => void removeProvider(m.name)}
+              aria-label={`${t("data.delete")} ${m.name}`}
               className="p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />

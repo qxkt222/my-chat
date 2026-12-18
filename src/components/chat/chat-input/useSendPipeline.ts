@@ -5,16 +5,11 @@ import { useConversationStore } from "@/stores/useConversationStore";
 import { useMemoryStore } from "@/stores/useMemoryStore";
 import { pluginAPI } from "@/plugin/PluginHost";
 import { SLASH_COMMANDS } from "@/plugin/commands";
-import {
-  mcpListServers,
-  mcpListLiteTools,
-  ragSearch,
-  ragRerank,
-  logDiag,
-  type RagResult,
-} from "@/lib/tauri";
+import { mcpListServers, mcpListLiteTools, logDiag, type RagResult } from "@/lib/tauri";
+import { buildKnowledgeContext, getConvKnowledgeIds } from "../conv-knowledge";
 import { useT } from "@/lib/i18n";
 import { createLiteAllowStep, runMcpChain, runMcpStep, type AllowStep } from "../mcp-step";
+import { callPluginTool, parsePluginToolRef } from "@/plugins/tool-runner";
 import { runPromptChain, type PromptChain } from "@/lib/prompt-chain";
 import type { Message, Skill, ModelConfig } from "@/types";
 
@@ -142,6 +137,39 @@ export function useSendPipeline({
           }
         }
 
+        // 插件工具（契约 §4.4）：/tool <pluginId>/<tool> [json args]
+        if (result === null && cmdRaw.toLowerCase() === "tool") {
+          const trimmed = args.trim();
+          if (!trimmed) {
+            result = t("chat.toolUsage");
+          } else {
+            const ws = trimmed.search(/\s/);
+            const fullName = ws === -1 ? trimmed : trimmed.slice(0, ws);
+            const argText = ws === -1 ? "" : trimmed.slice(ws).trim();
+            let toolArgs: unknown = {};
+            let parseError: string | null = null;
+            if (argText !== "") {
+              try {
+                toolArgs = JSON.parse(argText);
+              } catch (e) {
+                parseError = e instanceof Error ? e.message : String(e);
+              }
+            }
+            if (parseError !== null) {
+              result = `${t("chat.toolCallFailed")}${parseError}`;
+            } else {
+              setStage(t("tool.calling"));
+              try {
+                result = await callPluginTool(fullName, toolArgs);
+              } catch (e) {
+                result = `${t("chat.toolCallFailed")}${e}`;
+              } finally {
+                setToolStatus(null);
+              }
+            }
+          }
+        }
+
         if (result === null) {
           setStage(t("tool.calling"));
           try {
@@ -178,42 +206,21 @@ export function useSendPipeline({
       setInput("");
       if (textareaRef.current) textareaRef.current.style.height = "auto";
 
-      // Build RAG context if enabled(结构化检索:候选片段 + rerank 重排 + 来源卡)
-      // 知识库在对话子模式同样可用（能力矩阵：两种子模式都保留 RAG）
+      // 知识库注入：会话级挂载优先（1–N 个），否则沿用全局 activeBaseId + RAG 开关。
+      // 两步都走 buildKnowledgeContext，保证「编辑重发」与正常发送的注入一致。
       let knowledgeContext: string | undefined;
       let sources: RagResult[] = [];
-      if (ragEnabled && activeBaseId) {
-        try {
-          // 1) 结构化检索(hybrid = BM25 + 向量 + RRF;mode 切换走双模式分流)
-          sources = await ragSearch(content, { kbId: activeBaseId, topK: 5, mode: ragMode });
-          // 2) LLM rerank:候选 top-5 交给当前模型按相关性重排(费 token,可选)
-          if (ragRerankEnabled && sources.length > 1) {
-            try {
-              const order = await ragRerank(
-                content,
-                sources.map((s) => s.content),
-                { api_url: model.api_url, api_key: model.api_key, model: model.model }
-              );
-              if (order.length > 0) {
-                const byOrder = order
-                  .map((i) => sources[i])
-                  .filter((s): s is RagResult => !!s)
-                  .concat(sources.filter((_, i) => !order.includes(i)));
-                sources = byOrder.slice(0, 5);
-              }
-            } catch {
-              /* rerank 失败静默,用原始顺序 */
-            }
-          }
-          // 3) 拼上下文(片段内容,来源信息在发送后以来源卡展示)
-          knowledgeContext = sources
-            .map((s) => s.content)
-            .join("\n\n---\n\n")
-            .slice(0, 9000);
-        } catch (e: unknown) {
-          // 知识库注入整体失败，会让用户以为「这次带了知识」其实没带 —— 必须留痕
-          logDiag(`knowledge inject failed: ${String(e)}`);
-        }
+      const mountedKbIds = getConvKnowledgeIds(pinnedConvId);
+      const kbIds =
+        mountedKbIds.length > 0 ? mountedKbIds : ragEnabled && activeBaseId ? [activeBaseId] : [];
+      if (kbIds.length > 0) {
+        const result = await buildKnowledgeContext(content, kbIds, {
+          mode: ragMode,
+          rerank: ragRerankEnabled,
+          model: { api_url: model.api_url, api_key: model.api_key, model: model.model },
+        });
+        knowledgeContext = result.context;
+        sources = result.sources;
       }
       setLastSources(sources);
 
@@ -273,21 +280,59 @@ export function useSendPipeline({
       // 结果注入 systemPrompt（此前 tools_json 从不执行，绑定工具是死字段）
       if (activeSkill?.tools_json) {
         try {
-          // 对话模式：技能绑定的工具同样受白名单约束（按 server.id 匹配）。
-          // 白名单拉取失败按「全拒」处理 —— fail-closed，宁可不调也不越权。
+          const toolRefs = JSON.parse(activeSkill.tools_json) as string[];
+          // 先解析每条引用：plugin/<pluginId>/<tool> 走插件工具，其余走 MCP。
+          const parsedRefs = toolRefs.map((ref) => ({
+            ref,
+            pluginRef: parsePluginToolRef(ref),
+          }));
+          const hasMcpRef = parsedRefs.some((entry) => entry.pluginRef === null);
+
+          // MCP 服务清单只在确有 MCP 引用时拉取；失败只影响 MCP 分支，不拖累 plugin 分支。
           let allowStep: AllowStep | undefined;
-          if (isLite) {
+          let servers: Awaited<ReturnType<typeof mcpListServers>> | null = null;
+          let serversError: string | null = null;
+          if (hasMcpRef) {
+            // 对话模式：技能绑定的工具同样受白名单约束（按 server.id 匹配）。
+            // 白名单拉取失败按「全拒」处理 —— fail-closed，宁可不调也不越权。
+            if (isLite) {
+              try {
+                allowStep = createLiteAllowStep(await mcpListLiteTools());
+              } catch {
+                allowStep = () => false;
+              }
+            }
             try {
-              allowStep = createLiteAllowStep(await mcpListLiteTools());
-            } catch {
-              allowStep = () => false;
+              servers = await mcpListServers();
+            } catch (e) {
+              serversError = e instanceof Error ? e.message : String(e);
             }
           }
-          const toolRefs = JSON.parse(activeSkill.tools_json) as string[];
-          const servers = await mcpListServers();
+
           const outputs: string[] = [];
           let prev = "";
-          for (const ref of toolRefs) {
+          for (const { ref, pluginRef } of parsedRefs) {
+            // 插件工具（契约 §4.4）：plugin/<pluginId>/<tool> [json args]
+            if (pluginRef !== null) {
+              if (!pluginRef.ok) {
+                outputs.push(`【工具 ${ref.trim()}】调用失败: ${pluginRef.error}`);
+                continue;
+              }
+              try {
+                const out = await callPluginTool(pluginRef.fullName, pluginRef.args);
+                outputs.push(`【工具 ${pluginRef.fullName}】\n${out}`);
+              } catch (e) {
+                outputs.push(`【工具 ${pluginRef.fullName}】调用失败: ${e}`);
+              }
+              continue;
+            }
+            // MCP 工具：mcpListServers 失败只写该条失败说明
+            if (servers === null) {
+              outputs.push(
+                `【工具 ${ref.trim()}】调用失败: ${serversError ?? "mcpListServers failed"}`
+              );
+              continue;
+            }
             const [serverName, toolName] = ref.split("/");
             const server = servers.find(
               (s) => s.name === (serverName || "").trim() || s.id === (serverName || "").trim()

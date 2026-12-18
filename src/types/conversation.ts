@@ -2,7 +2,7 @@ import type { Message } from "./message";
 
 // ── Conversation ─────────────────────────────────────────
 /** 工作区子模式：chat=对话（轻量）/ work=工作（完整能力）。
- *  与 useAppModeStore.WorkSubMode 结构一致；类型层不反向依赖 store。 */
+ *  同时作为会话隔离字段（Conversation.work_mode）与设置值 scope 的取值。 */
 export type WorkSubMode = "chat" | "work";
 
 export interface Conversation {

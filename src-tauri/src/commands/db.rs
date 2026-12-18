@@ -35,13 +35,14 @@ pub use dto::{
 };
 pub(crate) use models::is_false;
 pub use models::{
-    __cmd__delete_all_models, __cmd__delete_model, __cmd__get_setting, __cmd__list_models,
-    __cmd__list_models_decrypted, __cmd__save_model, __cmd__save_setting,
+    __cmd__delete_all_models, __cmd__delete_model, __cmd__get_setting, __cmd__get_settings_batch,
+    __cmd__list_models, __cmd__list_models_decrypted, __cmd__save_model, __cmd__save_setting,
     __tauri_command_name_delete_all_models, __tauri_command_name_delete_model,
-    __tauri_command_name_get_setting, __tauri_command_name_list_models,
-    __tauri_command_name_list_models_decrypted, __tauri_command_name_save_model,
-    __tauri_command_name_save_setting, delete_all_models, delete_model, get_setting, list_models,
-    list_models_decrypted, save_model, save_setting,
+    __tauri_command_name_get_setting, __tauri_command_name_get_settings_batch,
+    __tauri_command_name_list_models, __tauri_command_name_list_models_decrypted,
+    __tauri_command_name_save_model, __tauri_command_name_save_setting, delete_all_models,
+    delete_model, get_setting, get_settings_batch, list_models, list_models_decrypted, save_model,
+    save_setting,
 };
 pub use skills::{
     __cmd__create_skill, __cmd__delete_skill_cmd, __cmd__list_skills, __cmd__update_skill,

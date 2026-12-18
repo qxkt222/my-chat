@@ -24,4 +24,8 @@ pub use delete::{__cmd__delete_backup, __tauri_command_name_delete_backup, delet
 pub use list::{__cmd__list_backups, __tauri_command_name_list_backups, list_backups};
 pub use restore::{__cmd__restore_backup, __tauri_command_name_restore_backup, restore_backup};
 pub use startup::run_pending_restore;
-pub use webdav::{__cmd__webdav_upload, __tauri_command_name_webdav_upload, webdav_upload};
+pub use webdav::{
+    __cmd__webdav_download, __cmd__webdav_list, __cmd__webdav_upload,
+    __tauri_command_name_webdav_download, __tauri_command_name_webdav_list,
+    __tauri_command_name_webdav_upload, webdav_download, webdav_list, webdav_upload,
+};

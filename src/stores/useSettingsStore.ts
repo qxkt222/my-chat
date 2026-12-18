@@ -18,7 +18,7 @@ import {
   dbSaveModel,
   dbListModelsDecrypted,
   dbDeleteModel,
-  dbGetSetting,
+  dbGetSettings,
   dbSaveSetting,
   logDiag,
 } from "@/lib/tauri";
@@ -54,6 +54,41 @@ export { DEFAULT_DRAW_DEFAULTS, DEFAULT_DRAW_CONFIG } from "./useSettingsStore/d
 export { scopedSettingKey } from "./useSettingsStore/parse";
 export { normalizeApiUrl } from "./useSettingsStore/api-url";
 
+/** 两套 scope 各自读取的 6 个基础键（对话 scope 加 `#chat` 后缀）。 */
+const SCOPED_LOAD_KEYS = [
+  "active_model",
+  "default_parameters",
+  "thinking_config",
+  "global_instruction",
+  "budget_config",
+  "stopping_strings",
+] as const;
+
+/** 全局设置键（不分 scope）。 */
+const GLOBAL_LOAD_KEYS = [
+  "sampler_presets",
+  "regex_rules",
+  "model_wrappers",
+  "project_instructions",
+  "draw_engine",
+  "draw_base_url",
+  "draw_api_key",
+  "draw_model",
+  "draw_defaults",
+  "draw_comfy_workflow",
+  "connection_profiles",
+] as const;
+
+/**
+ * 启动时一次批量读取的全部设置键（23 键）：
+ * 工作 scope 6 + 对话 scope 6 + 全局 5 + 绘图 6。顺序与 load() 解析顺序无关。
+ */
+export const SETTINGS_LOAD_KEYS: readonly string[] = [
+  ...SCOPED_LOAD_KEYS,
+  ...SCOPED_LOAD_KEYS.map((k) => scopedSettingKey(k, "chat")),
+  ...GLOBAL_LOAD_KEYS,
+];
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   appDir: "",
   models: [],
@@ -79,16 +114,26 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   load: async () => {
     try {
-      // list_models_decrypted returns API keys already decrypted by Rust (DPAPI)
-      const models = await dbListModelsDecrypted();
+      // 启动合批（docs/ops-update-contract.md §4）：模型列表 + 全部设置键各 1 次 IPC 并行。
+      // list_models_decrypted returns API keys already decrypted by Rust (DPAPI).
+      // 批量读取失败按空映射走默认值（与原逐键 try/catch 的「读不到用默认」一致）。
+      const readSettings = async (): Promise<Record<string, string>> => {
+        try {
+          const raw: unknown = await dbGetSettings([...SETTINGS_LOAD_KEYS]);
+          return typeof raw === "object" && raw !== null ? (raw as Record<string, string>) : {};
+        } catch {
+          return {};
+        }
+      };
+      const [models, kv] = await Promise.all([dbListModelsDecrypted(), readSettings()]);
       // 两套 scope 的值：工作沿用历史 key，对话用 `${key}#chat`。
       // 对话首次没有自己的值时继承工作值 —— 只在内存里继承，不落盘。
-      const workValues = await readScopedValues("work", defaultScopedValues());
-      const chatValues = await readScopedValues("chat", workValues);
+      const workValues = await readScopedValues("work", defaultScopedValues(), kv);
+      const chatValues = await readScopedValues("chat", workValues, kv);
       // Load sampler presets (酒馆 API 响应配置存档)
       let samplerPresets: SamplerPreset[] = [...BUILTIN_SAMPLERS];
       try {
-        const raw = await dbGetSetting("sampler_presets");
+        const raw = kv["sampler_presets"] ?? "";
         if (raw) samplerPresets = [...BUILTIN_SAMPLERS, ...(JSON.parse(raw) as SamplerPreset[])];
       } catch {
         /* ignore */
@@ -96,7 +141,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // Load regex rules (AI 回复后处理;内置 + 自定义)
       let regexRules: RegexRule[] = [...BUILTIN_REGEX_RULES];
       try {
-        const raw = await dbGetSetting("regex_rules");
+        const raw = kv["regex_rules"] ?? "";
         // 坏 placement（如 "2"）曾一路带到渲染层 → TypeError 白屏；这里先收敛成合法结构
         if (raw) regexRules = sanitizeRegexRules(JSON.parse(raw));
       } catch {
@@ -105,7 +150,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // Load model wrappers (模型包装器:模型+知识库+工具+人设)
       let modelWrappers: ModelWrapper[] = [];
       try {
-        const raw = await dbGetSetting("model_wrappers");
+        const raw = kv["model_wrappers"] ?? "";
         if (raw) modelWrappers = JSON.parse(raw) as ModelWrapper[];
       } catch {
         /* ignore */
@@ -113,17 +158,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // Load project instructions (三层指令作用域:项目级)
       let projectInstructions: ProjectInstruction[] = [];
       try {
-        const raw = await dbGetSetting("project_instructions");
+        const raw = kv["project_instructions"] ?? "";
         if (raw) projectInstructions = JSON.parse(raw) as ProjectInstruction[];
       } catch {
         /* ignore */
       }
       // Load drawing config (全局:引擎/服务地址/密钥/默认参数/ComfyUI 工作流)
-      const drawConfig = await readDrawConfig();
+      const drawConfig = await readDrawConfig(kv);
       // Load connection profiles (酒馆 Connection Profiles)
       let connectionProfiles: ConnectionProfile[] = [];
       try {
-        const raw = await dbGetSetting("connection_profiles");
+        const raw = kv["connection_profiles"] ?? "";
         if (raw) connectionProfiles = sanitizeConnectionProfiles(JSON.parse(raw));
       } catch {
         /* ignore */
@@ -254,9 +299,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     // Persist the deletion explicitly — save() now upserts (no more
     // delete-all + rewrite), so a locally-removed model would otherwise
     // come back on the next save/restart.
-    dbDeleteModel(name).catch((e: unknown) => {
+    //
+    // 返回值让调用方（模型面板）能 await 删除结果：落库失败时面板要弹 toast，
+    // 否则用户以为删掉了，重启后模型又「复活」。内存状态仍然先同步移除，
+    // 保证 UI 立刻响应；失败只影响持久化。
+    const persisted = dbDeleteModel(name).catch((e: unknown) => {
       // 落库失败会让这个模型在下次 save / restart 时「复活」—— 必须留痕
       logDiag(`dbDeleteModel failed: ${String(e)} name=${name}`);
+      throw e;
     });
     set((s) => {
       // T-096: 模型列表是全局的，两个 scope 的 activeModel 都可能指向它。
@@ -274,6 +324,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         scopes,
       };
     });
+    return persisted;
   },
   setActiveModel: (name) =>
     set((s) => ({

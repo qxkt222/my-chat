@@ -71,6 +71,8 @@ interface LlamaState {
   autoFilledUrl: string | null;
   loaded: boolean;
   load: () => Promise<void>;
+  /** 未加载时才 load（App 启动第二批用）；不改变 load() 自身可重入语义 */
+  ensureLoaded: () => Promise<void>;
   /** 检测内置 llama-server 是否存在 */
   detectBundled: () => Promise<void>;
   /** 使用内置 llama-server（清空自定义路径） */
@@ -96,6 +98,9 @@ interface LlamaState {
  * 本 store 只负责配置持久化、启停调用，以及启动成功后把本地翻译的
  * Base URL 自动指向新分配的端口（否则用户还得手动抄端口）。
  */
+/** ensureLoaded 并发单飞：多个调用方同时触发时只走一次 load() */
+let ensureLoadedInFlight: Promise<void> | null = null;
+
 export const useLlamaStore = create<LlamaState>((set, get) => ({
   serverPath: "",
   bundledServer: null,
@@ -133,6 +138,18 @@ export const useLlamaStore = create<LlamaState>((set, get) => ({
       set({ loaded: true });
     }
     await get().detectBundled();
+  },
+
+  ensureLoaded: () => {
+    if (get().loaded) return Promise.resolve();
+    if (!ensureLoadedInFlight) {
+      ensureLoadedInFlight = get()
+        .load()
+        .finally(() => {
+          ensureLoadedInFlight = null;
+        });
+    }
+    return ensureLoadedInFlight;
   },
 
   detectBundled: async () => {

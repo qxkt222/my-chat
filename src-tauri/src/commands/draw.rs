@@ -28,7 +28,13 @@ mod types;
 pub(crate) use comfyui::{
     comfy_download, comfy_image_refs, comfy_workflow, comfyui_generate, get_json, render_workflow,
 };
-pub use command::{__cmd__generate_image, __tauri_command_name_generate_image, generate_image};
+pub use command::{
+    __cmd__draw_history_delete, __cmd__draw_history_list, __cmd__draw_history_save,
+    __cmd__generate_image, __tauri_command_name_draw_history_delete,
+    __tauri_command_name_draw_history_list, __tauri_command_name_draw_history_save,
+    __tauri_command_name_generate_image, draw_history_delete, draw_history_list, draw_history_save,
+    generate_image,
+};
 pub(crate) use openai::{
     json_escape, openai_generate, openai_request_body, parse_dim, parse_size, random_seed,
 };

@@ -166,6 +166,10 @@ pub fn get_team(id: &str) -> Result<Option<TeamConfig>, String> {
     get_team_in(&tree(TEAM_TREE)?, id)
 }
 
+/// 只删团队配置。命令层现在走 `team_messages::delete_team_cascade`（配置 +
+/// 历史一起清），因此本函数在生产路径上不再被直接调用；保留它是因为
+/// 「只删配置」仍是 db 层的合法原子操作，单测与未来的维护命令都可能用到。
+#[allow(dead_code)]
 pub fn delete_team(id: &str) -> Result<(), String> {
     delete_team_in(&tree(TEAM_TREE)?, id)
 }

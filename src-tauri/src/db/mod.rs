@@ -5,6 +5,7 @@ use sled::Db;
 use std::path::{Path, PathBuf};
 
 pub mod conversations;
+pub mod draw_history;
 pub mod encryption;
 mod export;
 #[cfg(test)]
@@ -16,10 +17,12 @@ pub mod migration;
 mod pending;
 #[cfg(test)]
 mod pending_import_tests;
+pub mod plugin;
 #[cfg(test)]
 mod scan_tests;
 pub mod settings;
 pub mod skills;
+pub mod team_messages;
 pub mod teams;
 
 pub(crate) use export::{ensure_db_empty, validate_collections};

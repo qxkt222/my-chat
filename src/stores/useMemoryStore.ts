@@ -27,6 +27,8 @@ interface MemoryState {
   memories: Memory[];
   loaded: boolean;
   load: () => Promise<void>;
+  /** 未加载时才 load（App 启动第二批用）；不改变 load() 自身可重入语义 */
+  ensureLoaded: () => Promise<void>;
   save: (m: Memory) => Promise<void>;
   create: (content: string, tags: string[]) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -41,6 +43,9 @@ interface MemoryState {
 function nowISO(): string {
   return new Date().toISOString();
 }
+
+/** ensureLoaded 并发单飞：多个调用方同时触发时只走一次 load() */
+let ensureLoadedInFlight: Promise<void> | null = null;
 
 export const useMemoryStore = create<MemoryState>((set, get) => ({
   memories: [],
@@ -70,6 +75,18 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
     } catch {
       set({ loaded: true });
     }
+  },
+
+  ensureLoaded: () => {
+    if (get().loaded) return Promise.resolve();
+    if (!ensureLoadedInFlight) {
+      ensureLoadedInFlight = get()
+        .load()
+        .finally(() => {
+          ensureLoadedInFlight = null;
+        });
+    }
+    return ensureLoadedInFlight;
   },
 
   save: async (m: Memory) => {

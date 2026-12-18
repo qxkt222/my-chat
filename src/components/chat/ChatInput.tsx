@@ -9,7 +9,6 @@ import {
   Sparkles,
   Package,
 } from "lucide-react";
-import { useAppModeStore } from "@/stores/useAppModeStore";
 import { showToast } from "@/components/ui/Toast";
 import { useChatStore } from "@/stores/useChatStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
@@ -23,6 +22,7 @@ import { type MentionSelection, type AtMentionMenuHandle } from "./AtMentionMenu
 import { setCodeInsertHandler } from "@/lib/code-insert";
 import { loadChains, type PromptChain } from "@/lib/prompt-chain";
 import type { Message, Skill, ModelWrapper } from "@/types";
+import { VoiceInputButton } from "@/components/voice";
 import { useSendPipeline, useRunChain } from "./chat-input/useSendPipeline";
 import { InputOverlays } from "./chat-input/InputOverlays";
 import { InputAccessories } from "./chat-input/InputAccessories";
@@ -71,8 +71,8 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
   const sendingRef = useRef(false);
   // 预处理期间禁用输入（RAG/rerank/技能工具/斜杠命令）
   const [sending, setSending] = useState(false);
-  // 对话子模式 = 轻量；只认 mode=work，酒馆模式完全不走这条判定
-  const isLite = useAppModeStore((s) => s.mode === "work" && s.workSubMode === "chat");
+  // 对话子模式 = 轻量；「工作」= 全能力（子模式来自会话 store 的单一来源）
+  const isLite = useConversationStore((s) => s.workSubMode === "chat");
   const isStreaming = useChatStore((s) => s.isStreaming);
   // 上下文压缩中：该会话禁止发送（store 侧也拒绝，这里是 UI 入口收口）
   const compressingConvIds = useChatStore((s) => s.compressingConvIds);
@@ -258,6 +258,23 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
     el.style.height = Math.min(el.scrollHeight, 120) + "px";
   }, []);
 
+  /** 语音转写文本按光标位置插入（不覆盖已有输入），并把光标移到插入内容之后。 */
+  const handleVoiceTranscribed = useCallback((text: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setInput((prev) => prev + text);
+      return;
+    }
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? start;
+    setInput((prev) => prev.slice(0, start) + text + prev.slice(end));
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + text.length;
+      el.setSelectionRange(pos, pos);
+    });
+  }, []);
+
   return (
     <div className="border-t border-border p-3">
       <div className="max-w-3xl mx-auto flex gap-2 items-end">
@@ -387,6 +404,10 @@ export function ChatInput({ quoted, onClearQuote }: Props) {
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
+              <VoiceInputButton
+                onTranscribed={handleVoiceTranscribed}
+                disabled={!model || isCompressing || sending}
+              />
               <button
                 onClick={handleSend}
                 disabled={!input.trim() || !model || isCompressing || sending}

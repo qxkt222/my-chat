@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import clsx from "clsx";
 import {
   Wrench,
   Plus,
@@ -11,16 +12,17 @@ import {
   ChevronUp,
   ChevronDown,
   AlertTriangle,
+  Undo2,
 } from "lucide-react";
 import { useCharacterStore } from "@/stores/useCharacterStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useT } from "@/lib/i18n";
-import { PanelHeader } from "./PanelHeader";
 import { readFile, pickFile } from "@/lib/tauri";
 import { parseLorebook } from "@/lib/lorebook-import";
 import { parseCharacterJson } from "@/lib/character-card";
 import { looksLikeRegexSuite, parseTavernRegexSuite } from "@/lib/regex-import";
 import { showToast } from "@/components/ui/Toast";
+import { askConfirm } from "@/components/ui/ConfirmDialog";
 import { budgetFor } from "@/lib/context-budget";
 import { countTokens } from "@/lib/token-counter";
 import {
@@ -31,24 +33,30 @@ import {
   isEntryEnabled,
   splitByGroup,
 } from "@/lib/preset-roster";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import type { PromptPreset } from "@/types";
 
 /** 提示词预设管理 —— **全局条目名册**（2026-09-25 改造）
  *
  *  与旧版的根本差别：启用单位从「一套预设（角色卡绑一个）」变成「名册里逐条开关」。
- *  开关与顺序都是**全局**的、与角色无关 —— 开发者原话：
- *  「它是通用的，就像酒馆里面那个一样，它与角色的状态无关，
- *    角色状态应该是由角色自己的提示词以及世界书决定」。
+ *  开关与顺序都是**全局**的、与角色无关。
  *
- *  已启用的条目按 order 升序拼成实际提示词（见 lib/preset-roster.ts 的 assembleRoster）；
- *  一条都没启用时，发送链路回退到角色卡绑定的单套预设。
- *
- *  还有一条历史包袱：项目里那个「返回」曾经接到 onClose，把整个设置弹窗关掉了，
- *  开发者原话「我点了是退出弹窗反而不是回到当初的设置那一筐」。现在接的是 onBack。 */
+ *  保存语义收口：只有「编辑条目」里有显式保存按钮；开关/排序/整包开合都是
+ *  即时落盘（即时保存类），不再依赖设置弹窗底部的全局保存。
+ */
 export function PresetManager({ onBack }: { onBack?: (() => void) | undefined }) {
   const t = useT();
   const store = useCharacterStore();
   const settings = useSettingsStore();
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState("");
   const [newTemplate, setNewTemplate] = useState("");
@@ -57,12 +65,21 @@ export function PresetManager({ onBack }: { onBack?: (() => void) | undefined })
   const [editName, setEditName] = useState("");
   const [editTemplate, setEditTemplate] = useState("");
 
-  // 预算：与发送链路同源（当前模型 × 使用率），超限只标红不拦。
-  // 模型取全局 activeModel —— 会话级覆盖由会话自己管，这里只是给个数量级参考。
   const model = settings.models.find((m) => m.name === settings.activeModel);
   const budget = budgetFor(model, settings.budgetConfig);
 
-  const groups = splitByGroup(store.presets, store.rosterIndex ?? emptyRosterIndex());
+  const visiblePresets = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return store.presets;
+    return store.presets.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.template.toLowerCase().includes(q)
+    );
+  }, [store.presets, search]);
+
+  const groups = splitByGroup(visiblePresets, store.rosterIndex ?? emptyRosterIndex());
   // 用 token 口径与预算比较（countTokens 与 countTokens 同源）；字数另列供直观参考
   const enabledTokens = store.presets
     .filter(isEntryEnabled)
@@ -75,6 +92,9 @@ export function PresetManager({ onBack }: { onBack?: (() => void) | undefined })
   };
 
   const openPreset = (p: PromptPreset) => {
+    // 同一时刻只保留一个编辑态：新建表单与条目编辑不同时展开，
+    // 面板里只有一个显式保存入口。
+    setShowNew(false);
     setEditId(p.id);
     setEditName(p.name);
     setEditTemplate(p.template);
@@ -84,14 +104,28 @@ export function PresetManager({ onBack }: { onBack?: (() => void) | undefined })
     if (!editId || !editName.trim() || !editTemplate.trim()) return;
     const cur = store.presets.find((p) => p.id === editId);
     if (!cur) return;
-    await store.savePreset({
-      ...cur,
-      name: editName.trim(),
-      template: editTemplate,
-      description: cur.description,
-    });
-    setEditId(null);
-    showToast("success", t("preset.saved"));
+    try {
+      await store.savePreset({
+        ...cur,
+        name: editName.trim(),
+        template: editTemplate,
+        description: cur.description,
+      });
+      setEditId(null);
+      showToast("success", t("preset.saved"));
+    } catch (e) {
+      setError(`保存预设失败：${String(e)}`);
+    }
+  };
+
+  const removePreset = async (p: PromptPreset) => {
+    if (!(await askConfirm(`确定删除自定义预设「${p.name}」？`))) return;
+    try {
+      await store.removePreset(p.id);
+      if (editId === p.id) setEditId(null);
+    } catch (e) {
+      setError(`删除预设失败：${String(e)}`);
+    }
   };
 
   const importFromFile = async () => {
@@ -140,94 +174,103 @@ export function PresetManager({ onBack }: { onBack?: (() => void) | undefined })
       }
       showToast("error", t("preset.importFail"));
     } catch (e) {
+      setError(`${t("preset.importFail")} ${String(e)}`);
       showToast("error", `${t("preset.importFail")} ${String(e)}`);
     }
   };
 
   const createCustom = async () => {
     if (!newName.trim() || !newTemplate.trim()) return;
-    await store.savePreset({
-      id: `custom-${crypto.randomUUID()}`,
-      name: newName.trim(),
-      is_preset: false,
-      description: "自定义预设",
-      template: newTemplate,
-      created_at: new Date().toISOString(),
-    });
-    setShowNew(false);
-    setNewName("");
-    setNewTemplate("");
-    showToast("success", t("preset.saved"));
+    try {
+      await store.savePreset({
+        id: `custom-${crypto.randomUUID()}`,
+        name: newName.trim(),
+        is_preset: false,
+        description: "自定义预设",
+        template: newTemplate,
+        created_at: new Date().toISOString(),
+      });
+      setShowNew(false);
+      setNewName("");
+      setNewTemplate("");
+      showToast("success", t("preset.saved"));
+    } catch (e) {
+      setError(`新建预设失败：${String(e)}`);
+    }
   };
 
   return (
-    <div className="space-y-4">
-      {/* 吸顶头：长列表滚动时「返回/新建/导入」不会被挤走（面板尺寸不变） */}
-      <PanelHeader
-        icon={<Wrench className="w-4 h-4 text-primary" />}
-        title={t("preset.title")}
-        subtitle={t("preset.subtitle")}
-        onBack={onBack}
-        right={
-          <>
-            <button
-              onClick={() => setShowNew(!showNew)}
-              className="px-2 py-1 text-[11px] rounded border border-input hover:bg-muted flex items-center gap-1 whitespace-nowrap"
-            >
-              <Plus className="w-3 h-3" /> {t("preset.new")}
-            </button>
-            <button
-              onClick={importFromFile}
-              className="px-2 py-1 text-[11px] rounded bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1 whitespace-nowrap"
-            >
-              <Upload className="w-3 h-3" /> {t("preset.import")}
-            </button>
-          </>
-        }
-      />
-      <p className="text-[10px] text-muted-foreground">{t("preset.importHint")}</p>
+    <div className="space-y-sp-4">
+      <div className="flex flex-wrap items-center gap-sp-2">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="搜索预设名称或模板内容"
+          className="w-64 max-w-full"
+        />
+        <div className="flex-1" />
+        {onBack && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Undo2 className="h-3.5 w-3.5" />}
+            onClick={onBack}
+          >
+            {t("preset.back")}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          icon={<Plus className="h-3.5 w-3.5" />}
+          onClick={() => {
+            setEditId(null);
+            setShowNew((v) => !v);
+          }}
+        >
+          {t("preset.new")}
+        </Button>
+        <Button icon={<Upload className="h-3.5 w-3.5" />} onClick={importFromFile}>
+          {t("preset.import")}
+        </Button>
+      </div>
+      <p className="text-fs-11 text-ink-mute">{t("preset.importHint")}</p>
+      {error && <ErrorState message={error} onRetry={() => setError(null)} />}
 
       {showNew && (
-        <div className="p-3 rounded-md border border-border bg-muted/30 space-y-2">
-          <input
+        <div className="space-y-sp-2 rounded-[var(--radius-md)] border border-line bg-surface-2/40 p-sp-3">
+          <Input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("preset.name")}
-            className="w-full px-2 py-1.5 text-xs bg-background border border-input rounded"
           />
-          <textarea
+          <Textarea
             value={newTemplate}
             onChange={(e) => setNewTemplate(e.target.value)}
             rows={5}
             placeholder={t("preset.templatePlaceholder")}
-            className="w-full px-2 py-1.5 text-xs bg-background border border-input rounded resize-none"
           />
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setShowNew(false)}
-              className="px-3 py-1 text-xs rounded border border-input hover:bg-muted"
-            >
+          <div className="flex justify-end gap-sp-2">
+            <Button variant="ghost" onClick={() => setShowNew(false)}>
               {t("settings.cancel")}
-            </button>
-            <button
-              onClick={createCustom}
+            </Button>
+            <Button
+              onClick={() => void createCustom()}
               disabled={!newName.trim() || !newTemplate.trim()}
-              className="px-3 py-1 text-xs rounded bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
             >
               {t("settings.save")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
-      {/* 预算条：已启用合计 vs 上下文预算。超了**只标红提醒，不拦发送**
-          （开发者 2026-09-25 选定：「显示字数 + 超了提醒，但不阻止」）。 */}
+      {/* 预算条：已启用合计 vs 上下文预算。超了**只标红提醒，不拦发送** */}
       <div
-        className={`flex items-center gap-2 px-2 py-1.5 rounded border text-[10px] ${
+        className={clsx(
+          "flex flex-wrap items-center gap-sp-2 rounded-[var(--radius-md)] border px-sp-2 py-sp-1.5 text-fs-11",
           overBudget
-            ? "border-destructive/40 bg-destructive/10 text-destructive"
-            : "border-border bg-muted/30 text-muted-foreground"
-        }`}
+            ? "border-danger bg-danger-bg text-danger"
+            : "border-line bg-surface-2/40 text-ink-mute"
+        )}
       >
         <span>
           {t("preset.enabledSummary", {
@@ -238,157 +281,168 @@ export function PresetManager({ onBack }: { onBack?: (() => void) | undefined })
           })}
         </span>
         {overBudget && (
-          <span className="flex items-center gap-1 font-medium">
-            <AlertTriangle className="w-3 h-3" /> {t("preset.overBudget")}
+          <span className="flex items-center gap-sp-1 font-medium">
+            <AlertTriangle className="h-3 w-3" /> {t("preset.overBudget")}
           </span>
         )}
       </div>
 
-      {groups.map((g) => {
-        const groupEnabled = g.entries.filter(isEntryEnabled).length;
-        return (
-          <div key={g.key} className="border border-border rounded-md overflow-hidden">
-            {/* 包头：包名 + 该包启用数 + 整包开/关 */}
-            <div className="flex items-center gap-2 px-2 py-1.5 bg-muted/40">
-              <span className="text-[11px] font-semibold truncate">{g.label}</span>
-              <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                {t("preset.groupCount", {
-                  on: String(groupEnabled),
-                  all: String(g.entries.length),
-                })}
-              </span>
-              <div className="flex-1" />
-              <button
-                onClick={() => {
-                  // 整包开/关：只在需要翻转的条目上动手，避免无谓落盘
-                  for (const e of g.entries) {
-                    if (isEntryEnabled(e) !== (groupEnabled !== g.entries.length)) continue;
-                    toggle(e);
-                  }
-                }}
-                className="px-2 py-0.5 text-[10px] rounded border border-input hover:bg-muted whitespace-nowrap"
-              >
-                {groupEnabled === g.entries.length ? t("preset.groupOff") : t("preset.groupOn")}
-              </button>
-            </div>
+      {groups.length === 0 ? (
+        <EmptyState
+          icon={<Wrench className="h-6 w-6" />}
+          title={store.presets.length === 0 ? "还没有预设" : "没有匹配的预设"}
+          description={
+            store.presets.length === 0 ? "导入酒馆预设或新建自定义预设" : "换个关键词试试"
+          }
+        />
+      ) : (
+        groups.map((g) => {
+          const groupEnabled = g.entries.filter(isEntryEnabled).length;
+          return (
+            <div
+              key={g.key}
+              className="overflow-hidden rounded-[var(--radius-md)] border border-line"
+            >
+              {/* 包头：包名 + 该包启用数 + 整包开/关 */}
+              <div className="flex items-center gap-sp-2 bg-surface-2/60 px-sp-2 py-sp-1.5">
+                <span className="truncate text-fs-12 font-semibold text-ink">{g.label}</span>
+                <span className="whitespace-nowrap text-fs-11 text-ink-mute">
+                  {t("preset.groupCount", {
+                    on: String(groupEnabled),
+                    all: String(g.entries.length),
+                  })}
+                </span>
+                <div className="flex-1" />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    // 整包开/关：只在需要翻转的条目上动手，避免无谓落盘
+                    for (const e of g.entries) {
+                      if (isEntryEnabled(e) !== (groupEnabled !== g.entries.length)) continue;
+                      toggle(e);
+                    }
+                  }}
+                >
+                  {groupEnabled === g.entries.length ? t("preset.groupOff") : t("preset.groupOn")}
+                </Button>
+              </div>
 
-            <div className="divide-y divide-border">
-              {g.entries.map((p, idx) => {
-                const on = isEntryEnabled(p);
-                return (
-                  <div key={p.id}>
-                    <div className="flex items-center gap-2 px-2 py-1.5">
-                      {/* 上下移：包内调顺序，决定拼装先后 */}
-                      <div className="flex flex-col">
-                        <button
-                          onClick={() => void store.movePresetInGroup(p.id, -1)}
-                          disabled={idx === 0}
-                          className="p-0.5 rounded hover:bg-muted text-muted-foreground disabled:opacity-20"
-                          title={t("preset.moveUp")}
-                        >
-                          <ChevronUp className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={() => void store.movePresetInGroup(p.id, 1)}
-                          disabled={idx === g.entries.length - 1}
-                          className="p-0.5 rounded hover:bg-muted text-muted-foreground disabled:opacity-20"
-                          title={t("preset.moveDown")}
-                        >
-                          <ChevronDown className="w-3 h-3" />
-                        </button>
-                      </div>
-
-                      <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openPreset(p)}>
-                        <div className="text-xs font-medium">
-                          {p.name}{" "}
-                          {p.is_preset && (
-                            <span className="text-[9px] text-muted-foreground">
-                              {t("preset.builtinTag")}
-                            </span>
-                          )}
+              <div className="divide-y divide-line">
+                {g.entries.map((p, idx) => {
+                  const on = isEntryEnabled(p);
+                  return (
+                    <div key={p.id}>
+                      <div className="flex items-center gap-sp-2 px-sp-2 py-sp-1.5">
+                        {/* 上下移：包内调顺序，决定拼装先后 */}
+                        <div className="flex flex-col">
+                          <IconButton
+                            size="sm"
+                            icon={<ChevronUp className="h-3 w-3" />}
+                            label={t("preset.moveUp")}
+                            onClick={() => void store.movePresetInGroup(p.id, -1)}
+                            disabled={idx === 0}
+                          />
+                          <IconButton
+                            size="sm"
+                            icon={<ChevronDown className="h-3 w-3" />}
+                            label={t("preset.moveDown")}
+                            onClick={() => void store.movePresetInGroup(p.id, 1)}
+                            disabled={idx === g.entries.length - 1}
+                          />
                         </div>
-                        <p className="text-[10px] text-muted-foreground truncate">
-                          {p.description}
-                          {" · "}
-                          <span className="whitespace-nowrap">
-                            {t("preset.charCount", { n: String(charCount(p)) })}
-                          </span>
-                        </p>
-                      </div>
 
-                      {/* 全局开关（可开可关）——不再绑角色卡 */}
-                      <button
-                        onClick={() => toggle(p)}
-                        className={`px-2 py-0.5 text-[10px] rounded border flex items-center gap-1 whitespace-nowrap ${
-                          on
-                            ? "border-primary/40 bg-primary/10 text-primary"
-                            : "border-input text-muted-foreground hover:bg-muted"
-                        }`}
-                        title={on ? t("preset.active") : t("preset.activate")}
-                      >
-                        {on ? <Check className="w-3 h-3" /> : null}
-                        {on ? t("preset.active") : t("preset.activate")}
-                      </button>
-                      <button
-                        onClick={() => openPreset(p)}
-                        className="p-0.5 rounded hover:bg-muted text-muted-foreground"
-                        title={t("preset.view")}
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      {!p.is_preset && (
                         <button
-                          onClick={() => store.removePreset(p.id)}
-                          className="p-0.5 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive"
+                          type="button"
+                          onClick={() => openPreset(p)}
+                          className="min-w-0 flex-1 text-left"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <div className="flex items-center gap-sp-1 text-fs-12 font-medium text-ink">
+                            <span className="truncate">{p.name}</span>
+                            {p.is_preset && <Badge tone="neutral">{t("preset.builtinTag")}</Badge>}
+                          </div>
+                          <p className="truncate text-fs-11 text-ink-mute">
+                            {p.description}
+                            {" · "}
+                            <span className="whitespace-nowrap">
+                              {t("preset.charCount", { n: String(charCount(p)) })}
+                            </span>
+                          </p>
                         </button>
+
+                        {/* 全局开关（可开可关）——不再绑角色卡 */}
+                        <Button
+                          size="sm"
+                          variant={on ? "accent" : "ghost"}
+                          icon={on ? <Check className="h-3 w-3" /> : undefined}
+                          onClick={() => toggle(p)}
+                          title={on ? t("preset.active") : t("preset.activate")}
+                        >
+                          {on ? t("preset.active") : t("preset.activate")}
+                        </Button>
+                        <IconButton
+                          size="sm"
+                          icon={<Eye className="h-3.5 w-3.5" />}
+                          label={t("preset.view")}
+                          onClick={() => openPreset(p)}
+                        />
+                        {!p.is_preset && (
+                          <IconButton
+                            size="sm"
+                            icon={<Trash2 className="h-3.5 w-3.5" />}
+                            label={t("memory.delete")}
+                            className="hover:text-danger"
+                            onClick={() => void removePreset(p)}
+                          />
+                        )}
+                      </div>
+                      {/* 展开查看/编辑条目(自定义可改,内置只读) */}
+                      {editId === p.id && (
+                        <div className="space-y-sp-2 border-t border-line px-sp-2 pb-sp-2 pt-sp-2">
+                          <Input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            placeholder={t("preset.name")}
+                            readOnly={p.is_preset}
+                          />
+                          <Textarea
+                            value={editTemplate}
+                            onChange={(e) => setEditTemplate(e.target.value)}
+                            rows={8}
+                            readOnly={p.is_preset}
+                            placeholder={t("preset.templatePlaceholder")}
+                            className="font-mono"
+                          />
+                          <div className="flex justify-end gap-sp-2">
+                            {!p.is_preset && (
+                              <Button
+                                size="sm"
+                                icon={<Save className="h-3 w-3" />}
+                                onClick={() => void saveEdit()}
+                                disabled={!editName.trim() || !editTemplate.trim()}
+                              >
+                                {t("settings.save")}
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              icon={<X className="h-3 w-3" />}
+                              onClick={() => setEditId(null)}
+                            >
+                              {t("preset.collapse")}
+                            </Button>
+                          </div>
+                        </div>
                       )}
                     </div>
-                    {/* 展开查看/编辑条目(自定义可改,内置只读) */}
-                    {editId === p.id && (
-                      <div className="px-2 pb-2 space-y-1.5 border-t border-border pt-1.5">
-                        <input
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          placeholder={t("preset.name")}
-                          readOnly={p.is_preset}
-                          className="w-full px-2 py-1.5 text-xs bg-background border border-input rounded"
-                        />
-                        <textarea
-                          value={editTemplate}
-                          onChange={(e) => setEditTemplate(e.target.value)}
-                          rows={8}
-                          readOnly={p.is_preset}
-                          placeholder={t("preset.templatePlaceholder")}
-                          className="w-full px-2 py-1.5 text-xs bg-background border border-input rounded resize-none font-mono"
-                        />
-                        <div className="flex justify-end gap-2">
-                          {!p.is_preset && (
-                            <button
-                              onClick={saveEdit}
-                              disabled={!editName.trim() || !editTemplate.trim()}
-                              className="px-2.5 py-1 text-[11px] rounded bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1"
-                            >
-                              <Save className="w-3 h-3" /> {t("settings.save")}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setEditId(null)}
-                            className="px-2.5 py-1 text-[11px] rounded border border-input hover:bg-muted text-muted-foreground flex items-center gap-1"
-                          >
-                            <X className="w-3 h-3" /> {t("preset.collapse")}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })
+      )}
     </div>
   );
 }

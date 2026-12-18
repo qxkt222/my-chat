@@ -2,7 +2,6 @@
 //
 // 全部与 zustand 无关：id/时间戳、localStorage 读写、可见列表过滤、消息 DTO 组装。
 import type { Conversation, Message, WorkSubMode } from "@/types";
-import { useAppModeStore } from "../useAppModeStore";
 import type { ConversationState } from "./types";
 
 export function generateId(): string {
@@ -18,11 +17,28 @@ export const ARCHIVED_KEY = "arc_convs";
 /** 每个子模式各自记住的 activeId（刷新/重启后恢复） */
 export const ACTIVE_KEY = (mode: WorkSubMode) => `conv_active_${mode}`;
 
-/** 读取当前工作子模式。字段由 useAppModeStore 维护；缺失/非法值按 "work" 兜底，
+/** 工作子模式持久化键。设置 store 的 readInitialScope 读同一个 key，
+ *  保证「会话列表的 scope」与「设置值的 scope」同步。 */
+export const WORK_SUB_MODE_KEY = "work_sub_mode";
+
+/** 读取工作子模式（对话 / 工作）。缺失/非法值按 "work" 兜底，
  *  保证升级前建的会话仍落在「工作」列表里。 */
 export function readWorkSubMode(): WorkSubMode {
-  const state = useAppModeStore.getState() as { workSubMode?: WorkSubMode };
-  return state.workSubMode === "chat" ? "chat" : "work";
+  try {
+    return localStorage.getItem(WORK_SUB_MODE_KEY) === "chat" ? "chat" : "work";
+  } catch {
+    // localStorage 不可用（隐私模式等）：按默认「工作」处理
+    return "work";
+  }
+}
+
+/** 切换子模式时落盘，供下次启动恢复（设置 scope 也据此初始化）。 */
+export function persistWorkSubMode(mode: WorkSubMode) {
+  try {
+    localStorage.setItem(WORK_SUB_MODE_KEY, mode);
+  } catch {
+    // localStorage 不可用：仅失去跨重启记忆，不影响本次会话
+  }
 }
 
 /** 前端兜底：旧数据没有 work_mode（或值陌生）一律归到「工作」 */

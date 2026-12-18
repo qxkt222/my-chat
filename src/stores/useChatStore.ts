@@ -13,6 +13,7 @@ import { WORK_SUMMARIZE_KEY, WORK_TEMP_MODE_KEY } from "./chat/utils";
 import { createChatActions } from "./useChatStore/actions";
 import { createChatSendActions } from "./useChatStore/send";
 import { installChatStreamApplier } from "./useChatStore/stream-runtime";
+import { installNewChatShortcut } from "./useChatStore/new-chat-shortcut";
 import type { ChatState } from "./useChatStore/types";
 
 // Register messages provider for plugins
@@ -20,6 +21,9 @@ setMessagesProvider(() => {
   const conv = useConversationStore.getState().getActive();
   return conv?.messages || [];
 });
+
+// Ctrl/Cmd+N 全局生效：任何面板都切回 chat 并新建（见 new-chat-shortcut.ts）。
+installNewChatShortcut();
 
 export const useChatStore = create<ChatState>((set, get) => ({
   isStreaming: false,

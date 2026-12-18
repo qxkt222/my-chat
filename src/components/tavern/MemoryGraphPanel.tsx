@@ -10,9 +10,9 @@ import type { GraphNode, RelationGraph } from "@/lib/memory-graph";
  */
 
 const KIND_COLOR: Record<GraphNode["kind"], string> = {
-  person: "#1A6FB5",
-  place: "#10B981",
-  topic: "#F59E0B",
+  person: "var(--blue-500)",
+  place: "var(--success)",
+  topic: "var(--warning)",
 };
 
 const KIND_LABEL: Record<GraphNode["kind"], string> = {
@@ -97,11 +97,11 @@ export function MemoryGraphPanel({
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                stroke="#8899A6"
+                stroke="var(--text-mute)"
                 strokeWidth="0.8"
                 strokeDasharray="3 3"
               />
-              <text x={mx} y={my - 4} textAnchor="middle" fontSize="8" fill="#8899A6">
+              <text x={mx} y={my - 4} textAnchor="middle" fontSize="8" fill="var(--text-mute)">
                 {e.relation}
               </text>
             </g>
@@ -118,7 +118,7 @@ export function MemoryGraphPanel({
             <text x={x} y={y + 3} textAnchor="middle" fontSize="9" fill="#fff" fontWeight="600">
               {node.label.slice(0, 4)}
             </text>
-            <text x={x} y={y + 26} textAnchor="middle" fontSize="8" fill="#8899A6">
+            <text x={x} y={y + 26} textAnchor="middle" fontSize="8" fill="var(--text-mute)">
               {node.weight}
             </text>
           </g>

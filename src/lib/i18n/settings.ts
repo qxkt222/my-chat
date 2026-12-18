@@ -1,5 +1,5 @@
 // lib/i18n/settings.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：218
+// 条目数：296
 
 export const settingsMessages: Record<string, Record<string, string>> = {
   // ── Settings ──
@@ -367,4 +367,183 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   "adapter.import": { zh: "导入 JSON", en: "Import JSON" },
   "adapter.templates": { zh: "我的模板", en: "My Templates" },
   "adapter.presets": { zh: "预设", en: "Presets" },
+
+  // ── Settings panel (B1: 设置从弹窗拆成全屏页) ──
+  "settings.page.subtitle": {
+    zh: "外观、生成默认值、数据与快捷键",
+    en: "Appearance, generation defaults, data and shortcuts",
+  },
+  "settings.page.appearance": { zh: "外观", en: "Appearance" },
+  "settings.page.generation": { zh: "生成", en: "Generation" },
+  "settings.page.data": { zh: "数据", en: "Data" },
+  "settings.voice": { zh: "语音", en: "Voice" },
+  "settings.voiceHint": {
+    zh: "本地语音转写模型与录音设置；下载后离线可用。",
+    en: "Local speech-to-text models and recording; works offline once downloaded.",
+  },
+  "settings.page.shortcuts": { zh: "快捷键", en: "Shortcuts" },
+  "settings.page.about": { zh: "关于", en: "About" },
+  "settings.theme": { zh: "主题", en: "Theme" },
+  "settings.themeHint": {
+    zh: "浅色 / 深色 / 跟随系统；切换后立即生效。",
+    en: "Light, dark or system; applies immediately.",
+  },
+  "settings.appearanceHint": {
+    zh: "这些选项即时保存，不需要点「保存」。",
+    en: "These options save instantly; no Save button needed.",
+  },
+  "settings.dataHint": {
+    zh: "导出/导入全部数据，生成本地备份，或备份到 WebDAV。破坏性操作会先确认。",
+    en: "Export/import all data, create local backups, or back up to WebDAV. Destructive actions ask first.",
+  },
+  "settings.generationHint": {
+    zh: "采样参数与停止串修改后点「保存」；开关类即时生效。",
+    en: "Sampling values and stopping strings need Save; switches apply instantly.",
+  },
+  "settings.behavior": { zh: "生成行为", en: "Behavior" },
+  "settings.defaults": { zh: "默认采样参数", en: "Default sampling" },
+  "settings.stoppingStringsHelp": {
+    zh: "停止字符串（每行一个）",
+    en: "Stopping strings (one per line)",
+  },
+  "settings.dirty": { zh: "未保存的修改", en: "Unsaved changes" },
+  "settings.unsavedLeave": {
+    zh: "当前修改尚未保存，确定离开吗？",
+    en: "You have unsaved changes. Leave anyway?",
+  },
+  "settings.savedToast": { zh: "设置已保存", en: "Settings saved" },
+  "settings.instantTag": { zh: "即时生效", en: "Saves instantly" },
+  "settings.draftTag": { zh: "需保存", en: "Needs save" },
+  "settings.searchPlaceholder": { zh: "搜索设置项…", en: "Search settings…" },
+  "settings.searchNoResults": { zh: "没有匹配的设置项", en: "No matching settings" },
+  "settings.searchResults": { zh: "搜索结果（{n}）", en: "Results ({n})" },
+  "settings.searchHint": {
+    zh: "跨「外观 / 生成 / 数据 / 快捷键 / 关于」搜索，命中后跳到对应分区。",
+    en: "Search across all sections; picking a result jumps to it.",
+  },
+  "settings.shortcutsHint": {
+    zh: "快捷键在任意面板生效（输入框聚焦时不触发）。",
+    en: "Shortcuts work on every panel (ignored while typing in an input).",
+  },
+  "settings.shortcutPanelSwitch": { zh: "切换面板", en: "Switch panel" },
+  "settings.shortcutCommandPalette": { zh: "打开命令面板", en: "Open command palette" },
+  "settings.shortcutNewChat": { zh: "新建对话", en: "New conversation" },
+  "settings.shortcutStop": { zh: "停止生成", en: "Stop generating" },
+  "settings.shortcutModel": { zh: "切换服务商 / 子模型", en: "Cycle provider / sub-model" },
+  "settings.shortcutTabs": { zh: "切换会话标签", en: "Cycle conversation tabs" },
+  "settings.about.desc": {
+    zh: "本地优先的 AI 对话助手：对话、团队、翻译、绘图与酒馆创作，数据存本机。",
+    en: "Local-first AI chat assistant: chat, teams, translation, drawing and tavern creation, stored on this machine.",
+  },
+  "settings.about.version": { zh: "版本 {version}", en: "Version {version}" },
+  "settings.about.runtime": { zh: "运行时", en: "Runtime" },
+  "settings.about.runtimeValue": {
+    zh: "Tauri 2 · React 19 · Vite 8",
+    en: "Tauri 2 · React 19 · Vite 8",
+  },
+  "settings.about.dataLocation": {
+    zh: "所有会话与设置保存在本机应用数据目录，不上传云端。",
+    en: "All conversations and settings stay in the local app data directory; nothing is uploaded.",
+  },
+  "settings.panel.models": {
+    zh: "服务商、模型与 API 适配器",
+    en: "Providers, models and API adapters",
+  },
+  "settings.panel.providers": { zh: "服务商与连接", en: "Providers & connections" },
+  "models.removeConfirm": {
+    zh: "删除服务商「{name}」？删除后该服务商的 API Key 与模型配置不可恢复。",
+    en: 'Delete provider "{name}"? Its API key and model configuration cannot be recovered.',
+  },
+  "models.removeFailed": {
+    zh: "删除失败，模型配置可能仍然存在，请重试。",
+    en: "Delete failed. The model configuration may still exist; please retry.",
+  },
+  "settings.panel.adapters": { zh: "适配器", en: "Adapters" },
+  "settings.panel.noProviders": {
+    zh: "还没有配置服务商，点「添加模型」开始。",
+    en: "No providers yet. Click Add Model to start.",
+  },
+  "settings.panel.modelsCount": { zh: "{n} 个模型", en: "{n} models" },
+  "settings.panel.openSettings": { zh: "设置", en: "Settings" },
+  "settings.panel.settingsDrawer": { zh: "面板设置", en: "Panel settings" },
+  "settings.panel.closeDrawer": { zh: "关闭设置", en: "Close settings" },
+  "settings.panel.presetsTabs": { zh: "预设分区", en: "Preset sections" },
+  "settings.panel.simulateConfig": { zh: "推演配置", en: "Simulation config" },
+  "settings.panel.simulateConfigHint": {
+    zh: "推演玩法、世界状态与回合设置在第一次创建会话时确定，可在此查看说明。",
+    en: "Simulation rules and turn settings are chosen when creating a session; read the guide here.",
+  },
+  // ── Settings → Reports (mode-protection-baseline-reports-contract §4.2) ──
+  "settings.page.reports": { zh: "报告", en: "Reports" },
+  "settings.reports.hint": {
+    zh: "报告是写入应用数据目录的诊断附属文件；可自定义目录与每类保留份数。",
+    en: "Reports are diagnostic files written under the app data directory; customize the folder and how many files to keep per category.",
+  },
+  "settings.reports.dirTitle": { zh: "报告地址", en: "Report location" },
+  "settings.reports.dirLabel": {
+    zh: "报告目录（相对应用数据目录）",
+    en: "Report directory (relative to app data)",
+  },
+  "settings.reports.dirPreview": {
+    zh: "实际路径：{path}",
+    en: "Resolved path: {path}",
+  },
+  "settings.reports.dirInvalid": {
+    zh: "报告地址无效：必须是应用数据目录内的相对子路径（不能为空、不能是绝对路径或含盘符，也不能包含 ..）。",
+    en: "Invalid report directory: it must be a relative subpath inside the app data directory (not empty, not absolute or drive-prefixed, and without ..).",
+  },
+  "settings.reports.saved": { zh: "报告设置已保存", en: "Report settings saved" },
+  "settings.reports.saveFailed": {
+    zh: "保存报告设置失败，请重试。",
+    en: "Failed to save report settings. Please retry.",
+  },
+  "settings.reports.keepTitle": { zh: "最多报告文件数", en: "Max report files" },
+  "settings.reports.keepHint": {
+    zh: "每类子报告保留的最近文件数（1–200），超出后自动删除最旧的。",
+    en: "How many recent files to keep per report category (1–200); older ones are deleted automatically.",
+  },
+  "settings.reports.keepInvalid": {
+    zh: "请输入 1 到 200 之间的整数。",
+    en: "Enter an integer between 1 and 200.",
+  },
+  "settings.reports.category.plugin-hot-start": {
+    zh: "插件热启动",
+    en: "Plugin hot start",
+  },
+  "settings.reports.category.plugin-load-error": {
+    zh: "插件加载错误",
+    en: "Plugin load error",
+  },
+  "settings.reports.category.baseline": { zh: "基准测试", en: "Baseline" },
+  "settings.reports.category.plugin-mode-changes": {
+    zh: "插件模式改动记录",
+    en: "Plugin mode change log",
+  },
+  "settings.reports.changesTitle": { zh: "插件模式改动记录", en: "Plugin mode changes" },
+  "settings.reports.changesEmpty": {
+    zh: "暂无插件模式改动记录",
+    en: "No plugin mode changes yet",
+  },
+  "settings.reports.changesEmptyHint": {
+    zh: "在插件模式下修改应用或插件后，改动记录会出现在这里，可一键回滚。",
+    en: "Changes made to the app or plugins in plugin mode will appear here and can be rolled back.",
+  },
+  "settings.reports.rolledBack": { zh: "已回滚", en: "Rolled back" },
+  "settings.reports.active": { zh: "生效中", en: "Active" },
+  "settings.reports.rollback": { zh: "回滚", en: "Roll back" },
+  "settings.reports.rollbackConfirm": {
+    zh: "确定回滚改动 {id}（{path}）吗？将按快照恢复原文件。",
+    en: "Roll back change {id} ({path})? Original files will be restored from snapshots.",
+  },
+  "settings.reports.rolledBackToast": {
+    zh: "已回滚改动 {id}",
+    en: "Rolled back change {id}",
+  },
+  "settings.reports.rollbackFailed": {
+    zh: "回滚失败，请重试。",
+    en: "Rollback failed. Please retry.",
+  },
+  "settings.reports.action.write": { zh: "写入", en: "Write" },
+  "settings.reports.action.direct": { zh: "直接写入", en: "Direct write" },
+  "settings.reports.action.rollback": { zh: "回滚", en: "Rollback" },
 };

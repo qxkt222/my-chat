@@ -33,6 +33,7 @@ export function createConversationMessageActions(
   | "toggleBookmark"
   | "removeLastAssistantMessage"
   | "removeMessage"
+  | "truncateAfter"
   | "replaceMessages"
   | "clearConversation"
   | "rename"
@@ -229,6 +230,36 @@ export function createConversationMessageActions(
       set((s) => {
         const all = allOf(s).map((c) =>
           c.id === convId ? { ...c, updated_at: nowISO(), messages: updated } : c
+        );
+        return withAll(s, all);
+      });
+    },
+
+    /** 编辑重发：只保留到目标消息为止，后面的回合整体丢弃（用户改了问题，
+     *  后续回答不再成立）。没有 delete-range 命令，沿用 removeMessage 的
+     *  清空 + 批量重写策略，并在重写后恢复原标题。 */
+    truncateAfter: async (convId, msgId) => {
+      const conv = allOf(get()).find((c) => c.id === convId);
+      if (!conv) return;
+      const idx = conv.messages.findIndex((m) => m.id === msgId);
+      if (idx < 0) return;
+      if (idx === conv.messages.length - 1) return; // 已是最后一条，无需截断
+
+      const kept = conv.messages.slice(0, idx + 1).map((m, i) => ({ ...m, seq: i + 1 }));
+      const now = nowISO();
+      await dbClearMessages(convId);
+      await dbBatchAddMessages(
+        convId,
+        kept.map((m, i) => toMsgDto(m, convId, i + 1)),
+        conv.title,
+        now
+      );
+      // batch 会用首条 user 重写标题：恢复用户设定/原标题
+      await dbRenameConv(convId, conv.title, now);
+
+      set((s) => {
+        const all = allOf(s).map((c) =>
+          c.id === convId ? { ...c, updated_at: now, messages: kept } : c
         );
         return withAll(s, all);
       });

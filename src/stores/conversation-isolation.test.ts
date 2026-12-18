@@ -22,6 +22,11 @@ vi.mock("@/lib/tauri", async (importOriginal) => {
 
 import * as tauri from "@/lib/tauri";
 import { useConversationStore, convWorkMode } from "./useConversationStore";
+import {
+  readWorkSubMode,
+  persistWorkSubMode,
+  WORK_SUB_MODE_KEY,
+} from "./useConversationStore/helpers";
 import type { Conversation, WorkSubMode } from "@/types";
 
 function makeConv(
@@ -211,5 +216,29 @@ describe("删除/重命名不受隔离影响", () => {
 
     st().applyWorkSubMode("work");
     expect(st().conversations.map((c) => c.id)).toEqual(["w1"]);
+  });
+});
+
+// ── 子模式持久化（替代已删除的 useAppModeStore） ─────────────────
+// 子模式是会话列表与设置 scope 的共同来源，必须能跨重启恢复且非法值回落。
+describe("工作子模式持久化", () => {
+  it("readWorkSubMode：缺失/非法值回落 work", () => {
+    localStorage.removeItem(WORK_SUB_MODE_KEY);
+    expect(readWorkSubMode()).toBe("work");
+    localStorage.setItem(WORK_SUB_MODE_KEY, "bogus");
+    expect(readWorkSubMode()).toBe("work");
+  });
+
+  it("persistWorkSubMode 写入后 readWorkSubMode 能读回 chat", () => {
+    persistWorkSubMode("chat");
+    expect(localStorage.getItem(WORK_SUB_MODE_KEY)).toBe("chat");
+    expect(readWorkSubMode()).toBe("chat");
+  });
+
+  it("applyWorkSubMode 落盘当前子模式，供下次启动恢复", () => {
+    reset([makeConv("w1", "work", "2026-01-03T00:00:00.000Z")], "work");
+    useConversationStore.getState().applyWorkSubMode("chat");
+    expect(useConversationStore.getState().workSubMode).toBe("chat");
+    expect(localStorage.getItem(WORK_SUB_MODE_KEY)).toBe("chat");
   });
 });

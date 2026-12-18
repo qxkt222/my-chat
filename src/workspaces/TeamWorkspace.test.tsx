@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-// workspaces/TeamWorkspace.test.tsx — 左栏的三条界面契约
 //
-// 1. 行内启用开关直接落库（不打开编辑器）；
-// 2. 删除团队必须先确认，取消就不删；
-// 3. 左栏可以折叠成窄条、还能展开回来。
+// workspaces/TeamWorkspace.test.tsx — 团队工作区的界面契约
+//
+// 1. 三栏布局（团队列表 / 子体配置 / 消息区）可折叠；
+// 2. 行内启用开关直接落库（不打开编辑器）；
+// 3. 删除团队必须先确认，取消就不删；
+// 4. 历史读取中显示载态，读取失败（空历史）不阻塞对话。
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
@@ -15,9 +17,12 @@ const store = vi.hoisted(() => ({
   activeTeamId: null as string | null,
   messages: [] as unknown[],
   running: false,
+  runningTeamId: null as string | null,
   proposals: [] as unknown[],
   error: null as string | null,
+  historyLoading: false,
   load: vi.fn(async () => {}),
+  loadMessages: vi.fn(async (_id: string) => {}),
   setActive: vi.fn(),
   createTeam: vi.fn(),
   save: vi.fn(async (_team: TeamConfig) => {}),
@@ -95,19 +100,50 @@ beforeEach(() => {
   store.activeTeamId = "t1";
   store.messages = [];
   store.running = false;
+  store.runningTeamId = null;
   store.proposals = [];
   store.error = null;
+  store.historyLoading = false;
   dialog.askConfirm.mockResolvedValue(true);
   vi.clearAllMocks();
 });
 
 afterEach(() => cleanup());
 
-describe("TeamWorkspace 左栏", () => {
+describe("TeamWorkspace 三栏布局", () => {
+  it("团队列表与子体配置同时可见", () => {
+    render(<TeamWorkspace />);
+
+    expect(screen.getByTestId("team-workspace")).toBeTruthy();
+    expect(screen.getByText("团队")).toBeTruthy();
+    expect(screen.getByText("team.workers")).toBeTruthy();
+    // 团队名同时出现在列表行
+    expect(screen.getAllByText("测试团队").length).toBeGreaterThan(0);
+  });
+
+  it("子体配置栏可以收起再展开", () => {
+    render(<TeamWorkspace />);
+
+    fireEvent.click(screen.getByLabelText("收起子体配置"));
+    expect(screen.queryByText("team.workers")).toBeNull();
+
+    fireEvent.click(screen.getByLabelText("展开子体配置"));
+    expect(screen.getByText("team.workers")).toBeTruthy();
+  });
+
+  it("运行中在标题栏显示徽标", () => {
+    store.running = true;
+    store.runningTeamId = "t1";
+    render(<TeamWorkspace />);
+    expect(screen.getAllByText("team.workerRunning").length).toBeGreaterThan(0);
+  });
+});
+
+describe("TeamWorkspace 子体配置", () => {
   it("行内开关切到禁用后直接 save", () => {
     render(<TeamWorkspace />);
 
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("switch"));
 
     expect(store.save).toHaveBeenCalledTimes(1);
     const saved = store.save.mock.calls[0]?.[0] as TeamConfig;
@@ -127,32 +163,24 @@ describe("TeamWorkspace 左栏", () => {
     await waitFor(() => expect(store.remove).toHaveBeenCalledWith("t1"));
   });
 
-  it("左栏可以折叠成窄条并展开", () => {
-    render(<TeamWorkspace />);
-
-    expect(screen.getByText("team.workers")).toBeTruthy();
-
-    fireEvent.click(screen.getByLabelText("team.collapseAside"));
-    expect(screen.queryByText("team.workers")).toBeNull();
-    expect(screen.getByLabelText("team.expandAside")).toBeTruthy();
-
-    fireEvent.click(screen.getByLabelText("team.expandAside"));
-    expect(screen.getByText("team.workers")).toBeTruthy();
-  });
-
-  it("已禁用的子体整行变淡并标注「已禁用」", () => {
+  it("已禁用的子体标注「已禁用」且开关为关", () => {
     store.teams = [team([worker({ enabled: false })])];
     render(<TeamWorkspace />);
 
     expect(screen.getByText("team.disabled")).toBeTruthy();
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
   });
 });
 
-describe("TeamWorkspace 右栏消息", () => {
+describe("TeamWorkspace 消息区", () => {
   // 本地时间构造，避免时区影响 HH:MM 断言
   const createdAt = new Date(2026, 0, 1, 8, 5).getTime();
+
+  it("历史读取中显示载态", () => {
+    store.historyLoading = true;
+    render(<TeamWorkspace />);
+    expect(screen.getByText("正在读取对话历史…")).toBeTruthy();
+  });
 
   it("manager 消息走 markdown 渲染（<p> / <strong>）", () => {
     store.messages = [{ id: "m1", role: "manager", text: "**重点**\n\n正文", createdAt }];

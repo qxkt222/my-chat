@@ -28,6 +28,8 @@ interface KnowledgeState {
   loaded: boolean;
 
   load: () => Promise<void>;
+  /** 未加载时才 load（App 启动第二批用）；不改变 load() 自身可重入语义 */
+  ensureLoaded: () => Promise<void>;
   createBase: (name: string, description: string) => Promise<KnowledgeBase>;
   removeBase: (id: string) => Promise<void>;
   setActive: (id: string | null) => void;
@@ -50,6 +52,9 @@ function loadKbMeta(): Record<string, NonNullable<KnowledgeBase["meta"]>> {
     return {};
   }
 }
+
+/** ensureLoaded 并发单飞：多个调用方同时触发时只走一次 load() */
+let ensureLoadedInFlight: Promise<void> | null = null;
 
 export const useKnowledgeStore = create<KnowledgeState>((set, get) => ({
   bases: [],
@@ -78,6 +83,18 @@ export const useKnowledgeStore = create<KnowledgeState>((set, get) => ({
     } catch {
       set({ loaded: true });
     }
+  },
+
+  ensureLoaded: () => {
+    if (get().loaded) return Promise.resolve();
+    if (!ensureLoadedInFlight) {
+      ensureLoadedInFlight = get()
+        .load()
+        .finally(() => {
+          ensureLoadedInFlight = null;
+        });
+    }
+    return ensureLoadedInFlight;
   },
 
   createBase: async (name, description) => {

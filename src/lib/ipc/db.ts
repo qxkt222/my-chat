@@ -129,6 +129,10 @@ export function dbDeleteAllModels(): Promise<void> {
 export function dbGetSetting(key: string): Promise<string> {
   return invoke("get_setting", { key });
 }
+/** 批量读取设置（一次 IPC）；未知键由 Rust 返回空串。 */
+export function dbGetSettings(keys: string[]): Promise<Record<string, string>> {
+  return invoke("get_settings_batch", { keys });
+}
 export function dbSaveSetting(key: string, value: string): Promise<void> {
   return invoke("save_setting", { key, value });
 }

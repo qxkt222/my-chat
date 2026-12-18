@@ -51,14 +51,14 @@ export function ContextViewer({
 
   const segments = [
     { name: t("context.stable"), text: parts.stableSystem, color: "text-primary" },
-    { name: t("context.lorebook"), text: parts.lorebook, color: "text-emerald-500" },
-    { name: t("context.summary"), text: parts.summary, color: "text-amber-500" },
+    { name: t("context.lorebook"), text: parts.lorebook, color: "text-success" },
+    { name: t("context.summary"), text: parts.summary, color: "text-warning" },
     ...(parts.depthPrompt
       ? [
           {
             name: t("context.depth", { n: parts.depthPrompt.depth }),
             text: parts.depthPrompt.prompt,
-            color: "text-purple-500",
+            color: "text-blue-600",
           },
         ]
       : []),

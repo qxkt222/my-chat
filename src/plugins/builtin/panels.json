@@ -1,0 +1,217 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "dashboard",
+    "name": "Dashboard",
+    "version": "1.0.0",
+    "icon": "LayoutDashboard",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "nav.dashboard", "group": "概览" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "chat",
+    "name": "Chat",
+    "version": "1.0.0",
+    "icon": "MessageSquare",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": {
+      "labelKey": "header.chat",
+      "group": "工作",
+      "shortcut": "Ctrl+1",
+      "legacyView": "chat"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "team",
+    "name": "Team",
+    "version": "1.0.0",
+    "icon": "Users",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": {
+      "labelKey": "team.title",
+      "group": "工作",
+      "shortcut": "Ctrl+2",
+      "legacyView": "team"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "translate",
+    "name": "Translate",
+    "version": "1.0.0",
+    "icon": "Languages",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": {
+      "labelKey": "header.translate",
+      "group": "工作",
+      "shortcut": "Ctrl+3",
+      "legacyView": "translation"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "draw",
+    "name": "Draw",
+    "version": "1.0.0",
+    "icon": "Palette",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": {
+      "labelKey": "header.draw",
+      "group": "工作",
+      "shortcut": "Ctrl+4",
+      "legacyView": "drawing"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "roleplay",
+    "name": "Roleplay",
+    "version": "1.0.0",
+    "icon": "Martini",
+    "category": "entertain",
+    "scope": { "level": "top", "top": "entertain" },
+    "panel": { "labelKey": "nav.roleplay", "group": "创作", "shortcut": "Ctrl+5" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "simulate",
+    "name": "Simulate",
+    "version": "1.0.0",
+    "icon": "Dices",
+    "category": "entertain",
+    "scope": { "level": "top", "top": "entertain" },
+    "panel": { "labelKey": "settings.simulate", "group": "创作", "shortcut": "Ctrl+6" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "search",
+    "name": "Search",
+    "version": "1.0.0",
+    "icon": "Search",
+    "category": "entertain",
+    "scope": { "level": "top", "top": "entertain" },
+    "panel": { "labelKey": "search.title", "group": "创作" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "games",
+    "name": "Games",
+    "version": "1.0.0",
+    "icon": "Gamepad2",
+    "category": "entertain",
+    "scope": { "level": "top", "top": "entertain" },
+    "panel": { "labelKey": "games.title", "group": "创作" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "characters",
+    "name": "Characters",
+    "version": "1.0.0",
+    "icon": "UserRound",
+    "category": "entertain",
+    "scope": { "level": "top", "top": "entertain" },
+    "panel": { "labelKey": "char.title", "group": "资源" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "lorebook",
+    "name": "Lorebook",
+    "version": "1.0.0",
+    "icon": "BookOpen",
+    "category": "entertain",
+    "scope": { "level": "top", "top": "entertain" },
+    "panel": { "labelKey": "nav.lorebook", "group": "资源" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "knowledge",
+    "name": "Knowledge",
+    "version": "1.0.0",
+    "icon": "Library",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "kb.title", "group": "资源" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "skills",
+    "name": "Skills",
+    "version": "1.0.0",
+    "icon": "Sparkles",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "settings.skills", "group": "资源" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "memory",
+    "name": "Memory",
+    "version": "1.0.0",
+    "icon": "Brain",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "settings.memory", "group": "资源" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "mcp",
+    "name": "MCP",
+    "version": "1.0.0",
+    "icon": "Plug",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "settings.mcp", "group": "工具" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "plugins",
+    "name": "Plugins",
+    "version": "1.0.0",
+    "icon": "Puzzle",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "settings.plugins", "group": "工具" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "presets",
+    "name": "Presets",
+    "version": "1.0.0",
+    "icon": "SlidersHorizontal",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "settings.presets", "group": "工具" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "models",
+    "name": "Models",
+    "version": "1.0.0",
+    "icon": "Server",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": { "labelKey": "nav.models", "group": "系统", "shortcut": "Ctrl+7" }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "settings",
+    "name": "Settings",
+    "version": "1.0.0",
+    "icon": "Settings",
+    "category": "work",
+    "scope": { "level": "top", "top": "work" },
+    "panel": {
+      "labelKey": "settings.title",
+      "group": "系统",
+      "shortcut": "Ctrl+,",
+      "disableable": false
+    }
+  }
+]

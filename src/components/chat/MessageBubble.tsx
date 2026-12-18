@@ -1,15 +1,4 @@
 import { useState, useCallback, memo, lazy, Suspense, useMemo } from "react";
-import {
-  Copy,
-  Check,
-  RefreshCw,
-  MessageSquareQuote,
-  GitFork,
-  Languages,
-  Bookmark,
-  Pencil,
-  Play,
-} from "lucide-react";
 import type { Message } from "@/types";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useT } from "@/lib/i18n";
@@ -17,6 +6,7 @@ import { applyRegexRules } from "@/lib/regex-format";
 import { errorTitleKey, errorHintKey } from "@/lib/tauri";
 import { countTokens, formatTokens } from "@/lib/token-counter";
 import { StreamCursor } from "./StreamCursor";
+import { MessageActions } from "./MessageActions";
 
 // markdown 栈（react-markdown + rehype-highlight ~600KB）懒加载：
 // 首屏/启动不加载，第一条 AI 回复完成时才拉取；流式期间走纯文本。
@@ -50,6 +40,8 @@ interface Props {
   onRetry?: ((msg: Message) => void) | undefined;
   /** 消息编辑:点击弹出编辑框,改后落盘(酒馆/工作共用) */
   onEdit?: ((msg: Message) => void) | undefined;
+  /** 删除单条消息（调用方负责确认） */
+  onDelete?: ((msg: Message) => void) | undefined;
   /** 继续生成(酒馆 Continue):以上一条回复结尾为前缀续写 */
   onContinue?: ((msg: Message) => void) | undefined;
 }
@@ -75,6 +67,7 @@ export const MessageBubble = memo(function MessageBubble({
   compareBadge,
   onRetry,
   onEdit,
+  onDelete,
   onContinue,
 }: Props) {
   const t = useT();
@@ -126,9 +119,13 @@ export const MessageBubble = memo(function MessageBubble({
   return (
     <div
       className={`group relative flex ${isUser ? "justify-end" : "justify-start"} animate-fade-in`}
+      // 右键不再依赖 WebView 原生菜单（返回/刷新/另存为）；操作条常驻气泡内，
+      // 这里只需拦下原生菜单，避免 1024×768 下右键弹出系统菜单抢走交互。
+      onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className={`max-w-[85%] rounded-lg px-4 py-2.5 ${
+        data-testid="message-bubble"
+        className={`max-w-[85%] min-w-0 rounded-lg px-4 py-2.5 ${
           isUser
             ? "bg-primary text-primary-foreground"
             : "bg-card border border-border text-foreground"
@@ -229,126 +226,46 @@ export const MessageBubble = memo(function MessageBubble({
           </div>
         )}
         <div
-          className={`text-[10px] mt-1 ${
+          className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] ${
             isUser ? "text-primary-foreground/60" : "text-muted-foreground"
           }`}
         >
-          {formatTime(message.timestamp)}
-          {/* 每消息 token 计数(酒馆 message_token_count_enabled 对齐;流式时不显示) */}
-          {!streaming && (
-            <span className="ml-1.5 opacity-70">· {formatTokens(countTokens(displayContent))}</span>
+          <span className="whitespace-nowrap">
+            {formatTime(message.timestamp)}
+            {/* 每消息 token 计数(酒馆 message_token_count_enabled 对齐;流式时不显示) */}
+            {!streaming && (
+              <span className="ml-1.5 opacity-70">
+                · {formatTokens(countTokens(displayContent))}
+              </span>
+            )}
+          </span>
+          {/* variants 是版本展示真源:content 暂时为空(流式占位/取消遗留)时,
+              只要当前版本有内容,操作栏就必须可用(T-026)。
+              操作栏在气泡内部底部一行,flex-wrap 保证窄屏也完整可见。 */}
+          {(rawContent || message.content) && (
+            <MessageActions
+              className="ml-auto"
+              message={message}
+              isUser={isUser}
+              streaming={streaming}
+              copied={copied}
+              variantIndex={variantIndex}
+              swipeCount={swipeCount}
+              onCopy={handleCopy}
+              onQuote={onQuote}
+              onFork={onFork}
+              onTranslate={onTranslate}
+              translating={translating}
+              onSwipe={onSwipe}
+              onToggleBookmark={onToggleBookmark}
+              onRetry={onRetry}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onContinue={onContinue}
+            />
           )}
         </div>
       </div>
-
-      {/* Message actions (Chatbox style) — copy / quote / regenerate */}
-      {/* variants 是版本展示真源:content 暂时为空(流式占位/取消遗留)时,
-          只要当前版本有内容,操作栏就必须可用(T-026) */}
-      {(rawContent || message.content) && (
-        <div
-          className={`absolute ${isUser ? "left-0 -translate-x-full" : "right-0 translate-x-full"}
-            top-1 hidden group-hover:flex items-center gap-0.5 px-1 py-0.5 rounded-md bg-card border border-border shadow-sm`}
-        >
-          <button
-            onClick={handleCopy}
-            title={t("chat.copy")}
-            className={`p-1 rounded hover:bg-muted transition-colors ${copied ? "text-green-500" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-          </button>
-          {/* Swipe 滑卡:◀ 版本计数 ▶(酒馆招牌;右到头可再生成新版本) */}
-          {onSwipe && !isUser && (
-            <span className="flex items-center gap-0.5 px-1 text-[10px] text-muted-foreground select-none">
-              <button
-                onClick={() => onSwipe(message, -1)}
-                title={t("chat.swipePrev")}
-                className="p-0.5 rounded hover:bg-muted hover:text-foreground"
-              >
-                ◀
-              </button>
-              <span className="min-w-[24px] text-center">
-                {variantIndex + 1}/{swipeCount}
-              </span>
-              <button
-                onClick={() => onSwipe(message, 1)}
-                title={t("chat.swipeNext")}
-                className="p-0.5 rounded hover:bg-muted hover:text-foreground"
-              >
-                ▶
-              </button>
-            </span>
-          )}
-          {onEdit && (
-            <button
-              onClick={() => onEdit(message)}
-              title={t("chat.edit")}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Pencil className="w-3 h-3" />
-            </button>
-          )}
-          {onTranslate && !isUser && (
-            <button
-              onClick={() => onTranslate(message)}
-              title={t("chat.translate")}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {translating ? (
-                <span className="inline-block w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <Languages className="w-3 h-3" />
-              )}
-            </button>
-          )}
-          {onQuote && (
-            <button
-              onClick={() => onQuote(message)}
-              title={t("chat.quote")}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <MessageSquareQuote className="w-3 h-3" />
-            </button>
-          )}
-          {onToggleBookmark && (
-            <button
-              onClick={() => onToggleBookmark(message)}
-              title={t("chat.bookmark")}
-              className={`p-1 rounded hover:bg-muted transition-colors ${
-                message.bookmarked ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Bookmark className="w-3 h-3" fill={message.bookmarked ? "currentColor" : "none"} />
-            </button>
-          )}
-          {onFork && (
-            <button
-              onClick={() => onFork(message)}
-              title={t("chat.fork")}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <GitFork className="w-3 h-3" />
-            </button>
-          )}
-          {!isUser && onRetry && (
-            <button
-              onClick={() => onRetry(message)}
-              title={t("chat.regenerate")}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <RefreshCw className="w-3 h-3" />
-            </button>
-          )}
-          {!isUser && onContinue && (
-            <button
-              onClick={() => onContinue(message)}
-              title={t("chat.continue")}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Play className="w-3 h-3" />
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 });

@@ -71,9 +71,13 @@ export function parseDrawEngine(raw: string | undefined): DrawEngineSetting {
 /**
  * 读全局绘图配置。单个 key 失败只回退默认值,不拖垮其它设置
  * (与 readScopedValues 同样是「坏一条不影响全局」的策略)。
+ *
+ * 传入 `kv`（dbGetSettings 批量读取结果）时只从映射取值，不再逐键发 IPC
+ * （启动合批，docs/ops-update-contract.md §4）；不传时保持逐键读取的旧行为。
  */
-export async function readDrawConfig(): Promise<DrawConfig> {
+export async function readDrawConfig(kv?: Record<string, string>): Promise<DrawConfig> {
   const safe = async (key: string): Promise<string> => {
+    if (kv) return kv[key] ?? "";
     try {
       return (await dbGetSetting(key)) || "";
     } catch {
@@ -106,10 +110,14 @@ export function scopedSettingKey(base: string, scope: SettingsScope): string {
 /**
  * 读一套 scope 的值。fallback 是「这个 key 缺失时」的取值：
  * 工作 scope 传默认值，对话 scope 传工作 scope 的值（首次继承，不落盘）。
+ *
+ * 传入 `kv`（dbGetSettings 批量读取结果）时只从映射取值（缺失按空串），
+ * 不再逐键发 dbGetSetting；不传时保持旧行为。
  */
 export async function readScopedValues(
   scope: SettingsScope,
-  fallback: ScopedSettingsValues
+  fallback: ScopedSettingsValues,
+  kv?: Record<string, string>
 ): Promise<ScopedSettingsValues> {
   const values: ScopedSettingsValues = {
     activeModel: fallback.activeModel,
@@ -120,7 +128,10 @@ export async function readScopedValues(
     reasoningEffort: fallback.reasoningEffort,
     stoppingStrings: [...fallback.stoppingStrings],
   };
-  const read = (base: string) => dbGetSetting(scopedSettingKey(base, scope));
+  const read = (base: string): Promise<string> => {
+    if (kv) return Promise.resolve(kv[scopedSettingKey(base, scope)] ?? "");
+    return dbGetSetting(scopedSettingKey(base, scope));
+  };
 
   try {
     const raw = await read("active_model");

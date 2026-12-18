@@ -7,13 +7,18 @@ interface SkillState {
   activeSkillId: string | null;
   loaded: boolean;
   load: () => Promise<void>;
+  /** 未加载时才 load（App 启动第二批用）；不改变 load() 自身可重入语义 */
+  ensureLoaded: () => Promise<void>;
   save: (skill: Skill) => Promise<void>;
   create: (input: Omit<Skill, "id" | "created_at" | "updated_at">) => Promise<Skill>;
   remove: (id: string) => Promise<void>;
   setActive: (id: string | null) => void;
 }
 
-export const useSkillStore = create<SkillState>((set, _get) => ({
+/** ensureLoaded 并发单飞：多个调用方同时触发时只走一次 load() */
+let ensureLoadedInFlight: Promise<void> | null = null;
+
+export const useSkillStore = create<SkillState>((set, get) => ({
   skills: [],
   activeSkillId: null,
   loaded: false,
@@ -44,6 +49,18 @@ export const useSkillStore = create<SkillState>((set, _get) => ({
     } catch {
       set({ loaded: true });
     }
+  },
+
+  ensureLoaded: () => {
+    if (get().loaded) return Promise.resolve();
+    if (!ensureLoadedInFlight) {
+      ensureLoadedInFlight = get()
+        .load()
+        .finally(() => {
+          ensureLoadedInFlight = null;
+        });
+    }
+    return ensureLoadedInFlight;
   },
 
   save: async (skill) => {

@@ -28,7 +28,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => {
 
 import * as tauri from "@/lib/tauri";
 import { ChatInput } from "./ChatInput";
-import { useAppModeStore } from "@/stores/useAppModeStore";
 import { useChatStore } from "@/stores/useChatStore";
 import { useConversationStore } from "@/stores/useConversationStore";
 import { useKnowledgeStore } from "@/stores/useKnowledgeStore";
@@ -116,7 +115,7 @@ beforeEach(() => {
     h.onDone();
   });
 
-  useAppModeStore.setState({ mode: "work", workSubMode: "work" } as never);
+  useConversationStore.setState({ workSubMode: "work" } as never);
   useSettingsStore.setState({
     models: [MODEL],
     activeModel: MODEL.name,

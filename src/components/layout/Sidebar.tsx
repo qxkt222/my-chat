@@ -1,497 +1,338 @@
-import { useState } from "react";
-import {
-  Plus,
-  Search,
-  MessageSquare,
-  Trash2,
-  Star,
-  Bookmark,
-  CheckSquare,
-  Archive,
-  X,
-  ListTodo,
-} from "lucide-react";
-import { useT } from "@/lib/i18n";
-import { logDiag } from "@/lib/tauri";
-import { useConversationStore } from "@/stores/useConversationStore";
-import { useTaskStore } from "@/stores/useTaskStore";
-import { askConfirm } from "@/components/ui/ConfirmDialog";
-import { showToast } from "@/components/ui/Toast";
-import type { Conversation } from "@/types";
+// components/layout/Sidebar.tsx — 分类壳导航侧栏（docs/category-shell-contract.md §5.1）
+//
+// 顶部「工作 | 娱乐」总功能切换 + 当前总功能的子功能（面板）列表。
+// 每个子功能右侧有 ⚙ 打开「子功能设置」，用于调整通用程度（全通用 / 子通用 / 专用）。
+// 专用（scope.level === "panel"）面板不在顶层列表，而是作为父面板的附加条目缩进出现。
+//
+// 每项是真实 <a href="#/panel">：中键/深链/复制地址都可用；普通左键被
+// 拦下后走 useNavStore.navigate，保证内存状态与 hash 同一帧更新。
 
-/** 侧栏视图:会话 / 书签(消息级)/ 任务(后台队列) */
-type SidebarView = "chats" | "bookmarks" | "tasks";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import {
+  Briefcase,
+  Gamepad2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
+import clsx from "clsx";
+import { Badge } from "@/components/ui/Badge";
+import { IconButton } from "@/components/ui/IconButton";
+import { useT } from "@/lib/i18n";
+import { listAttachedPanels, listTopPanels, resolveEffectiveScope } from "@/lib/category-shell";
+import type { TopCategory } from "@/plugins/types";
+import { buildHash } from "@/router/hashRouter";
+import {
+  isPanelAvailableWith,
+  ROUTES,
+  usePanelRuntime,
+  type PanelId,
+  type RouteDef,
+} from "@/router/routes";
+import { useNavStore } from "@/router/useNavStore";
+import { useCategoryShellStore } from "@/stores/useCategoryShellStore";
+import { useTeamStore } from "@/stores/useTeamStore";
+import { SubfeatureSettingsDialog } from "./SubfeatureSettingsDialog";
+
+const COLLAPSE_KEY = "sidebar_collapsed";
+
+/** 只认 "1"：手改/旧版本残留的其它值一律当作展开；存储被禁用时也按展开处理。 */
+function readCollapsed(): boolean {
+  try {
+    if (typeof localStorage === "undefined") return false;
+    return localStorage.getItem(COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+interface TopOption {
+  top: TopCategory;
+  testId: string;
+  labelKey: string;
+  Icon: LucideIcon;
+}
+
+const TOP_OPTIONS: readonly TopOption[] = [
+  { top: "work", testId: "sidebar-top-work", labelKey: "category.work", Icon: Briefcase },
+  {
+    top: "entertain",
+    testId: "sidebar-top-entertain",
+    labelKey: "category.entertain",
+    Icon: Gamepad2,
+  },
+];
 
 export function Sidebar() {
   const t = useT();
-  const conversations = useConversationStore((s) => s.conversations);
-  const activeId = useConversationStore((s) => s.activeId);
-  const create = useConversationStore((s) => s.create);
-  const remove = useConversationStore((s) => s.remove);
-  const openTab = useConversationStore((s) => s.openTab);
-  const toggleFavorite = useConversationStore((s) => s.toggleFavorite);
-  const favorites = useConversationStore((s) => s.favorites);
-  const archived = useConversationStore((s) => s.archived);
-  const toggleArchive = useConversationStore((s) => s.toggleArchive);
-  const removeMany = useConversationStore((s) => s.removeMany);
-  const toggleArchiveMany = useConversationStore((s) => s.toggleArchiveMany);
-  const setActive = useConversationStore((s) => s.setActive);
-  const runningCount = useTaskStore((s) => s.runningCount);
-  const [search, setSearch] = useState("");
-  const [collapsed, setCollapsed] = useState(false);
-  const [view, setView] = useState<SidebarView>("chats");
-  const [showArchived, setShowArchived] = useState(false);
-  // 批量管理模式
-  const [manageMode, setManageMode] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  const panel = useNavStore((s) => s.panel);
+  const navigate = useNavStore((s) => s.navigate);
+  // 团队运行中：store 目前只有布尔量，徽标按「运行中 1 个」显示。
+  // MCP 暂无连接状态 store —— 宁可不显示，也不编一个假数字。
+  const teamRunning = useTeamStore((s) => s.running);
+  // 订阅运行时状态：停用/加载失败的面板立刻从侧栏消失。
+  const runtime = usePanelRuntime();
+  const overrides = useCategoryShellStore((s) => s.overrides);
+  const top = useCategoryShellStore((s) => s.top);
+  const setTop = useCategoryShellStore((s) => s.setTop);
 
-  const filtered = search
-    ? conversations.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()))
-    : conversations;
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [settingsPanelId, setSettingsPanelId] = useState<string | null>(null);
 
-  const visible = filtered.filter((c) =>
-    showArchived ? archived.includes(c.id) : !archived.includes(c.id)
-  );
+  const allIds = Object.keys(ROUTES);
+  const navPanels = Object.values(ROUTES).map((route) => ({
+    id: route.id,
+    category: route.category,
+    scope: resolveEffectiveScope(route.id, route.scope, route.category, overrides, allIds),
+  }));
+  const isAvail = (id: string): boolean => isPanelAvailableWith(id, runtime);
+  const topIds = listTopPanels(navPanels, top, isAvail);
 
-  const handleNew = async () => {
-    const conv = await create();
-    openTab(conv.id);
-  };
-
-  const handleSelect = (conv: Conversation) => {
-    if (manageMode) {
-      setSelected((p) => (p.includes(conv.id) ? p.filter((x) => x !== conv.id) : [...p, conv.id]));
-      return;
-    }
-    openTab(conv.id);
-  };
-
-  const handleDelete = async (e: React.MouseEvent, conv: Conversation) => {
-    e.stopPropagation();
-    if (!(await askConfirm(t("sidebar.confirmDelete", { title: conv.title })))) return;
-    // T-148: 删除是异步 IPC，失败必须接住 —— 否则是 unhandled rejection，
-    // 列表不更新、用户也看不到任何提示。
+  const toggleCollapsed = () => {
+    const next = !collapsed;
     try {
-      await remove(conv.id);
-    } catch (err) {
-      logDiag(`sidebar remove failed: ${String(err)} id=${conv.id}`);
-      showToast("error", t("sidebar.deleteFailed", { title: conv.title }));
+      localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+    } catch {
+      // 存储被禁用 / 配额不足：仅内存态生效
     }
+    setCollapsed(next);
   };
 
-  const exitManage = () => {
-    setManageMode(false);
-    setSelected([]);
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>, next: PanelId) => {
+    // 留给浏览器：中键/组合键 = 新标签页或新窗口，别抢走。
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(next);
   };
 
-  const batchDelete = async () => {
-    if (selected.length === 0) return;
-    if (!(await askConfirm(t("sidebar.confirmBatchDelete", { n: selected.length })))) return;
-    try {
-      await removeMany(selected);
-    } catch (err) {
-      logDiag(`sidebar removeMany failed: ${String(err)} count=${selected.length}`);
-      showToast("error", t("sidebar.batchDeleteFailed", { n: selected.length }));
-    } finally {
-      exitManage();
-    }
-  };
+  const badgeFor = (id: PanelId): number | undefined =>
+    id === "team" && teamRunning ? 1 : undefined;
 
-  const batchArchive = async (archivedState: boolean) => {
-    if (selected.length === 0) return;
-    try {
-      await toggleArchiveMany(selected, archivedState);
-    } catch (err) {
-      logDiag(`sidebar toggleArchiveMany failed: ${String(err)}`);
-      showToast("error", t("sidebar.archiveFailed"));
-    } finally {
-      exitManage();
-    }
+  const openSettings = (id: PanelId) => {
+    setSettingsPanelId(id);
   };
-
-  if (collapsed) {
-    return (
-      <aside className="w-10 bg-card border-r border-border flex flex-col items-center py-2 gap-2 shrink-0">
-        <button
-          onClick={() => setCollapsed(false)}
-          className="p-1 rounded hover:bg-muted text-muted-foreground"
-          title={t("sidebar.expand")}
-        >
-          <MessageSquare className="w-4 h-4" />
-        </button>
-        <button
-          onClick={handleNew}
-          className="p-1 rounded hover:bg-primary/20 text-primary"
-          title={t("sidebar.new")}
-        >
-          <Plus className="w-4 h-4" />
-        </button>
-      </aside>
-    );
-  }
 
   return (
-    <aside className="w-56 bg-card border-r border-border flex flex-col shrink-0">
-      {/* Search + New */}
-      <div className="p-2 flex gap-1">
-        <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder={t("sidebar.search")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-7 pr-2 py-1.5 text-xs bg-muted border border-border rounded focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </div>
-        <button
-          onClick={handleNew}
-          className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-primary transition-colors shrink-0"
-          title={`${t("sidebar.new")} (Ctrl+N)`}
-        >
-          <Plus className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => setCollapsed(true)}
-          className="p-1.5 rounded hover:bg-muted text-muted-foreground shrink-0"
-          title={t("sidebar.collapse")}
-        >
-          <span className="text-xs">&laquo;</span>
-        </button>
-      </div>
-
-      {/* 视图切换:会话 / 书签 + 批量管理 / 归档开关 */}
-      <div className="flex items-center gap-1 px-2 pb-1.5">
-        <button
-          onClick={() => setView("chats")}
-          className={`px-2 py-1 text-[11px] rounded transition-colors ${
-            view === "chats"
-              ? "bg-primary/10 text-primary font-medium"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {t("sidebar.chats")}
-        </button>
-        <button
-          onClick={() => setView("bookmarks")}
-          className={`px-2 py-1 text-[11px] rounded transition-colors ${
-            view === "bookmarks"
-              ? "bg-primary/10 text-primary font-medium"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Bookmark className="w-3 h-3 inline mr-0.5 -mt-0.5" />
-          {t("sidebar.bookmarks")}
-        </button>
-        <button
-          onClick={() => setView("tasks")}
-          className={`px-2 py-1 text-[11px] rounded transition-colors relative ${
-            view === "tasks"
-              ? "bg-primary/10 text-primary font-medium"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-          title={t("sidebar.tasks")}
-        >
-          <ListTodo className="w-3 h-3 inline mr-0.5 -mt-0.5" />
-          {t("sidebar.tasks")}
-          {runningCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary animate-pulse" />
-          )}
-        </button>
-        <div className="flex-1" />
-        {view === "chats" && (
-          <>
-            <button
-              onClick={() => setManageMode(!manageMode)}
-              title={t("sidebar.manage")}
-              className={`p-1 rounded transition-colors ${
-                manageMode
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {manageMode ? <X className="w-3 h-3" /> : <CheckSquare className="w-3 h-3" />}
-            </button>
-            <button
-              onClick={() => setShowArchived(!showArchived)}
-              title={t("sidebar.archive")}
-              className={`p-1 rounded transition-colors ${
-                showArchived
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Archive className="w-3 h-3" />
-            </button>
-          </>
-        )}
-      </div>
-
-      {view === "bookmarks" ? (
-        <BookmarkPanel conversations={conversations} openTab={openTab} setActive={setActive} />
-      ) : view === "tasks" ? (
-        <TaskPanel />
-      ) : (
-        <>
-          {/* 对话分组（规范 5.2：组标题 10px 灰 + 计数徽标蓝底白字） */}
-          <div className="flex items-center justify-between px-3.5 pt-1 pb-1">
-            <span className="text-[10px] text-[#8899A6] uppercase tracking-[0.6px]">
-              {showArchived ? t("sidebar.archived") : t("header.chat")}
-            </span>
-            <span className="text-[10px] px-1.5 rounded-full bg-[#1A6FB5] text-white leading-4">
-              {visible.length}
-            </span>
-          </div>
-          <div className="flex-1 overflow-y-auto px-1">
-            {visible.map((conv) => (
-              <div
-                key={conv.id}
-                onClick={() => handleSelect(conv)}
-                className={`group flex items-center gap-2 px-2 py-1.5 mx-1 rounded text-sm cursor-pointer transition-colors ${
-                  manageMode && selected.includes(conv.id)
-                    ? "bg-primary/20 text-primary"
-                    : activeId === conv.id
-                      ? "bg-primary/10 text-primary"
-                      : "text-foreground hover:bg-muted"
-                }`}
-              >
-                {manageMode ? (
-                  <span
-                    className={`w-3.5 h-3.5 shrink-0 flex items-center justify-center rounded border ${
-                      selected.includes(conv.id)
-                        ? "bg-primary border-primary text-white"
-                        : "border-input text-transparent"
-                    }`}
-                  >
-                    ✓
-                  </span>
-                ) : (
-                  <MessageSquare className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-                )}
-                <span className="flex-1 truncate text-xs">{conv.title}</span>
-                {!manageMode && (
-                  <>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFavorite(conv.id);
-                      }}
-                      className={`p-0.5 rounded hover:bg-muted ${
-                        favorites.includes(conv.id)
-                          ? "text-yellow-400"
-                          : "text-muted-foreground opacity-0 group-hover:opacity-100"
-                      }`}
-                    >
-                      <Star className="w-3 h-3" />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleArchive(conv.id);
-                      }}
-                      title={t("sidebar.archive")}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-primary transition-all"
-                    >
-                      <Archive className="w-3 h-3" />
-                    </button>
-                    <button
-                      onClick={(e) => handleDelete(e, conv)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-all"
-                      title={t("memory.delete")}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
-
-            {visible.length === 0 && (
-              <div className="text-center text-muted-foreground text-xs py-8">
-                {search ? t("sidebar.noSearchResults") : t("sidebar.noResults")}
-              </div>
-            )}
-          </div>
-
-          {/* 批量操作条(管理模式) */}
-          {manageMode && (
-            <div className="border-t border-border p-2 flex items-center gap-1.5">
-              <span className="text-[11px] text-muted-foreground flex-1">
-                {selected.length > 0
-                  ? `${t("sidebar.selected", { n: selected.length })}`
-                  : t("sidebar.selectHint")}
-              </span>
-              <button
-                onClick={() => void batchArchive(showArchived ? false : true)}
-                disabled={selected.length === 0}
-                className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-primary disabled:opacity-30"
-                title={showArchived ? t("sidebar.unarchive") : t("sidebar.archive")}
-              >
-                <Archive className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={batchDelete}
-                disabled={selected.length === 0}
-                className="p-1.5 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive disabled:opacity-30"
-                title={t("sidebar.deleteMany")}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-        </>
+    <aside
+      data-testid="app-sidebar"
+      data-collapsed={collapsed ? "true" : "false"}
+      className={clsx(
+        "flex shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150",
+        collapsed ? "w-[var(--sidebar-w-collapsed)]" : "w-[var(--sidebar-w)]"
       )}
+    >
+      <div
+        className={clsx(
+          "shrink-0 border-b border-line",
+          collapsed ? "flex flex-col items-center gap-sp-1 p-sp-2" : "p-sp-2"
+        )}
+      >
+        <div
+          role="tablist"
+          aria-label={t("category.topSwitchAria")}
+          data-testid="sidebar-top-switch"
+          className={clsx(collapsed ? "flex flex-col gap-sp-1" : "flex gap-sp-1")}
+        >
+          {TOP_OPTIONS.map(({ top: optionTop, testId, labelKey, Icon }) => {
+            const selected = top === optionTop;
+            const label = t(labelKey);
+            return (
+              <button
+                key={optionTop}
+                type="button"
+                role="tab"
+                data-testid={testId}
+                aria-selected={selected}
+                aria-label={collapsed ? label : undefined}
+                title={collapsed ? label : undefined}
+                onClick={() => setTop(optionTop)}
+                className={clsx(
+                  "flex items-center justify-center gap-sp-1 rounded-[var(--radius-sm)] text-fs-12 transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200",
+                  collapsed ? "h-8 w-8" : "h-8 flex-1 px-sp-2",
+                  selected
+                    ? "bg-blue-50 font-medium text-blue-600"
+                    : "text-ink-dim hover:bg-surface-2 hover:text-ink"
+                )}
+              >
+                {collapsed ? (
+                  <Icon aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <span className="truncate">{label}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <nav
+        aria-label={t("category.navLabel")}
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-sp-2"
+      >
+        {topIds.length === 0 ? (
+          <div data-testid="sidebar-empty" className="px-sp-3 py-sp-2 text-fs-12 text-ink-mute">
+            {t("category.empty")}
+          </div>
+        ) : (
+          <ul className="space-y-0.5">
+            {topIds.map((id) => {
+              const route = ROUTES[id];
+              if (route === undefined) return null;
+              const attached = listAttachedPanels(navPanels, id, top, isAvail);
+              const showAttached =
+                attached.length > 0 && (id === panel || attached.includes(panel));
+              return (
+                <NavItem
+                  key={id}
+                  id={id}
+                  route={route}
+                  collapsed={collapsed}
+                  panel={panel}
+                  badge={badgeFor(id)}
+                  onClick={handleClick}
+                  onOpenSettings={openSettings}
+                >
+                  {showAttached && (
+                    <ul data-testid={`attached-${id}`} className="mt-0.5 space-y-0.5">
+                      {attached.map((childId) => {
+                        const childRoute = ROUTES[childId];
+                        if (childRoute === undefined) return null;
+                        return (
+                          <NavItem
+                            key={childId}
+                            id={childId}
+                            route={childRoute}
+                            collapsed={collapsed}
+                            panel={panel}
+                            badge={badgeFor(childId)}
+                            attached
+                            onClick={handleClick}
+                            onOpenSettings={openSettings}
+                          />
+                        );
+                      })}
+                    </ul>
+                  )}
+                </NavItem>
+              );
+            })}
+          </ul>
+        )}
+      </nav>
+
+      <div className="shrink-0 border-t border-line p-sp-2">
+        <IconButton
+          size="sm"
+          className={collapsed ? "mx-auto" : undefined}
+          icon={
+            collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )
+          }
+          label={t(collapsed ? "nav.expand" : "nav.collapse")}
+          onClick={toggleCollapsed}
+        />
+      </div>
+
+      <SubfeatureSettingsDialog
+        panelId={settingsPanelId}
+        onClose={() => setSettingsPanelId(null)}
+      />
     </aside>
   );
 }
 
-/** 消息书签面板:跨会话列出所有已书签消息,一键跳转/取消 */
-function BookmarkPanel({
-  conversations,
-  openTab,
-  setActive,
-}: {
-  conversations: Conversation[];
-  openTab: (id: string) => void;
-  setActive: (id: string) => void;
-}) {
-  const t = useT();
-  const toggleBookmark = useConversationStore((s) => s.toggleBookmark);
-  // 收集所有书签消息(按时间倒序)
-  const items = conversations
-    .flatMap((c) => c.messages.filter((m) => m.bookmarked).map((m) => ({ conv: c, msg: m })))
-    .sort((a, b) => new Date(b.msg.timestamp).getTime() - new Date(a.msg.timestamp).getTime());
-
-  const jump = (convId: string) => {
-    openTab(convId);
-    setActive(convId);
-  };
-
-  return (
-    <div className="flex-1 overflow-y-auto px-1">
-      {items.length === 0 && (
-        <p className="text-[11px] text-muted-foreground px-3 py-6 text-center">
-          {t("sidebar.noBookmarks")}
-        </p>
-      )}
-      {items.map(({ conv, msg }) => (
-        <div
-          key={msg.id}
-          onClick={() => jump(conv.id)}
-          className="group flex items-start gap-1.5 px-2 py-1.5 rounded cursor-pointer hover:bg-muted transition-colors"
-        >
-          <span className="text-[10px] text-muted-foreground shrink-0 mt-0.5">
-            {msg.role === "user" ? "你" : "AI"}
-          </span>
-          <div className="flex-1 min-w-0">
-            <div className="text-[10px] text-muted-foreground truncate">{conv.title}</div>
-            <div className="text-xs text-foreground/90 line-clamp-2 break-words">
-              {msg.content.slice(0, 80)}
-            </div>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              void toggleBookmark(conv.id, msg.id);
-            }}
-            className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-destructive shrink-0"
-            title={t("chat.bookmark")}
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      ))}
-    </div>
-  );
+interface NavItemProps {
+  id: PanelId;
+  route: RouteDef;
+  collapsed: boolean;
+  panel: PanelId;
+  badge: number | undefined;
+  attached?: boolean;
+  onClick: (e: MouseEvent<HTMLAnchorElement>, next: PanelId) => void;
+  onOpenSettings: (id: PanelId) => void;
+  children?: ReactNode;
 }
 
-/** 后台任务面板:队列监控 + 进度 + 完成通知 + 结果复制(20) */
-function TaskPanel() {
+function NavItem({
+  id,
+  route,
+  collapsed,
+  panel,
+  badge,
+  attached = false,
+  onClick,
+  onOpenSettings,
+  children,
+}: NavItemProps) {
   const t = useT();
-  const tasks = useTaskStore((s) => s.tasks);
-  const removeTask = useTaskStore((s) => s.removeTask);
-  const clearDone = useTaskStore((s) => s.clearDone);
-
-  const statusBadge = (st: string) => {
-    switch (st) {
-      case "running":
-        return (
-          <span className="text-[9px] px-1 py-px rounded-full bg-primary/15 text-primary shrink-0">
-            {t("task.running")}
-          </span>
-        );
-      case "done":
-        return (
-          <span className="text-[9px] px-1 py-px rounded-full bg-green-500/15 text-green-500 shrink-0">
-            {t("task.done")}
-          </span>
-        );
-      case "error":
-        return (
-          <span className="text-[9px] px-1 py-px rounded-full bg-destructive/15 text-destructive shrink-0">
-            {t("task.error")}
-          </span>
-        );
-      default:
-        return (
-          <span className="text-[9px] px-1 py-px rounded-full bg-muted text-muted-foreground shrink-0">
-            {t("task.queued")}
-          </span>
-        );
-    }
-  };
+  const Icon = route.icon;
+  const active = id === panel;
+  const label = t(route.labelKey);
+  const settingsLabel = t("category.settingsFor", { name: label });
 
   return (
-    <div className="flex-1 overflow-y-auto px-1">
-      <div className="flex items-center justify-between px-2 pt-1 pb-1">
-        <span className="text-[10px] text-[#8899A6] uppercase tracking-[0.6px]">
-          {t("sidebar.tasks")}
-        </span>
-        {tasks.some((x) => x.status === "done" || x.status === "error") && (
+    <li
+      data-attached={attached ? "true" : undefined}
+      className={clsx(attached && !collapsed && "pl-sp-3")}
+    >
+      <div className="group relative">
+        <a
+          href={buildHash(id)}
+          data-panel={id}
+          data-active={active ? "true" : "false"}
+          aria-current={active ? "page" : undefined}
+          title={collapsed ? label : undefined}
+          onClick={(e) => onClick(e, id)}
+          className={clsx(
+            "group relative mx-sp-1 flex items-center gap-sp-2 rounded-[var(--radius-sm)] border-l-2 py-sp-1.5 text-fs-13 transition-colors",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200",
+            collapsed ? "justify-center px-0" : "pl-sp-2 pr-sp-6",
+            active
+              ? "border-blue-500 bg-blue-50 font-medium text-blue-600"
+              : "border-transparent text-ink-dim hover:bg-surface-2 hover:text-ink"
+          )}
+        >
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+          {!collapsed && badge !== undefined && <Badge tone="blue">{badge}</Badge>}
+          {collapsed && badge !== undefined && (
+            <span
+              aria-hidden="true"
+              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-blue-500"
+            />
+          )}
+        </a>
+        {!collapsed && (
           <button
-            onClick={clearDone}
-            className="text-[10px] text-muted-foreground hover:text-foreground"
-            title={t("task.clearDone")}
+            type="button"
+            data-testid={`subfeature-settings-${id}`}
+            aria-label={settingsLabel}
+            title={settingsLabel}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onOpenSettings(id);
+            }}
+            className={clsx(
+              "absolute right-sp-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center",
+              "rounded-[var(--radius-xs)] text-ink-mute transition-opacity",
+              "hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 focus-visible:outline-none",
+              "focus-visible:ring-2 focus-visible:ring-blue-200",
+              active || attached
+                ? "opacity-100"
+                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+            )}
           >
-            {t("task.clearDone")}
+            <Settings aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
-      {tasks.length === 0 && (
-        <p className="text-[11px] text-muted-foreground px-3 py-6 text-center">{t("task.empty")}</p>
-      )}
-      {tasks.map((task) => (
-        <div key={task.id} className="group px-2 py-2 mb-1 rounded border border-border bg-card">
-          <div className="flex items-center gap-1.5 mb-1">
-            <span className="flex-1 truncate text-[11px] font-medium">{task.title}</span>
-            {statusBadge(task.status)}
-            <button
-              onClick={() => removeTask(task.id)}
-              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-muted text-muted-foreground shrink-0"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-          {(task.status === "queued" || task.status === "running") && (
-            <div className="h-1 rounded bg-muted overflow-hidden">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${task.progress}%` }}
-              />
-            </div>
-          )}
-          {task.status === "done" && task.result && (
-            <div className="mt-1 text-[10px] text-muted-foreground line-clamp-3 break-words">
-              {task.result.slice(0, 300)}
-            </div>
-          )}
-          {task.status === "error" && task.error && (
-            <div className="mt-1 text-[10px] text-destructive break-words">
-              {task.error.slice(0, 200)}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
+      {children}
+    </li>
   );
 }

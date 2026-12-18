@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type VirtuosoHandle } from "react-virtuoso";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { Users, Send, Square, UserRound } from "lucide-react";
+import { PanelLeftOpen, Send, Square, UserRound, Users } from "lucide-react";
 import { useCharacterStore } from "@/stores/useCharacterStore";
 import { useTavernStore } from "@/stores/useTavernStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
-import { useAppModeStore } from "@/stores/useAppModeStore";
-import { SimulationView } from "@/components/simulation/SimulationView";
 import { ContextViewer } from "@/components/tavern/ContextViewer";
 import { QuickReplyBar } from "@/components/chat/QuickReplyBar";
 import { MemoryGraphPanel } from "@/components/tavern/MemoryGraphPanel";
@@ -30,8 +28,9 @@ interface Props {
 }
 
 /**
- * 酒馆模式(TavernView):独立角色扮演界面,与工作模式会话完全隔离。
- * 左栏 = 角色卡列表 + Persona + RP 会话(按角色分组);右区 = 沉浸聊天。
+ * 角色扮演面板(TavernView):与工作模式会话完全隔离。
+ * 左栏 = 角色卡列表 + Persona + RP 会话(按角色分组,可折叠);右区 = 沉浸聊天。
+ * 推演已拆成独立面板(SimulationView),这里不再做子模式切换。
  */
 export function TavernView({ onOpenSettings }: Props) {
   const t = useT();
@@ -40,9 +39,7 @@ export function TavernView({ onOpenSettings }: Props) {
   const models = useSettingsStore((s) => s.models);
   const activeModel = useSettingsStore((s) => s.activeModel);
   const settings = useSettingsStore();
-  // 酒馆子模式:角色扮演 / 推演(持久化)
-  const subMode = useAppModeStore((s) => s.tavernSubMode);
-  const setSubMode = useAppModeStore((s) => s.setTavernSubMode);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [search, setSearch] = useState("");
   const [convSearch, setConvSearch] = useState("");
   const [input, setInput] = useState("");
@@ -129,19 +126,14 @@ export function TavernView({ onOpenSettings }: Props) {
     [lorebookIdsKey]
   );
   const contextLorebooks = useMemo(() => {
-    const card = charStore.characters.find((c) => c.id === activeId) ?? null;
+    // 会话 id ≠ 角色 id：按会话绑定的 character_id 找卡，否则世界书永远查不到。
+    const card = activeCard;
     return [
       charStore.globalLorebook,
       card?.character_book,
       ...mergedLorebookIds.map((id) => charStore.lorebooks[id]),
     ].filter((b): b is CharacterBook => !!b);
-  }, [
-    activeId,
-    mergedLorebookIds,
-    charStore.globalLorebook,
-    charStore.lorebooks,
-    charStore.characters,
-  ]);
+  }, [activeCard, mergedLorebookIds, charStore.globalLorebook, charStore.lorebooks]);
 
   // 记忆图谱:只在面板打开时计算;消息条数变化才重算(流式内容增长不重跑)
   const graph = useMemo(() => {
@@ -249,208 +241,200 @@ export function TavernView({ onOpenSettings }: Props) {
   const avatarOf = (path?: string) => (path ? convertFileSrc(path) : null);
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden">
-      {/* 酒馆子模式切换条:角色扮演 / 推演(会话完全隔离,选择持久化) */}
-      <div className="flex items-center gap-1 px-4 py-1.5 border-b border-border bg-muted/40 shrink-0">
-        <Users className="w-3.5 h-3.5 text-primary mr-1" />
-        <button
-          onClick={() => setSubMode("rp")}
-          className={`px-3 py-1 text-xs rounded-md transition-colors ${subMode === "rp" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}
-        >
-          {t("appMode.tavernSub.rp")}
-        </button>
-        <button
-          onClick={() => setSubMode("simulate")}
-          className={`px-3 py-1 text-xs rounded-md transition-colors ${subMode === "simulate" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}
-        >
-          {t("appMode.tavernSub.simulate")}
-        </button>
-      </div>
-      {subMode === "simulate" ? (
-        <SimulationView onOpenSettings={onOpenSettings} />
+    <div className="flex flex-1 overflow-hidden bg-canvas" data-testid="roleplay-panel">
+      {sidebarOpen ? (
+        <TavernSidebar
+          charStore={charStore}
+          tavern={tavern}
+          cards={cards}
+          search={search}
+          setSearch={setSearch}
+          convSearch={convSearch}
+          setConvSearch={setConvSearch}
+          convsByChar={convsByChar}
+          onOpenSettings={onOpenSettings}
+          onStartCharacter={startCharacter}
+          onCollapse={() => setSidebarOpen(false)}
+          onNewGroup={() => {
+            setGroupSel([]);
+            setShowGroupPicker(true);
+          }}
+        />
       ) : (
-        <div className="flex flex-1 overflow-hidden">
-          <TavernSidebar
-            charStore={charStore}
-            tavern={tavern}
-            cards={cards}
-            search={search}
-            setSearch={setSearch}
-            convSearch={convSearch}
-            setConvSearch={setConvSearch}
-            convsByChar={convsByChar}
-            onOpenSettings={onOpenSettings}
-            onStartCharacter={startCharacter}
-            onNewGroup={() => {
-              setGroupSel([]);
-              setShowGroupPicker(true);
-            }}
-          />
+        <aside className="flex w-10 shrink-0 flex-col items-center gap-sp-2 border-r border-line bg-surface py-sp-2">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="展开角色侧栏"
+            title="展开角色侧栏"
+            className="rounded-[var(--radius-sm)] p-sp-1 text-ink-dim hover:bg-surface-2 hover:text-ink"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+          <Users className="h-4 w-4 text-ink-mute" aria-hidden="true" />
+        </aside>
+      )}
 
-          {/* ── 右区:RP 会话聊天 ── */}
-          <main className="flex-1 flex flex-col overflow-hidden">
-            {!active ? (
-              <div className="flex-1 flex items-center justify-center text-center text-muted-foreground">
-                <div>
-                  <p className="text-lg mb-2">{t("tavern.welcome")}</p>
-                  <p className="text-sm">{t("tavern.hint")}</p>
-                </div>
-              </div>
-            ) : (
-              <>
-                <TavernChatHeader
-                  active={active}
-                  activeCard={activeCard}
-                  charStore={charStore}
-                  tavern={tavern}
-                  settings={settings}
-                  models={models}
-                  model={model}
-                  showGraph={showGraph}
-                  setShowGraph={setShowGraph}
-                  showMemPanel={showMemPanel}
-                  setShowMemPanel={setShowMemPanel}
-                  setShowLorePicker={setShowLorePicker}
-                  setShowContext={setShowContext}
-                />
-
-                {showMemPanel && active && (
-                  <TavernMemoryPanel
-                    active={active}
-                    tavern={tavern}
-                    varKey={varKey}
-                    setVarKey={setVarKey}
-                    varVal={varVal}
-                    setVarVal={setVarVal}
-                    attName={attName}
-                    setAttName={setAttName}
-                    attContent={attContent}
-                    setAttContent={setAttContent}
-                  />
-                )}
-
-                <TavernMessageList
-                  active={active}
-                  activeCard={activeCard}
-                  activePersona={activePersona}
-                  charStore={charStore}
-                  tavern={tavern}
-                  lastAssistantIdx={lastAssistantIdx}
-                  brokenEmo={brokenEmo}
-                  virtuosoRef={virtuosoRef}
-                  msgRefs={msgRefs}
-                  avatarOf={avatarOf}
-                  editMessage={editMessage}
-                />
-
-                {/* 输入区 */}
-                <div className="border-t border-border p-3 shrink-0">
-                  {/* Quick Reply 快捷按钮(30+32):掷骰/继续/加注 + 自定义 */}
-                  <QuickReplyBar
-                    input={input}
-                    vars={{ char: active.character_name, user: activePersona?.name || "User" }}
-                    disabled={tavern.isStreaming}
-                    onSend={(text) => {
-                      setInput(text);
-                      void tavern.sendMessage(text);
-                    }}
-                  />
-                  <div className="max-w-3xl mx-auto flex gap-2 items-end">
-                    <textarea
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSend();
-                        }
-                      }}
-                      rows={1}
-                      placeholder={`${t("tavern.inputPlaceholder")} (Enter 发送)`}
-                      className="flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring max-h-32"
-                      style={{ height: "auto", minHeight: "38px" }}
-                    />
-                    {tavern.isStreaming ? (
-                      <button
-                        onClick={() => tavern.cancelGeneration()}
-                        className="p-2 rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 shrink-0"
-                        title={t("chat.stop")}
-                      >
-                        <Square className="w-4 h-4" />
-                      </button>
-                    ) : (
-                      <>
-                        {/* 冒充回复(酒馆 Impersonate):以角色身份手动写一条,不走 AI */}
-                        <button
-                          onClick={() => {
-                            const c = input.trim();
-                            if (!c) return;
-                            setInput("");
-                            void tavern.impersonate(c);
-                          }}
-                          disabled={!input.trim()}
-                          className="p-2 rounded-md border border-input text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 disabled:opacity-40"
-                          title={t("chat.impersonate")}
-                        >
-                          <UserRound className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={handleSend}
-                          disabled={!input.trim() || !tavern.resolveModel(active)}
-                          className="p-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 disabled:opacity-50"
-                          title={t("chat.send")}
-                        >
-                          <Send className="w-4 h-4" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
-          </main>
-
-          <TavernPickDialogs
-            showGroupPicker={showGroupPicker}
-            setShowGroupPicker={setShowGroupPicker}
-            cards={cards}
-            groupSel={groupSel}
-            setGroupSel={setGroupSel}
-            tavern={tavern}
-            showLorePicker={showLorePicker}
-            setShowLorePicker={setShowLorePicker}
-            active={active}
-            charStore={charStore}
-          />
-
-          {/* 上下文查看器(25):生成前看 prompt 拼装预览(三段式各段/token 占比)
-              对齐真实发送:currentInput 传当前输入,世界书合并全部来源
-              (全局启用 + Persona 绑定 + 会话绑定 + 角色卡绑定) */}
-          {showContext && active && activeCard && (
-            <ContextViewer
-              card={activeCard}
-              persona={personaForContext}
-              preset={charStore.presets}
-              lorebooks={contextLorebooks}
-              recentMessages={active.messages}
-              currentInput={input}
-              summary={active.summary}
-              onClose={() => setShowContext(false)}
+      {/* ── 右区:RP 会话聊天 ── */}
+      <main className="flex-1 flex flex-col overflow-hidden">
+        {!active ? (
+          <div className="flex-1 flex items-center justify-center text-center text-muted-foreground">
+            <div>
+              <p className="text-lg mb-2">{t("tavern.welcome")}</p>
+              <p className="text-sm">{t("tavern.hint")}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <TavernChatHeader
+              active={active}
+              activeCard={activeCard}
+              charStore={charStore}
+              tavern={tavern}
+              settings={settings}
+              models={models}
+              model={model}
+              showGraph={showGraph}
+              setShowGraph={setShowGraph}
+              showMemPanel={showMemPanel}
+              setShowMemPanel={setShowMemPanel}
+              setShowLorePicker={setShowLorePicker}
+              setShowContext={setShowContext}
             />
-          )}
 
-          {/* 记忆图谱(33):从消息+世界书提取关系图,树形连线,点击节点跳转消息 */}
-          {showGraph && active && graph && (
-            <div className="px-4 py-2 border-b border-border bg-card/60 shrink-0">
-              <div className="max-w-3xl mx-auto">
-                <MemoryGraphPanel
-                  graph={graph}
-                  onJump={jumpToMessage}
-                  onClose={() => setShowGraph(false)}
+            {showMemPanel && active && (
+              <TavernMemoryPanel
+                active={active}
+                tavern={tavern}
+                varKey={varKey}
+                setVarKey={setVarKey}
+                varVal={varVal}
+                setVarVal={setVarVal}
+                attName={attName}
+                setAttName={setAttName}
+                attContent={attContent}
+                setAttContent={setAttContent}
+              />
+            )}
+
+            <TavernMessageList
+              active={active}
+              activeCard={activeCard}
+              activePersona={activePersona}
+              charStore={charStore}
+              tavern={tavern}
+              lastAssistantIdx={lastAssistantIdx}
+              brokenEmo={brokenEmo}
+              virtuosoRef={virtuosoRef}
+              msgRefs={msgRefs}
+              avatarOf={avatarOf}
+              editMessage={editMessage}
+            />
+
+            {/* 输入区 */}
+            <div className="border-t border-border p-3 shrink-0">
+              {/* Quick Reply 快捷按钮(30+32):掷骰/继续/加注 + 自定义 */}
+              <QuickReplyBar
+                input={input}
+                vars={{ char: active.character_name, user: activePersona?.name || "User" }}
+                disabled={tavern.isStreaming}
+                onSend={(text) => {
+                  setInput(text);
+                  void tavern.sendMessage(text);
+                }}
+              />
+              <div className="max-w-3xl mx-auto flex gap-2 items-end">
+                <textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                  rows={1}
+                  placeholder={`${t("tavern.inputPlaceholder")} (Enter 发送)`}
+                  className="flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring max-h-32"
+                  style={{ height: "auto", minHeight: "38px" }}
                 />
+                {tavern.isStreaming ? (
+                  <button
+                    onClick={() => tavern.cancelGeneration()}
+                    className="p-2 rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 shrink-0"
+                    title={t("chat.stop")}
+                  >
+                    <Square className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <>
+                    {/* 冒充回复(酒馆 Impersonate):以角色身份手动写一条,不走 AI */}
+                    <button
+                      onClick={() => {
+                        const c = input.trim();
+                        if (!c) return;
+                        setInput("");
+                        void tavern.impersonate(c);
+                      }}
+                      disabled={!input.trim()}
+                      className="p-2 rounded-md border border-input text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 disabled:opacity-40"
+                      title={t("chat.impersonate")}
+                    >
+                      <UserRound className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={handleSend}
+                      disabled={!input.trim() || !tavern.resolveModel(active)}
+                      className="p-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 disabled:opacity-50"
+                      title={t("chat.send")}
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
-          )}
+          </>
+        )}
+      </main>
+
+      <TavernPickDialogs
+        showGroupPicker={showGroupPicker}
+        setShowGroupPicker={setShowGroupPicker}
+        cards={cards}
+        groupSel={groupSel}
+        setGroupSel={setGroupSel}
+        tavern={tavern}
+        showLorePicker={showLorePicker}
+        setShowLorePicker={setShowLorePicker}
+        active={active}
+        charStore={charStore}
+      />
+
+      {/* 上下文查看器(25):生成前看 prompt 拼装预览(三段式各段/token 占比)
+              对齐真实发送:currentInput 传当前输入,世界书合并全部来源
+              (全局启用 + Persona 绑定 + 会话绑定 + 角色卡绑定) */}
+      {showContext && active && activeCard && (
+        <ContextViewer
+          card={activeCard}
+          persona={personaForContext}
+          preset={charStore.presets}
+          lorebooks={contextLorebooks}
+          recentMessages={active.messages}
+          currentInput={input}
+          summary={active.summary}
+          onClose={() => setShowContext(false)}
+        />
+      )}
+
+      {/* 记忆图谱(33):从消息+世界书提取关系图,树形连线,点击节点跳转消息 */}
+      {showGraph && active && graph && (
+        <div className="shrink-0 border-l border-line bg-surface px-sp-3 py-sp-2">
+          <MemoryGraphPanel
+            graph={graph}
+            onJump={jumpToMessage}
+            onClose={() => setShowGraph(false)}
+          />
         </div>
       )}
     </div>

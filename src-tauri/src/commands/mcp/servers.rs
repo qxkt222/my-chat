@@ -16,8 +16,15 @@ pub struct McpServer {
     /// Extra environment variables injected into the subprocess (key → value)
     #[serde(default)]
     pub env: HashMap<String, String>,
+    /// 是否启用。旧记录没有该字段，升级后默认启用：缺字段时若解析失败，
+    /// 整条 server 会在列表里静默消失，用户会以为配置丢了。
+    #[serde(default = "default_enabled")]
     pub enabled: bool,
     pub created_at: String,
+}
+
+fn default_enabled() -> bool {
+    true
 }
 
 /// env 值加密：空值与已带前缀的值原样返回（幂等），其余走 DPAPI。
@@ -188,6 +195,41 @@ mod tests {
             &[("FOO", "bar"), ("MCP_API_URL", "http://localhost")],
         );
         assert!(validate_server(&s).is_ok());
+    }
+
+    // ── 启用/禁用字段 ────────────────────────────────
+
+    /// 旧记录没有 `enabled`：必须按启用解析，而不是整条记录读取失败消失。
+    #[test]
+    fn legacy_server_without_enabled_defaults_to_true() {
+        let legacy = r#"{
+            "id": "s1",
+            "name": "旧服务器",
+            "command": "node",
+            "args": [],
+            "env": {},
+            "created_at": "2026-01-01T00:00:00.000Z"
+        }"#;
+        let parsed: McpServer = serde_json::from_str(legacy).expect("缺 enabled 必须能解析");
+        assert!(parsed.enabled, "缺字段默认启用");
+    }
+
+    #[test]
+    fn disabled_flag_survives_save_and_list() {
+        let t = TempSledTree::new("enabled-roundtrip", "mcp_servers");
+        let mut s = mcp_server("node", &[]);
+        s.enabled = false;
+        save_server_to(t.tree(), &s).expect("保存");
+
+        let loaded = load_servers_from(t.tree());
+        assert_eq!(loaded.len(), 1);
+        assert!(!loaded[0].enabled, "禁用状态必须落库并原样返回");
+
+        // 显式 true 同样保持
+        let mut enabled = mcp_server("node", &[]);
+        enabled.enabled = true;
+        save_server_to(t.tree(), &enabled).expect("保存");
+        assert!(load_servers_from(t.tree())[0].enabled);
     }
 
     // ── RS-15 审计脱敏 + 键唯一 ────────────────────────

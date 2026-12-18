@@ -42,6 +42,7 @@
  *   node scripts/gate.mjs assert-rustfmt rustfmt 无 diff
  *   node scripts/gate.mjs assert-coverage 覆盖率四项读数不低于地板
  *   node scripts/gate.mjs assert-build   构建产物真实可用
+ *   node scripts/gate.mjs assert-bundle-budget 包体预算（dist/resources/exe/NSIS/MSI）不超上限
  *
  * ⚠️ 2026-09-25 最严健康度审查补录：format 与 rustfmt 这两道闸门是**新接的**。
  *    在此之前「prettier 全绿 · fmt 0 diff」只写在 PROGRESS.md 的标准行里，
@@ -66,6 +67,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runBundleBudget } from "./bundle-budget.mjs";
 
 /** 项目根:始终由脚本自身位置推导,与调用时 cwd 无关 */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -74,10 +76,11 @@ const NODE = process.execPath;
 /** 基线读数(2026-10-23 实测)。断言以此为地板/天花板。 */
 const BASELINE = {
   trackedFiles: 280, // git ls-files 实测(2026-10-23,分支 audit-fixes-20261023)
-  // 2026-10-23 实测:vitest numPassedTests = 180。
-  // 旧值 34 是 9-19 升级前的读数,随后用例涨到 180 却没人抬 ——
-  // 删掉 140 多条用例闸门照样绿灯,与「判据要能证伪」相悖。
-  minTests: 180,
+  // 2026-12-06 UI 重设计收口实测:vitest numPassedTests = 938。
+  // 旧值 180 是 2026-10-23 的读数,之后用例涨到 900+ 却没人抬 ——
+  // 删掉几百条用例闸门照样绿灯,与「判据要能证伪」相悖。
+  // 地板下留 38 条余量,容许合理的测试合并;成批删除必须先解释并同步改这里。
+  minTests: 900,
   // 2026-10-23 实测 numPendingTests(skipped)= 5,全部来自
   // src/lib/real-suite-check.test.tsx —— 依赖本机 FF5 Regex 3.0 Suite.json,
   // 文件不存在时 describe.skipIf 整组跳过。assert-tests 原先只查 failed=0,
@@ -237,6 +240,7 @@ const GATES = {
         "rust-clippy",
         "coverage",
         "build",
+        "assert-bundle-budget",
       ];
       for (const g of gates) {
         const code = GATES[g].run();
@@ -505,6 +509,16 @@ const GATES = {
         check(false, "dist/assets 目录存在");
       }
       return finish("assert-build");
+    },
+  },
+
+  "assert-bundle-budget": {
+    desc: "包体预算断言:dist/resources/release exe/NSIS/MSI 不超上限（缺失项 skip）",
+    run: () => {
+      const { ok, lines } = runBundleBudget(ROOT);
+      for (const line of lines) console.log(line);
+      check(ok, "包体预算：全部实测项不超上限（缺产物项 skip）");
+      return finish("assert-bundle-budget");
     },
   },
 };

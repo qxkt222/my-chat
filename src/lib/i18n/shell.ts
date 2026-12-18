@@ -1,5 +1,5 @@
 // lib/i18n/shell.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：51
+// 条目数：80
 
 export const shellMessages: Record<string, Record<string, string>> = {
   // ── Header ──
@@ -61,6 +61,50 @@ export const shellMessages: Record<string, Record<string, string>> = {
   // ── 工作模式子模式(对话 / 工作)──
   "workSub.chat": { zh: "对话", en: "Chat" },
   "workSub.work": { zh: "工作", en: "Work" },
+  // ── Nav（B0 路由表：只有现有文案对不上的面板才新增 key）──
+  "nav.dashboard": { zh: "工作台", en: "Dashboard" },
+  "nav.roleplay": { zh: "角色扮演", en: "Roleplay" },
+  "nav.lorebook": { zh: "世界书", en: "Lorebook" },
+  "nav.models": { zh: "模型与服务商", en: "Models & Providers" },
+  // ── Nav / Shell（B1 新壳：六组标题、侧栏折叠、全局搜索）──
+  "nav.brand": { zh: "回到工作台", en: "Back to dashboard" },
+  "nav.groups": { zh: "主导航", en: "Main navigation" },
+  "nav.group.overview": { zh: "概览", en: "Overview" },
+  "nav.group.work": { zh: "工作", en: "Work" },
+  "nav.group.create": { zh: "创作", en: "Create" },
+  "nav.group.resources": { zh: "资源", en: "Resources" },
+  "nav.group.tools": { zh: "工具", en: "Tools" },
+  "nav.group.system": { zh: "系统", en: "System" },
+  "nav.search": { zh: "搜索或跳转", en: "Search or jump" },
+  "nav.running": { zh: "运行中", en: "Running" },
+  "nav.collapse": { zh: "收起侧栏", en: "Collapse sidebar" },
+  "nav.expand": { zh: "展开侧栏", en: "Expand sidebar" },
+  // ── 运行中任务（Topbar 指示 / StatusBar 中段）──
+  "activity.teamRun": { zh: "团队运行中", en: "Team running" },
+  "activity.streaming": { zh: "正在生成", en: "Generating" },
+  // ── 工作台（dashboard）──
+  "dashboard.subtitle": {
+    zh: "继续上次的工作，或开始新的任务",
+    en: "Pick up where you left off, or start something new",
+  },
+  "dashboard.recentChats": { zh: "继续上次", en: "Continue" },
+  "dashboard.recentTeams": { zh: "最近团队", en: "Recent teams" },
+  "dashboard.running": { zh: "运行中任务", en: "Running tasks" },
+  "dashboard.quickCreate": { zh: "快捷新建", en: "Quick create" },
+  "dashboard.noChats": { zh: "还没有对话", en: "No conversations yet" },
+  "dashboard.noChatsHint": {
+    zh: "新建一个对话开始；最近用过的会话会出现在这里。",
+    en: "Start a conversation; the ones you used recently will show up here.",
+  },
+  "dashboard.noRunning": { zh: "没有运行中的任务", en: "No running tasks" },
+  "dashboard.noRunningHint": {
+    zh: "生成回复、团队运行或绘图启动时会显示在这里。",
+    en: "Generating replies, team runs and drawing jobs will appear here.",
+  },
+  "dashboard.workers": { zh: "{n} 个子体", en: "{n} workers" },
+  "dashboard.untitledChat": { zh: "未命名对话", en: "Untitled chat" },
+  "dashboard.defaultTeamName": { zh: "新团队", en: "New team" },
+  "dashboard.openSettings": { zh: "打开设置", en: "Open settings" },
   // ── App ──
   "app.loading": { zh: "加载中...", en: "Loading..." },
   "app.partialLoadFailed": {

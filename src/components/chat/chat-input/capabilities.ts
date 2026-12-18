@@ -1,4 +1,4 @@
-import type { AppMode, WorkSubMode } from "@/stores/useAppModeStore";
+import type { WorkSubMode } from "@/types";
 
 /** 输入区可用的能力集合 */
 export interface ChatCapabilities {
@@ -30,10 +30,8 @@ const LITE_CAPABILITIES: ChatCapabilities = {
 /**
  * 工作区子模式 → 能力集合。
  * 「对话」= 轻量：技能仅 lite_enabled、MCP 仅白名单、知识库可用、无项目指令、无多模型对比；
- * 「工作」= 全能力。酒馆模式不参与该判定（保持原有逻辑，即使 workSubMode 有残留值）。
+ * 「工作」= 全能力。
  */
-export function capabilitiesFor(mode: AppMode, workSubMode: WorkSubMode): ChatCapabilities {
-  return mode === "work" && workSubMode === "chat"
-    ? { ...LITE_CAPABILITIES }
-    : { ...FULL_CAPABILITIES };
+export function capabilitiesFor(workSubMode: WorkSubMode): ChatCapabilities {
+  return workSubMode === "chat" ? { ...LITE_CAPABILITIES } : { ...FULL_CAPABILITIES };
 }

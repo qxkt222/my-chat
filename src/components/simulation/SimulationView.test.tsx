@@ -10,7 +10,7 @@
 //   autoRounds 无关。契约:默认显示当前会话的 autoRounds。
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import { render, screen, waitFor, cleanup, fireEvent } from "@testing-library/react";
 
 // 所有替身状态放在 vi.hoisted 里(vi.mock 会被提升到 import 之前)
 const H = vi.hoisted(() => {
@@ -172,5 +172,32 @@ describe("T-107 控制条轮数默认值", () => {
     render(<SimulationView onOpenSettings={() => {}} />);
     const input = (await screen.findByRole("spinbutton")) as HTMLInputElement;
     expect(input.value).toBe("4");
+  });
+});
+
+describe("推演面板布局", () => {
+  it("会话侧栏可以收起再展开", async () => {
+    render(<SimulationView onOpenSettings={() => {}} />);
+
+    fireEvent.click(screen.getByLabelText("收起推演侧栏"));
+    expect(screen.queryByText("sim.new")).toBeNull();
+
+    fireEvent.click(screen.getByLabelText("展开推演侧栏"));
+    expect(await screen.findByText("sim.new")).toBeTruthy();
+  });
+
+  it("推演配置弹层可保存（调用 patch）", async () => {
+    render(<SimulationView onOpenSettings={() => {}} />);
+
+    fireEvent.click(screen.getByLabelText("推演配置"));
+    const save = await screen.findByText("team.save");
+    fireEvent.click(save);
+
+    await waitFor(() =>
+      expect(H.simBox.state.patch).toHaveBeenCalledWith(
+        "s1",
+        expect.objectContaining({ autoRounds: 4 })
+      )
+    );
   });
 });

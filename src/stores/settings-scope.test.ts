@@ -3,7 +3,7 @@
 // settings-scope.test.ts — 「对话 / 工作」两套设置值互相独立
 //
 // 契约（用户拍板，2026-10-23）：
-//   1. 工作子模式（useAppModeStore.workSubMode = "chat" | "work"）各自记住
+//   1. 工作子模式（localStorage `work_sub_mode` = "chat" | "work"）各自记住
 //      activeModel / 采样参数 / 预算 / 全局指令 / 思考开关 / 停止串；
 //   2. 旧数据（无后缀 key）继续作为「工作」的值；
 //   3. 「对话」首次没有自己的值时继承一份工作值；继承只发生在内存里，不落盘；
@@ -22,6 +22,12 @@ const mock = vi.hoisted(() => {
   return {
     settings,
     getSetting: vi.fn(async (key: string) => settings.get(key) ?? ""),
+    /** 启动合批：一次返回全部请求键的值（缺失返回 ""，与 Rust get_settings_batch 一致） */
+    getSettings: vi.fn(async (keys: string[]) => {
+      const out: Record<string, string> = {};
+      for (const k of keys) out[k] = settings.get(k) ?? "";
+      return out;
+    }),
     saveSetting: vi.fn(async (key: string, value: string) => {
       settings.set(key, value);
     }),
@@ -36,6 +42,7 @@ vi.mock("@/lib/tauri", async (importOriginal) => {
   return {
     ...actual,
     dbGetSetting: mock.getSetting,
+    dbGetSettings: mock.getSettings,
     dbSaveSetting: mock.saveSetting,
     dbListModelsDecrypted: mock.listModels,
     dbSaveModel: mock.saveModel,
@@ -161,6 +168,72 @@ describe("旧的单 key 数据仍然作为「工作」的值", () => {
     expect(st.scopes.chat).toEqual(st.scopes.work);
     // 继承只发生在内存：load 不写任何设置
     expect(mock.saveSetting).not.toHaveBeenCalled();
+  });
+});
+
+describe("启动合批：load() 只发 1 次批量设置读取", () => {
+  it("用 dbGetSettings 一次读完全部 23 个键，不再逐键 dbGetSetting，结果照常解析", async () => {
+    seed(WORK);
+    seed(CHAT);
+    mock.settings.set("sampler_presets", JSON.stringify([{ id: "p1", name: "p1" }]));
+    mock.settings.set("connection_profiles", JSON.stringify([]));
+    mock.settings.set("draw_engine", "openai");
+    mock.settings.set("draw_base_url", "https://draw.example.invalid/v1");
+    mock.settings.set("draw_model", "d-model");
+
+    await useSettingsStore.getState().load();
+
+    // 只发 1 次批量读取，逐键 dbGetSetting 一次都不调
+    expect(mock.getSettings).toHaveBeenCalledTimes(1);
+    expect(mock.getSetting).not.toHaveBeenCalled();
+
+    const keys = mock.getSettings.mock.calls[0]?.[0] as string[];
+    expect(keys).toHaveLength(23);
+    for (const k of [
+      "active_model",
+      "active_model#chat",
+      "thinking_config#chat",
+      "stopping_strings#chat",
+      "sampler_presets",
+      "regex_rules",
+      "model_wrappers",
+      "project_instructions",
+      "draw_engine",
+      "draw_base_url",
+      "draw_api_key",
+      "draw_model",
+      "draw_defaults",
+      "draw_comfy_workflow",
+      "connection_profiles",
+    ]) {
+      expect(keys).toContain(k);
+    }
+
+    // 批量结果确实被解析进 store（不是只调了没消费）
+    const st = useSettingsStore.getState();
+    expect(st.loaded).toBe(true);
+    expect(st.activeModel).toBe("work-model");
+    expect(st.scopes.chat.activeModel).toBe("chat-model");
+    expect(st.scopes.chat.globalInstruction).toBe("CHAT INSTR");
+    expect(st.drawConfig.engine).toBe("openai");
+    expect(st.drawConfig.baseUrl).toBe("https://draw.example.invalid/v1");
+    expect(st.drawConfig.model).toBe("d-model");
+  });
+
+  it("dbGetSettings reject 时整体按空映射走默认值并仍设 loaded=true", async () => {
+    seed(WORK);
+    mock.listModels.mockResolvedValue([modelDto("work-model")]);
+    mock.getSettings.mockRejectedValueOnce(new Error("batch failed"));
+
+    await useSettingsStore.getState().load();
+
+    const st = useSettingsStore.getState();
+    expect(st.loaded).toBe(true);
+    expect(st.activeModel).toBe("");
+    expect(st.globalInstruction).toBe("");
+    expect(st.defaultParameters).toEqual({ temperature: 0.7, max_tokens: 2048 });
+    // 模型列表仍按原语义加载
+    expect(st.models.map((m) => m.name)).toEqual(["work-model"]);
   });
 });
 

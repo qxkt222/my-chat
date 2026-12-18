@@ -41,21 +41,25 @@ pub async fn read_file_bytes(path: String) -> Result<String, String> {
 /// to export PNG cards (avatar bytes + magic + JSON) built in the frontend.
 #[tauri::command]
 pub async fn write_file_bytes(path: String, base64_data: String) -> Result<(), String> {
-    // 写侧一律过守卫（头像、导出卡都落在应用数据目录内）；
+    // 写侧一律过守卫（头像、导出卡都落在应用数据目录内），再走保护程序白名单；
     // 读侧 read_file_bytes 走 resolve_readable_path（目录内或对话框令牌）。
-    let p = crate::guard_path(&path)?;
-    tauri::async_runtime::spawn_blocking(move || write_bytes_blocking(&p, &base64_data))
-        .await
-        .map_err(|e| format!("写入文件线程错误: {e}"))?
+    let p = crate::protection::authorize_write(&path)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let bytes = decode_base64(&base64_data)?;
+        // plugin 模式可写区直写前自动快照（契约 §3.1）；normal 模式为 no-op。
+        crate::protection::auto_snapshot_direct(&p)?;
+        write_bytes_blocking(&p, &bytes)
+    })
+    .await
+    .map_err(|e| format!("写入文件线程错误: {e}"))?
 }
 
-fn write_bytes_blocking(p: &Path, base64_data: &str) -> Result<(), String> {
+fn write_bytes_blocking(p: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Create dir error: {e}"))?;
     }
-    let bytes = decode_base64(base64_data)?;
-    std::fs::write(p, &bytes).map_err(|e| format!("Write error: {e}"))?;
-    crate::verify_write_inside_app_dir(p)
+    std::fs::write(p, bytes).map_err(|e| format!("Write error: {e}"))?;
+    crate::protection::verify_write_after(p)
 }
 
 #[cfg(test)]

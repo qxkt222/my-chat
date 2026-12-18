@@ -8,7 +8,8 @@ import { useSimulationStore, type CreateSimOptions } from "@/stores/useSimulatio
 import { useT } from "@/lib/i18n";
 import { useEscapeClose } from "@/hooks/useEscapeClose";
 import type { SimPacing, SimStateMode, SimStateUpdate } from "@/types";
-import { TYPE_PRESETS } from "./presets";
+import { loadSimDefaults } from "@/stores/useSimulationStore/defaults";
+import { SIM_TYPE_DESC, SIM_TYPE_LABEL, TYPE_PRESETS } from "./presets";
 
 /** 新建推演弹层:类型预设卡 + 高级选项(形态/状态/节奏/更新策略) */
 export function NewSimulationModal({ onClose }: { onClose: () => void }) {
@@ -16,16 +17,18 @@ export function NewSimulationModal({ onClose }: { onClose: () => void }) {
   const sim = useSimulationStore();
   // Escape 关闭(此前只有遮罩点击 + 底部取消)
   useEscapeClose(onClose);
+  // 默认玩法来自设置 → 推演（localStorage）；用户仍可在弹层里临时改。
+  const [defaults] = useState(() => loadSimDefaults());
   const [draft, setDraft] = useState<CreateSimOptions>({
-    type: "story",
-    stateMode: "text",
-    pacing: "turn",
-    stateUpdate: "every",
-    autoRounds: 3,
+    type: defaults.type,
+    stateMode: defaults.stateMode,
+    pacing: defaults.pacing,
+    stateUpdate: defaults.stateUpdate,
+    autoRounds: defaults.autoRounds,
     setup: "",
   });
   const [advanced, setAdvanced] = useState(false);
-  const [setupDraft, setSetupDraft] = useState("");
+  const [setupDraft, setSetupDraft] = useState(defaults.setup);
 
   const pickType = (p: (typeof TYPE_PRESETS)[number]) => {
     // 点卡片重置高级选项为该卡推荐
@@ -59,17 +62,15 @@ export function NewSimulationModal({ onClose }: { onClose: () => void }) {
               p.type === "story"
                 ? "bg-primary/10 text-primary"
                 : p.type === "sandbox"
-                  ? "bg-emerald-500/10 text-emerald-500"
-                  : "bg-amber-500/10 text-amber-500"
+                  ? "bg-success-bg text-success"
+                  : "bg-warning-bg text-warning"
             }`}
           >
-            {t(`sim.type.${p.type}`)}
+            {SIM_TYPE_LABEL[p.type]}
           </span>
           {on && <span className="text-[10px] text-primary font-medium">✓</span>}
         </div>
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
-          {t(`sim.typeDesc.${p.type}`)}
-        </p>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">{SIM_TYPE_DESC[p.type]}</p>
       </button>
     );
   };

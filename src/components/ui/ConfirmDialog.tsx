@@ -3,6 +3,9 @@
 // 背景：Tauri 2 的 WebView2 默认禁用原生弹窗——confirm() 恒 false、prompt() 恒 null、
 // alert() 是 no-op，导致依赖原生弹窗的功能（删除确认/软重置/[ask]/导入等）全部静默失效。
 // 这里提供 Promise 式的确认/输入弹层：askConfirm / askPrompt，宿主组件挂载于 AppShell。
+//
+// 视觉对齐 tokens.css：底色 bg-surface、文字 text-ink、遮罩 bg-scrim，
+// 深色主题下不再依赖旧 HSL 变量。对外 API（askConfirm/askPrompt/ConfirmDialogHost）不变。
 
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
@@ -76,14 +79,17 @@ export function ConfirmDialogHost() {
 
   return (
     <div
-      className="fixed inset-0 z-[95] bg-black/40 flex items-center justify-center"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-scrim"
       onClick={() => close(st.mode === "confirm" ? false : null)}
     >
       <div
-        className="w-[380px] max-w-[90vw] bg-card border border-border rounded-lg shadow-xl p-4"
+        data-testid="ui-confirm-dialog"
+        className="w-[380px] max-w-[90vw] rounded-[var(--radius-lg)] border border-line bg-surface p-sp-4 shadow-[var(--shadow-pop)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-sm text-foreground mb-3 whitespace-pre-wrap break-words">{st.message}</p>
+        <p className="mb-sp-3 whitespace-pre-wrap break-words text-fs-13 leading-lh-body text-ink">
+          {st.message}
+        </p>
         {st.mode === "prompt" && (
           <input
             autoFocus
@@ -92,19 +98,21 @@ export function ConfirmDialogHost() {
             onKeyDown={(e) => {
               if (e.key === "Enter") close(value);
             }}
-            className="w-full px-2 py-1.5 text-xs bg-background border border-input rounded mb-3 focus:outline-none focus:ring-1 focus:ring-ring"
+            className="mb-sp-3 w-full rounded-[var(--radius-sm)] border border-line bg-canvas px-sp-2 py-sp-1 text-fs-13 text-ink focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
           />
         )}
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-sp-2">
           <button
+            type="button"
             onClick={() => close(st.mode === "confirm" ? false : null)}
-            className="px-3 py-1.5 text-xs rounded border border-input hover:bg-muted"
+            className="rounded-[var(--radius-sm)] border border-line px-sp-3 py-sp-1 text-fs-12 text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink"
           >
             {t("settings.cancel")}
           </button>
           <button
+            type="button"
             onClick={() => close(st.mode === "confirm" ? true : value)}
-            className="px-3 py-1.5 text-xs rounded bg-primary text-primary-foreground hover:bg-primary/90"
+            className="rounded-[var(--radius-sm)] bg-blue-500 px-sp-3 py-sp-1 text-fs-12 text-on-accent transition-colors hover:bg-blue-600"
           >
             {t("dialog.ok")}
           </button>

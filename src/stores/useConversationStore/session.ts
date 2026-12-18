@@ -19,6 +19,7 @@ import {
   generateId,
   nowISO,
   persistActive,
+  persistWorkSubMode,
   pickActive,
   toMsgDto,
   visibleOf,
@@ -121,6 +122,8 @@ export function createConversationSessionActions(
       if (activeId && !tabIds.includes(activeId)) tabIds = [...tabIds, activeId];
 
       persistActive(mode, activeId);
+      // 子模式是会话列表与设置 scope 的共同来源，切换后落盘供下次启动恢复
+      persistWorkSubMode(mode);
       set({
         workSubMode: mode,
         conversations: visible,

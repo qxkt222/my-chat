@@ -1,5 +1,14 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { Users, Search, Trash2, Plus, Settings2, UserRound, UsersRound } from "lucide-react";
+import {
+  PanelLeftClose,
+  Users,
+  Search,
+  Trash2,
+  Plus,
+  Settings2,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import { useCharacterStore } from "@/stores/useCharacterStore";
 import { useTavernStore } from "@/stores/useTavernStore";
 import { useT } from "@/lib/i18n";
@@ -17,6 +26,8 @@ export interface TavernSidebarProps {
   onOpenSettings: () => void;
   onStartCharacter: (charId: string) => void;
   onNewGroup: () => void;
+  /** 折叠成窄条（240px → 40px） */
+  onCollapse: () => void;
 }
 
 /** 左栏:角色卡 + Persona + RP 会话(按角色分组)。 */
@@ -32,22 +43,32 @@ export function TavernSidebar({
   onOpenSettings,
   onStartCharacter,
   onNewGroup,
+  onCollapse,
 }: TavernSidebarProps) {
   const t = useT();
 
   return (
-    <aside className="w-60 bg-card border-r border-border flex flex-col shrink-0">
+    <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
       {/* 标题 + 管理入口 */}
       <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5">
-        <Users className="w-4 h-4 text-primary" />
+        <Users className="w-4 h-4 text-blue-500" />
         <span className="text-sm font-semibold">{t("tavern.title")}</span>
         <div className="flex-1" />
         <button
           onClick={onOpenSettings}
           title={t("tavern.manage")}
-          className="p-1 rounded hover:bg-muted text-muted-foreground"
+          className="p-1 rounded hover:bg-surface-2 text-ink-mute"
         >
           <Settings2 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onCollapse}
+          title="收起角色侧栏"
+          aria-label="收起角色侧栏"
+          className="p-1 rounded hover:bg-surface-2 text-ink-mute"
+        >
+          <PanelLeftClose className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -72,7 +93,7 @@ export function TavernSidebar({
       </div>
 
       {/* 角色卡列表 */}
-      <div className="text-[10px] text-[#8899A6] uppercase tracking-[0.6px] px-3.5 pb-1">
+      <div className="text-[10px] text-ink-mute uppercase tracking-[0.6px] px-3.5 pb-1">
         {t("tavern.characters")}
       </div>
       <div className="overflow-y-auto px-1 max-h-44">
@@ -107,7 +128,7 @@ export function TavernSidebar({
 
       {/* Persona 切换(全局激活;{{user}} 宏 = 此名) */}
       <div className="border-t border-border mt-2 px-3 pt-2 pb-1.5">
-        <div className="flex items-center gap-1 text-[10px] text-[#8899A6] uppercase tracking-[0.6px] mb-1">
+        <div className="flex items-center gap-1 text-[10px] text-ink-mute uppercase tracking-[0.6px] mb-1">
           <UserRound className="w-3 h-3" /> {t("persona.title")}
         </div>
         <select

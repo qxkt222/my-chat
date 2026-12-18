@@ -10,7 +10,13 @@ import {
 } from "lucide-react";
 import { useConversationStore } from "@/stores/useConversationStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
-import { useViewStore } from "@/stores/useViewStore";
+import { usePluginRuntimeStore } from "@/stores/usePluginRuntimeStore";
+import { useNavStore } from "@/router/useNavStore";
+import { isPanelAvailableWith } from "@/router/routes";
+import { getPlugin, isPluginAvailableWith, listCommands } from "@/plugins/registry";
+import { buildPluginHostContext } from "@/plugins/permissions";
+import { resolvePluginIcon } from "@/plugins/icons";
+import { showToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n";
 import { useEscapeClose } from "@/hooks/useEscapeClose";
 
@@ -26,12 +32,23 @@ interface PaletteItem {
   title: string;
   sub: string;
   icon: React.ReactNode;
+  /** 额外搜索关键词（插件命令的 manifest.keywords）。 */
+  keywords?: string[] | undefined;
   run: () => void;
+}
+
+/** 插件命令图标：resolvePluginIcon 结果渲染为节点（模块级 helper，避免在 render 内建组件）。 */
+function renderPluginCommandIcon(name?: string): React.ReactNode {
+  const Icon = resolvePluginIcon(name);
+  return <Icon aria-hidden="true" className="h-4 w-4" />;
 }
 
 /**
  * Ctrl+K 命令面板（规范 5.8）：搜索会话标题 + 消息内容 + 动作命令。
  * 内存索引（load 时已全量拉取消息），无需新后端。
+ *
+ * 视觉走 tokens.css：去掉写死的 bg-white 与 #2C3E50/#8899A6，
+ * 输入框显式设 text-ink，深色主题下不再是白底黑字。
  */
 export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
   const t = useT();
@@ -43,7 +60,9 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
   const createConv = useConversationStore((s) => s.create);
   const models = useSettingsStore((s) => s.models);
   const setActiveModel = useSettingsStore((s) => s.setActiveModel);
-  const setView = useViewStore((s) => s.setView);
+  const navigate = useNavStore((s) => s.navigate);
+  const pluginEnabled = usePluginRuntimeStore((s) => s.enabled);
+  const pluginStatus = usePluginRuntimeStore((s) => s.status);
 
   // 打开时聚焦 + 清空上次搜索(异步更新,避免 effect 内同步 setState 级联渲染)
   useEffect(() => {
@@ -67,6 +86,7 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
     if (!open) return [];
     const q = query.trim().toLowerCase();
     const list: PaletteItem[] = [];
+    const runtime = { enabled: pluginEnabled, status: pluginStatus };
 
     // 动作命令
     list.push({
@@ -74,45 +94,83 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
       kind: "action",
       title: t("palette.newChat"),
       sub: "Ctrl+N",
-      icon: <Plus className="w-4 h-4" />,
+      icon: <Plus className="h-4 w-4" />,
       run: () => {
         createConv();
         onClose();
       },
     });
-    list.push({
-      id: "act-translate",
-      kind: "action",
-      title: t("palette.openTranslate"),
-      sub: "",
-      icon: <Languages className="w-4 h-4" />,
-      run: () => {
-        setView("translation");
-        onClose();
-      },
-    });
-    list.push({
-      id: "act-draw",
-      kind: "action",
-      title: t("palette.openDraw"),
-      sub: "",
-      icon: <Palette className="w-4 h-4" />,
-      run: () => {
-        setView("drawing");
-        onClose();
-      },
-    });
+    // 翻译/绘图面板停用或加载失败时，对应动作从列表过滤掉；可用时直接走 navigate。
+    if (isPanelAvailableWith("translate", runtime)) {
+      list.push({
+        id: "act-translate",
+        kind: "action",
+        title: t("palette.openTranslate"),
+        sub: "",
+        icon: <Languages className="h-4 w-4" />,
+        run: () => {
+          navigate("translate");
+          onClose();
+        },
+      });
+    }
+    if (isPanelAvailableWith("draw", runtime)) {
+      list.push({
+        id: "act-draw",
+        kind: "action",
+        title: t("palette.openDraw"),
+        sub: "",
+        icon: <Palette className="h-4 w-4" />,
+        run: () => {
+          navigate("draw");
+          onClose();
+        },
+      });
+    }
     list.push({
       id: "act-settings",
       kind: "action",
       title: t("palette.openSettings"),
       sub: "",
-      icon: <Settings className="w-4 h-4" />,
+      icon: <Settings className="h-4 w-4" />,
       run: () => {
         onOpenSettings();
         onClose();
       },
     });
+
+    // 插件命令（契约 §4.3）：仅收集启用且未失败/待重启的插件贡献
+    for (const { pluginId, command } of listCommands()) {
+      if (!isPluginAvailableWith(pluginId, runtime)) continue;
+      const plugin = getPlugin(pluginId);
+      list.push({
+        id: `plugin-cmd-${pluginId}.${command.id}`,
+        kind: "action",
+        title: t(command.title),
+        sub: plugin?.manifest.name ?? pluginId,
+        keywords: command.keywords,
+        icon: renderPluginCommandIcon(plugin?.manifest.icon),
+        run: () => {
+          try {
+            const ctx = plugin
+              ? buildPluginHostContext(plugin.manifest, {
+                  enforce: (plugin.source ?? "builtin") !== "builtin",
+                })
+              : {
+                  navigate: (panelId: string) => useNavStore.getState().navigate(panelId),
+                  notify: (message: string) => showToast("info", message),
+                };
+            const result = command.run(ctx);
+            void Promise.resolve(result).catch((e: unknown) => {
+              showToast("error", e instanceof Error ? e.message : String(e));
+            });
+          } catch (e) {
+            showToast("error", e instanceof Error ? e.message : String(e));
+          }
+          onClose();
+        },
+      });
+    }
 
     // 模型切换动作
     for (const m of models) {
@@ -121,7 +179,7 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
         kind: "action",
         title: t("palette.switchModel", { name: m.name }),
         sub: m.model,
-        icon: <MessageSquare className="w-4 h-4" />,
+        icon: <MessageSquare className="h-4 w-4" />,
         run: () => {
           setActiveModel(m.name);
           onClose();
@@ -138,7 +196,7 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
           kind: "conv",
           title: c.title,
           sub: t("palette.convSub"),
-          icon: <MessageSquare className="w-4 h-4" />,
+          icon: <MessageSquare className="h-4 w-4" />,
           run: () => {
             openTab(c.id);
             onClose();
@@ -156,7 +214,7 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
             kind: "msg",
             title: m.content.slice(0, 60),
             sub: c.title,
-            icon: <MessageSquare className="w-4 h-4" />,
+            icon: <MessageSquare className="h-4 w-4" />,
             run: () => {
               openTab(c.id);
               onClose();
@@ -168,7 +226,12 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
 
     // 过滤：非空查询时只留命中项
     const filtered = q
-      ? list.filter((it) => it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q))
+      ? list.filter(
+          (it) =>
+            it.title.toLowerCase().includes(q) ||
+            it.sub.toLowerCase().includes(q) ||
+            (it.keywords?.some((keyword) => keyword.toLowerCase().includes(q)) ?? false)
+        )
       : list;
     // 动作优先，上限 40
     return filtered.slice(0, 40);
@@ -179,11 +242,13 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
     createConv,
     models,
     setActiveModel,
+    navigate,
     onClose,
-    setView,
     onOpenSettings,
     t,
     conversations,
+    pluginEnabled,
+    pluginStatus,
   ]);
 
   if (!open) return null;
@@ -193,16 +258,17 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/40 flex items-start justify-center"
+      data-testid="ui-command-palette"
+      className="fixed inset-0 z-[100] flex items-start justify-center bg-scrim"
       style={{ paddingTop: "15vh" }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-[500px] max-w-[90vw] bg-white rounded-[10px] shadow-2xl overflow-hidden">
-        {/* 输入行：16px 大字，下缘 1px 分隔线 */}
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-[#E8ECF0]">
-          <Search className="w-4 h-4 text-[#8899A6]" />
+      <div className="w-[500px] max-w-[90vw] overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface text-ink shadow-[var(--shadow-pop)]">
+        {/* 输入行：15px 大字，下缘 1px 分隔线 */}
+        <div className="flex items-center gap-sp-2 border-b border-line px-sp-4 py-sp-3">
+          <Search className="h-4 w-4 text-ink-mute" />
           <input
             ref={inputRef}
             value={query}
@@ -226,29 +292,30 @@ export function CommandPalette({ open, onClose, onOpenSettings }: Props) {
               }
             }}
             placeholder={t("palette.placeholder")}
-            className="flex-1 text-base outline-none bg-transparent"
+            className="flex-1 bg-transparent text-fs-15 text-ink outline-none placeholder:text-ink-mute"
           />
         </div>
         {/* 结果列表 */}
-        <div className="max-h-[50vh] overflow-y-auto py-1">
+        <div className="max-h-[50vh] overflow-y-auto py-sp-1">
           {items.length === 0 && (
-            <div className="px-4 py-6 text-center text-[#8899A6] text-sm">
+            <div className="px-sp-4 py-sp-5 text-center text-fs-12 text-ink-mute">
               {t("palette.noResults")}
             </div>
           )}
           {items.map((it, i) => (
             <button
               key={it.id}
+              type="button"
               onMouseEnter={() => setSel(i)}
               onClick={() => run(it)}
-              className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-[13px] ${
-                i === sel ? "bg-[#E8ECF0]" : ""
+              className={`flex w-full items-center gap-sp-2 px-sp-4 py-sp-2 text-left text-fs-13 ${
+                i === sel ? "bg-surface-2" : ""
               }`}
             >
-              <span className="text-[#5A6D7E] shrink-0">{it.icon}</span>
-              <span className="flex-1 truncate text-[#2C3E50]">{it.title}</span>
-              <span className="text-[11px] text-[#8899A6] truncate max-w-[140px]">{it.sub}</span>
-              {i === sel && <CornerDownLeft className="w-3.5 h-3.5 text-[#8899A6]" />}
+              <span className="shrink-0 text-ink-dim">{it.icon}</span>
+              <span className="flex-1 truncate text-ink">{it.title}</span>
+              <span className="max-w-[140px] truncate text-fs-11 text-ink-mute">{it.sub}</span>
+              {i === sel && <CornerDownLeft className="h-3.5 w-3.5 text-ink-mute" />}
             </button>
           ))}
         </div>

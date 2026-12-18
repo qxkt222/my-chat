@@ -1,61 +1,37 @@
+// stores/useAppModeStore.ts — 双模式状态（已冻结 / 插件模式）
+//
+// 契约 docs/mode-protection-baseline-reports-contract.md §1.3：
+//   - 单一真相是 Rust 的 <app_data>/app_mode.txt；本 store 只是前端镜像。
+//   - load(): 启动时调 getAppMode()；失败静默保持 normal 并置 loaded=true（不阻塞启动）。
+//   - setMode(): 调 setAppMode()；成功后更新 state；失败抛错并保持原值（由 UI 提示）。
+
 import { create } from "zustand";
+import { getAppMode, setAppMode, type AppMode } from "@/lib/tauri";
 
-/** 双模式:工作(干活/普通聊天)/ 酒馆(独立创作空间)——会话完全隔离 */
-export type AppMode = "work" | "tavern";
-/** 酒馆子模式:角色扮演(默认)/ 推演(故事推演,独立会话) */
-export type TavernSubMode = "rp" | "simulate";
-/** 工作区子模式:工作(默认,保持现有用户行为)/ 对话 */
-export type WorkSubMode = "chat" | "work";
-
-const MODE_KEY = "app_mode";
-const SUB_MODE_KEY = "tavern_sub_mode";
-const WORK_SUB_MODE_KEY = "work_sub_mode";
-
-/**
- * 只认合法值:手改/旧版本残留的非法值一律回落默认(T-151)。
- * 旧实现直接 `as AppMode` 断言,坏值会让模式不高亮、界面进入未定义态。
- */
-function readAppMode(): AppMode {
-  const v = localStorage.getItem(MODE_KEY);
-  return v === "work" || v === "tavern" ? v : "work";
-}
-
-function readTavernSubMode(): TavernSubMode {
-  const v = localStorage.getItem(SUB_MODE_KEY);
-  return v === "rp" || v === "simulate" ? v : "rp";
-}
-
-function readWorkSubMode(): WorkSubMode {
-  const v = localStorage.getItem(WORK_SUB_MODE_KEY);
-  return v === "chat" || v === "work" ? v : "work";
-}
-
-interface AppModeState {
+export interface AppModeState {
   mode: AppMode;
-  /** 酒馆内的子模式:角色扮演 / 推演(持久化,记住上次选择) */
-  tavernSubMode: TavernSubMode;
-  /** 工作模式内的子模式:对话 / 工作(持久化,默认 work 保持现有行为) */
-  workSubMode: WorkSubMode;
-  setMode: (m: AppMode) => void;
-  setTavernSubMode: (m: TavernSubMode) => void;
-  setWorkSubMode: (m: WorkSubMode) => void;
+  loaded: boolean;
+  load: () => Promise<void>;
+  setMode: (mode: AppMode) => Promise<void>;
 }
 
-/** 顶层模式切换:工作模式 = 现有完整应用;酒馆模式 = 创作空间(角色扮演 / 故事推演) */
 export const useAppModeStore = create<AppModeState>((set) => ({
-  mode: readAppMode(),
-  tavernSubMode: readTavernSubMode(),
-  workSubMode: readWorkSubMode(),
-  setMode: (m) => {
-    localStorage.setItem(MODE_KEY, m);
-    set({ mode: m });
+  mode: "normal",
+  loaded: false,
+
+  load: async () => {
+    try {
+      const mode = await getAppMode();
+      set({ mode, loaded: true });
+    } catch {
+      // 启动读取失败不阻塞：安全默认 normal，并标记已尝试
+      set({ mode: "normal", loaded: true });
+    }
   },
-  setTavernSubMode: (m) => {
-    localStorage.setItem(SUB_MODE_KEY, m);
-    set({ tavernSubMode: m });
-  },
-  setWorkSubMode: (m) => {
-    localStorage.setItem(WORK_SUB_MODE_KEY, m);
-    set({ workSubMode: m });
+
+  setMode: async (mode) => {
+    // 失败直接抛给调用方，state 保持原值
+    await setAppMode(mode);
+    set({ mode });
   },
 }));

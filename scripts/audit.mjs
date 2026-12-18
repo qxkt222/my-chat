@@ -565,10 +565,27 @@ function sourceLiteralCounts() {
   return counts;
 }
 
+/**
+ * 内置插件清单（src/plugins/builtin/panels.json）里声明的 labelKey。
+ * 这些引用不在 .ts/.tsx 里，单独抽取后并入「已引用 key」：
+ * 既避免被当作未使用，也让未定义的 labelKey 被报成错误。
+ */
+function panelLabelKeys() {
+  const abs = path.join(ROOT, "src", "plugins", "builtin", "panels.json");
+  if (!existsSync(abs)) return [];
+  const keys = [];
+  const RE = /"labelKey"\s*:\s*"([A-Za-z0-9_.\-]+)"/g;
+  for (const m of read(abs).matchAll(RE)) keys.push(m[1]);
+  return keys;
+}
+
 function checkI18n() {
   section("i18n 文案");
   const defined = definedI18nKeys();
   const used = usedI18nKeys();
+  for (const key of panelLabelKeys()) {
+    if (!used.has(key)) used.set(key, new Set(["src/plugins/builtin/panels.json"]));
+  }
   const literalCounts = sourceLiteralCounts();
 
   // 硬错误：t("key") 直接引用但没定义 —— 只有当 key 是 t() 的立即参数时才确定
@@ -718,7 +735,6 @@ function checkTestCoverage() {
 const RUNTIME_ASSETS = [
   { path: "src-tauri/resources/llama/llama-server.exe", what: "内置 llama-server" },
   { path: "src-tauri/resources/sdcpp/sd-server.exe", what: "内置 sd-server" },
-  { path: "src/public/tessdata/chi_sim.traineddata.gz", what: "OCR 中文语言包" },
   { path: "src/public/tesseract/worker.min.js", what: "OCR worker" },
   { path: "src/public/tesseract/tesseract-core-simd-lstm.wasm.js", what: "OCR WASM 核心" },
 ];

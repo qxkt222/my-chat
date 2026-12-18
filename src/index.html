@@ -6,7 +6,45 @@
     <title>Wo Zi Ji de AI</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <style>
+        .boot-loading {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          min-height: 100vh;
+          font-family:
+            system-ui,
+            -apple-system,
+            "Segoe UI",
+            sans-serif;
+          color: #6b7280;
+        }
+        .boot-loading__spinner {
+          width: 32px;
+          height: 32px;
+          border: 3px solid rgba(107, 114, 128, 0.25);
+          border-top-color: #3b82f6;
+          border-radius: 50%;
+          animation: boot-loading-spin 0.8s linear infinite;
+        }
+        .boot-loading__title {
+          font-size: 14px;
+          letter-spacing: 0.02em;
+        }
+        @keyframes boot-loading-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+      </style>
+      <div class="boot-loading" role="status" aria-live="polite">
+        <div class="boot-loading__spinner" aria-hidden="true"></div>
+        <div class="boot-loading__title">My Chat</div>
+      </div>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

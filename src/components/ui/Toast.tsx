@@ -1,4 +1,8 @@
-// components/ui/Toast.tsx — Toast notification system（规范 5.10：右下堆叠，白底，左侧 3px 色条）
+// components/ui/Toast.tsx — Toast notification system（规范 5.10：右下堆叠，左侧 3px 色条）
+//
+// 视觉走 tokens.css：底色从写死的 bg-white 改为 bg-surface，文字用 text-ink，
+// 深色主题下不再出现「白底白字/白底刺眼」。三种语义色也从十六进制改为
+// var(--success/--danger/--blue-500)，与组件库其余部分同源。
 
 import { useState, useEffect, useCallback } from "react";
 import { X } from "lucide-react";
@@ -17,10 +21,11 @@ export function showToast(type: ToastMessage["type"], message: string) {
   toastListeners.forEach((fn) => fn(toast));
 }
 
+// 左侧色条的颜色取自 token，深色下随主题一起变亮
 const BAR_COLORS: Record<ToastMessage["type"], string> = {
-  success: "#27AE60",
-  error: "#E74C3C",
-  info: "#1A6FB5",
+  success: "var(--success)",
+  error: "var(--danger)",
+  info: "var(--blue-500)",
 };
 
 export function ToastContainer() {
@@ -42,23 +47,27 @@ export function ToastContainer() {
   const remove = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
   return (
-    <div className="fixed bottom-10 right-3 z-[100] flex flex-col gap-2 items-end">
+    <div className="fixed bottom-sp-5 right-sp-3 z-[100] flex flex-col items-end gap-sp-2">
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="relative flex items-center gap-2 pl-4 pr-3 py-2.5 bg-white text-[#2C3E50] rounded-md shadow-md max-w-[350px] text-sm animate-fade-in overflow-hidden"
+          data-testid="ui-toast"
+          className="relative flex max-w-[350px] animate-fade-in items-center gap-sp-2 overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface py-sp-2 pl-sp-4 pr-sp-3 text-fs-12 text-ink shadow-[var(--shadow-pop)]"
         >
           {/* 左侧 3px 色条 */}
           <span
-            className="absolute left-0 top-0 bottom-0 w-[3px]"
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 top-0 w-[3px]"
             style={{ background: BAR_COLORS[t.type] }}
           />
-          <span className="flex-1 text-xs">{t.message}</span>
+          <span className="flex-1">{t.message}</span>
           <button
+            type="button"
+            aria-label="关闭提示"
             onClick={() => remove(t.id)}
-            className="p-0.5 rounded hover:bg-[#E8ECF0] shrink-0 text-[#8899A6]"
+            className="shrink-0 rounded-[var(--radius-xs)] p-0.5 text-ink-mute transition-colors hover:bg-surface-2 hover:text-ink"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       ))}

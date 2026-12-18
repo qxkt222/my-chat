@@ -1,13 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { X, ImagePlus, UserRound, BookOpen, Smile } from "lucide-react";
+import { ImagePlus, UserRound, BookOpen, Smile } from "lucide-react";
 import { useCharacterStore } from "@/stores/useCharacterStore";
 import { useT } from "@/lib/i18n";
 import { pickFile, readFileBytes, getAppDir, writeFileBytes } from "@/lib/tauri";
 import { showToast } from "@/components/ui/Toast";
-import { useEscapeClose } from "@/hooks/useEscapeClose";
 import { emotionKeys, emotionImagePath } from "@/lib/emotion";
 import { loreEntriesToText, mergeLoreBook } from "@/lib/character-card";
+import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { Select } from "@/components/ui/Select";
 import type { CharacterCard } from "@/types";
 
 interface Props {
@@ -17,12 +22,19 @@ interface Props {
   onClose: () => void;
 }
 
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-sp-1 block text-fs-11 font-medium text-ink-mute">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 /** 角色卡编辑器:全字段 + 头像 + 内嵌世界书(行格式"关键词:内容")+ 预设下拉 + 转换人设 */
 export function CharacterEditor({ card, isNew, onClose }: Props) {
   const t = useT();
   const store = useCharacterStore();
-  // Escape 关闭(此前只有右上角 X)
-  useEscapeClose(onClose);
   const [form, setForm] = useState<CharacterCard>({ ...card });
   // 行格式只用于显示:多行内容被转义成一行,保存时再按索引合并回原条目
   const [loreText, setLoreText] = useState(() =>
@@ -80,328 +92,277 @@ export function CharacterEditor({ card, isNew, onClose }: Props) {
     showToast("success", t("char.convertPersonaDone"));
   };
 
-  const inputCls = "w-full px-2 py-1.5 text-xs bg-background border border-input rounded";
-  const labelCls = "text-[10px] text-muted-foreground block mb-0.5";
+  const footer = (
+    <>
+      <Button
+        variant="ghost"
+        icon={<UserRound className="h-3.5 w-3.5" />}
+        onClick={() => void convertToPersona()}
+        title={t("char.convertPersona")}
+      >
+        {t("char.convertPersona")}
+      </Button>
+      <div className="flex-1" />
+      <Button variant="ghost" onClick={onClose}>
+        {t("settings.cancel")}
+      </Button>
+      <Button onClick={() => void save()}>{t("settings.save")}</Button>
+    </>
+  );
 
   return (
-    <div
-      className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center"
-      onClick={onClose}
+    <Dialog
+      open
+      onClose={onClose}
+      title={isNew ? t("char.new") : t("char.edit")}
+      footer={footer}
+      width={720}
     >
-      <div
-        className="bg-card border border-border rounded-lg w-[720px] max-h-[88vh] flex flex-col shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0">
-          <h3 className="text-sm font-semibold">{isNew ? t("char.new") : t("char.edit")}</h3>
-          <div className="flex-1" />
-          <button onClick={onClose} className="p-1 rounded hover:bg-muted">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {/* 头像 + 名称 */}
-          <div className="flex items-start gap-3">
-            <button
-              onClick={uploadAvatar}
-              title={t("char.avatar")}
-              className="w-16 h-16 rounded-lg overflow-hidden bg-muted border border-border flex items-center justify-center shrink-0 hover:opacity-80"
-            >
-              {avatarB64 ? (
-                <img
-                  src={`data:image/png;base64,${avatarB64}`}
-                  alt="avatar"
-                  className="w-full h-full object-cover"
-                />
-              ) : form.avatarPath ? (
-                <img
-                  src={convertFileSrc(form.avatarPath)}
-                  alt="avatar"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <ImagePlus className="w-5 h-5 text-muted-foreground" />
-              )}
-            </button>
-            <div className="flex-1 space-y-1.5">
-              <div>
-                <label className={labelCls}>{t("char.name")} *</label>
-                <input
-                  value={form.name}
-                  onChange={(e) => patch({ name: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <div>
-                  <label className={labelCls}>{t("char.tags")}</label>
-                  <input
-                    value={form.tags.join(", ")}
-                    onChange={(e) =>
-                      patch({
-                        tags: e.target.value
-                          .split(/[,，]/)
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>{t("char.preset")}</label>
-                  <select
-                    value={form.presetId || ""}
-                    onChange={(e) => patch({ presetId: e.target.value || undefined })}
-                    className={inputCls}
-                  >
-                    <option value="">{t("char.presetNone")}</option>
-                    {store.presets.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              {/* 绑定独立世界书(角色级,多选;与全局/内嵌/Persona/会话合并注入) */}
-              <div>
-                <label className={labelCls}>{t("char.lorebookBind")}</label>
-                <div className="flex flex-wrap gap-1">
-                  {Object.entries(store.lorebooks).length === 0 && (
-                    <span className="text-[10px] text-muted-foreground">
-                      {t("char.lorebookBindNone")}
-                    </span>
-                  )}
-                  {Object.entries(store.lorebooks).map(([id, b]) => {
-                    const on = form.lorebookIds?.includes(id) ?? false;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() =>
-                          patch({
-                            lorebookIds: on
-                              ? (form.lorebookIds || []).filter((x) => x !== id)
-                              : [...(form.lorebookIds || []), id],
-                          })
-                        }
-                        className={`px-1.5 py-0.5 rounded border text-[10px] transition-colors ${
-                          on
-                            ? "bg-primary/20 border-primary text-primary"
-                            : "border-input text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {b.name || id}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>{t("char.description")}</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => patch({ description: e.target.value })}
-              rows={3}
-              className={`${inputCls} resize-none`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <div>
-              <label className={labelCls}>{t("char.personality")}</label>
-              <textarea
-                value={form.personality}
-                onChange={(e) => patch({ personality: e.target.value })}
-                rows={2}
-                className={`${inputCls} resize-none`}
+      <div className="space-y-sp-3">
+        {/* 头像 + 名称 */}
+        <div className="flex items-start gap-sp-3">
+          <button
+            type="button"
+            onClick={() => void uploadAvatar()}
+            title={t("char.avatar")}
+            className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface-2 hover:opacity-80"
+          >
+            {avatarB64 ? (
+              <img
+                src={`data:image/png;base64,${avatarB64}`}
+                alt="avatar"
+                className="h-full w-full object-cover"
               />
-            </div>
-            <div>
-              <label className={labelCls}>{t("char.scenario")}</label>
-              <textarea
-                value={form.scenario}
-                onChange={(e) => patch({ scenario: e.target.value })}
-                rows={2}
-                className={`${inputCls} resize-none`}
+            ) : form.avatarPath ? (
+              <img
+                src={convertFileSrc(form.avatarPath)}
+                alt="avatar"
+                className="h-full w-full object-cover"
               />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>{t("char.firstMes")}</label>
-            <textarea
-              value={form.first_mes}
-              onChange={(e) => patch({ first_mes: e.target.value })}
-              rows={3}
-              placeholder="支持 {{user}} / {{char}} 宏"
-              className={`${inputCls} resize-none`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>{t("char.alternateGreetings")}</label>
-            <textarea
-              value={form.alternate_greetings.join("\n---\n")}
-              onChange={(e) =>
-                patch({
-                  alternate_greetings: e.target.value
-                    .split(/^---$/m)
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                })
-              }
-              rows={2}
-              placeholder="多个开场备用,用 --- 分隔"
-              className={`${inputCls} resize-none`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>{t("char.mesExample")}</label>
-            <textarea
-              value={form.mes_example}
-              onChange={(e) => patch({ mes_example: e.target.value })}
-              rows={3}
-              className={`${inputCls} resize-none`}
-            />
-          </div>
-
-          <div>
-            <label className={labelCls}>{t("char.systemPrompt")}</label>
-            <textarea
-              value={form.system_prompt}
-              onChange={(e) => patch({ system_prompt: e.target.value })}
-              rows={3}
-              placeholder={`可留空用预设模板。支持 ${"{{char}} / {{user}} / {{description}} / {{lorebook}}"} 等宏`}
-              className={`${inputCls} resize-none`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>{t("char.postHistory")}</label>
-            <textarea
-              value={form.post_history_instructions}
-              onChange={(e) => patch({ post_history_instructions: e.target.value })}
-              rows={2}
-              className={`${inputCls} resize-none`}
-            />
-          </div>
-
-          {/* V3 扩展:深度提示词(酒馆 Depth Prompt)——对话到第 N 条消息时注入 */}
-          <div className="grid grid-cols-[80px_1fr] gap-1.5">
-            <div>
-              <label className={labelCls}>{t("char.depthPromptDepth")}</label>
-              <input
-                type="number"
-                min={0}
-                value={form.depth_prompt?.depth ?? 0}
-                onChange={(e) =>
-                  patch({
-                    depth_prompt: {
-                      depth: Math.max(0, Math.floor(+e.target.value || 0)),
-                      prompt: form.depth_prompt?.prompt || "",
-                    },
-                  })
-                }
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{t("char.depthPrompt")}</label>
-              <textarea
-                value={form.depth_prompt?.prompt || ""}
-                onChange={(e) =>
-                  patch({
-                    depth_prompt: {
-                      depth: form.depth_prompt?.depth ?? 0,
-                      prompt: e.target.value,
-                    },
-                  })
-                }
-                rows={2}
-                placeholder={t("char.depthPromptPlaceholder")}
-                className={`${inputCls} resize-none`}
-              />
-            </div>
-          </div>
-
-          {/* 内嵌世界书(行格式:关键词:内容) */}
-          <div>
-            <div className="flex items-center gap-1 mb-0.5">
-              <BookOpen className="w-3 h-3 text-primary" />
-              <label className="text-[10px] text-muted-foreground">{t("char.loreEmbedded")}</label>
-            </div>
-            <textarea
-              value={loreText}
-              onChange={(e) => setLoreText(e.target.value)}
-              rows={4}
-              placeholder="每行一条:关键词1,关键词2:条目内容(对话中出现关键词时自动注入)"
-              className={`${inputCls} resize-none font-mono`}
-            />
-          </div>
-
-          {/* 表情管理(酒馆 Character Expressions):卡带 extensions.emotions 时显示 */}
-          <div>
-            <div className="flex items-center gap-1 mb-1">
-              <Smile className="w-3 h-3 text-primary" />
-              <label className="text-[10px] text-muted-foreground">{t("char.emotions")}</label>
-            </div>
-            {emotionKeys(form).length === 0 ? (
-              <p className="text-[10px] text-muted-foreground">{t("char.noEmotions")}</p>
             ) : (
-              <div className="flex gap-2 flex-wrap">
-                {emotionKeys(form).map((key) => {
-                  const path = emotionImagePath(form, key);
+              <ImagePlus className="h-5 w-5 text-ink-mute" />
+            )}
+          </button>
+          <div className="flex-1 space-y-sp-2">
+            <Field label={`${t("char.name")} *`}>
+              <Input value={form.name} onChange={(e) => patch({ name: e.target.value })} />
+            </Field>
+            <div className="grid gap-sp-2 sm:grid-cols-2">
+              <Field label={t("char.tags")}>
+                <Input
+                  value={form.tags.join(", ")}
+                  onChange={(e) =>
+                    patch({
+                      tags: e.target.value
+                        .split(/[,，]/)
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                />
+              </Field>
+              <Field label={t("char.preset")}>
+                <Select
+                  value={form.presetId || ""}
+                  onChange={(value) => patch({ presetId: value || undefined })}
+                  options={[
+                    { value: "", label: t("char.presetNone") },
+                    ...store.presets.map((p) => ({ value: p.id, label: p.name })),
+                  ]}
+                />
+              </Field>
+            </div>
+            {/* 绑定独立世界书(角色级,多选;与全局/内嵌/Persona/会话合并注入) */}
+            <div>
+              <span className="mb-sp-1 block text-fs-11 font-medium text-ink-mute">
+                {t("char.lorebookBind")}
+              </span>
+              <div className="flex flex-wrap gap-sp-1">
+                {Object.entries(store.lorebooks).length === 0 && (
+                  <span className="text-fs-11 text-ink-mute">{t("char.lorebookBindNone")}</span>
+                )}
+                {Object.entries(store.lorebooks).map(([id, b]) => {
+                  const on = form.lorebookIds?.includes(id) ?? false;
                   return (
-                    <div key={key} className="flex flex-col items-center gap-1">
-                      <button
-                        onClick={() => uploadEmotion(key)}
-                        title={t("char.emotionUpload", { key })}
-                        className="w-10 h-10 rounded-lg overflow-hidden bg-muted border border-border flex items-center justify-center hover:opacity-80"
-                      >
-                        {path && (
-                          <img
-                            src={convertFileSrc(path)}
-                            alt={key}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                        {!path && <ImagePlus className="w-4 h-4 text-muted-foreground" />}
-                      </button>
-                      <span className="text-[10px] text-muted-foreground">{key}</span>
-                    </div>
+                    <Checkbox
+                      key={id}
+                      checked={on}
+                      onChange={(checked) =>
+                        patch({
+                          lorebookIds: checked
+                            ? [...(form.lorebookIds || []), id]
+                            : (form.lorebookIds || []).filter((x) => x !== id),
+                        })
+                      }
+                      label={b.name || id}
+                      className={on ? "text-blue-600" : ""}
+                    />
                   );
                 })}
               </div>
-            )}
+            </div>
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-border shrink-0">
-          <button
-            onClick={convertToPersona}
-            className="px-3 py-1.5 text-xs rounded border border-input hover:bg-muted flex items-center gap-1"
-            title={t("char.convertPersona")}
-          >
-            <UserRound className="w-3 h-3" /> {t("char.convertPersona")}
-          </button>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 text-xs rounded border border-input hover:bg-muted"
-          >
-            {t("settings.cancel")}
-          </button>
-          <button
-            onClick={save}
-            className="px-4 py-1.5 text-xs rounded bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            {t("settings.save")}
-          </button>
+        <Field label={t("char.description")}>
+          <Textarea
+            value={form.description}
+            onChange={(e) => patch({ description: e.target.value })}
+            rows={3}
+          />
+        </Field>
+
+        <div className="grid gap-sp-2 sm:grid-cols-2">
+          <Field label={t("char.personality")}>
+            <Textarea
+              value={form.personality}
+              onChange={(e) => patch({ personality: e.target.value })}
+              rows={2}
+            />
+          </Field>
+          <Field label={t("char.scenario")}>
+            <Textarea
+              value={form.scenario}
+              onChange={(e) => patch({ scenario: e.target.value })}
+              rows={2}
+            />
+          </Field>
+        </div>
+
+        <Field label={t("char.firstMes")}>
+          <Textarea
+            value={form.first_mes}
+            onChange={(e) => patch({ first_mes: e.target.value })}
+            rows={3}
+            placeholder="支持 {{user}} / {{char}} 宏"
+          />
+        </Field>
+        <Field label={t("char.alternateGreetings")}>
+          <Textarea
+            value={form.alternate_greetings.join("\n---\n")}
+            onChange={(e) =>
+              patch({
+                alternate_greetings: e.target.value
+                  .split(/^---$/m)
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              })
+            }
+            rows={2}
+            placeholder="多个开场备用,用 --- 分隔"
+          />
+        </Field>
+        <Field label={t("char.mesExample")}>
+          <Textarea
+            value={form.mes_example}
+            onChange={(e) => patch({ mes_example: e.target.value })}
+            rows={3}
+          />
+        </Field>
+
+        <Field label={t("char.systemPrompt")}>
+          <Textarea
+            value={form.system_prompt}
+            onChange={(e) => patch({ system_prompt: e.target.value })}
+            rows={3}
+            placeholder={`可留空用预设模板。支持 ${"{{char}} / {{user}} / {{description}} / {{lorebook}}"} 等宏`}
+          />
+        </Field>
+        <Field label={t("char.postHistory")}>
+          <Textarea
+            value={form.post_history_instructions}
+            onChange={(e) => patch({ post_history_instructions: e.target.value })}
+            rows={2}
+          />
+        </Field>
+
+        {/* V3 扩展:深度提示词(酒馆 Depth Prompt)——对话到第 N 条消息时注入 */}
+        <div className="grid grid-cols-[100px_1fr] gap-sp-2">
+          <Field label={t("char.depthPromptDepth")}>
+            <Input
+              type="number"
+              min={0}
+              value={form.depth_prompt?.depth ?? 0}
+              onChange={(e) =>
+                patch({
+                  depth_prompt: {
+                    depth: Math.max(0, Math.floor(+e.target.value || 0)),
+                    prompt: form.depth_prompt?.prompt || "",
+                  },
+                })
+              }
+            />
+          </Field>
+          <Field label={t("char.depthPrompt")}>
+            <Textarea
+              value={form.depth_prompt?.prompt || ""}
+              onChange={(e) =>
+                patch({
+                  depth_prompt: {
+                    depth: form.depth_prompt?.depth ?? 0,
+                    prompt: e.target.value,
+                  },
+                })
+              }
+              rows={2}
+              placeholder={t("char.depthPromptPlaceholder")}
+            />
+          </Field>
+        </div>
+
+        {/* 内嵌世界书(行格式:关键词:内容) */}
+        <div>
+          <div className="mb-sp-1 flex items-center gap-sp-1">
+            <BookOpen className="h-3 w-3 text-blue-500" />
+            <span className="text-fs-11 font-medium text-ink-mute">{t("char.loreEmbedded")}</span>
+          </div>
+          <Textarea
+            value={loreText}
+            onChange={(e) => setLoreText(e.target.value)}
+            rows={4}
+            placeholder="每行一条:关键词1,关键词2:条目内容(对话中出现关键词时自动注入)"
+            className="font-mono"
+          />
+        </div>
+
+        {/* 表情管理(酒馆 Character Expressions):卡带 extensions.emotions 时显示 */}
+        <div>
+          <div className="mb-sp-1 flex items-center gap-sp-1">
+            <Smile className="h-3 w-3 text-blue-500" />
+            <span className="text-fs-11 font-medium text-ink-mute">{t("char.emotions")}</span>
+          </div>
+          {emotionKeys(form).length === 0 ? (
+            <p className="text-fs-11 text-ink-mute">{t("char.noEmotions")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-sp-2">
+              {emotionKeys(form).map((key) => {
+                const path = emotionImagePath(form, key);
+                return (
+                  <div key={key} className="flex flex-col items-center gap-sp-1">
+                    <button
+                      type="button"
+                      onClick={() => void uploadEmotion(key)}
+                      title={t("char.emotionUpload", { key })}
+                      className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface-2 hover:opacity-80"
+                    >
+                      {path ? (
+                        <img
+                          src={convertFileSrc(path)}
+                          alt={key}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <ImagePlus className="h-4 w-4 text-ink-mute" />
+                      )}
+                    </button>
+                    <span className="text-fs-11 text-ink-mute">{key}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

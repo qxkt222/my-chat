@@ -64,7 +64,7 @@ export function TavernPickDialogs({
                       onChange={() =>
                         setGroupSel((p) => (on ? p.filter((x) => x !== c.id) : [...p, c.id]))
                       }
-                      className="accent-[#1A6FB5]"
+                      className="accent-blue-500"
                     />
                     <span
                       className={`w-5 h-5 rounded-full overflow-hidden bg-muted shrink-0 flex items-center justify-center`}
@@ -143,7 +143,7 @@ export function TavernPickDialogs({
                           const next = on ? cur.filter((x) => x !== id) : [...cur, id];
                           tavern.setLorebooks(active.id, next);
                         }}
-                        className="accent-[#1A6FB5]"
+                        className="accent-blue-500"
                       />
                       <span className={on ? "text-primary font-medium" : "text-muted-foreground"}>
                         {b.name || id}

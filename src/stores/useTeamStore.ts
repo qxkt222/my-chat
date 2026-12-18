@@ -21,6 +21,7 @@ import {
   teamRun,
   teamSave,
 } from "@/lib/tauri";
+import { teamListMessages, teamSaveMessage } from "@/lib/ipc/team";
 import { cancelChat } from "@/lib/ipc/chat-stream";
 import { t } from "@/lib/i18n";
 
@@ -35,12 +36,17 @@ interface TeamState {
   /** 当前团队的经理对话。切团队时清空（运行记录不落库）。 */
   messages: TeamMessage[];
   running: boolean;
+  /** 正在运行的团队 id；供侧栏/状态栏显示「运行中」徽标。 */
+  runningTeamId: string | null;
   requestId: string | null;
   proposals: PendingProposal[];
   error: string | null;
   loaded: boolean;
+  /** 历史消息读取中（用于消息区载态，不阻塞发送）。 */
+  historyLoading: boolean;
 
   load: () => Promise<void>;
+  loadMessages: (teamId: string) => Promise<void>;
   setActive: (id: string | null) => void;
   createTeam: (name: string) => Promise<TeamConfig>;
   save: (team: TeamConfig) => Promise<void>;
@@ -108,6 +114,18 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+/** 历史里的 ISO 时间戳 → 展示用毫秒；解析失败回落到当前时间。 */
+function parseCreatedAt(raw: string): number {
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? ms : Date.now();
+}
+
+/** 后台写一条历史。失败由 wrapper 吞掉；这里不 await，避免阻塞对话。 */
+function persistMessage(teamId: string, role: string, text: string, createdAtMs: number): void {
+  if (!text.trim()) return;
+  void teamSaveMessage(teamId, role, text, new Date(createdAtMs).toISOString());
+}
+
 function emptyTeam(name: string): TeamConfig {
   const id = crypto.randomUUID();
   return {
@@ -125,20 +143,43 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   activeTeamId: null,
   messages: [],
   running: false,
+  runningTeamId: null,
   requestId: null,
   proposals: [],
   error: null,
   loaded: false,
+  historyLoading: false,
 
   load: async () => {
     const teams = await teamList();
     const current = get().activeTeamId;
     const stillExists = current && teams.some((t) => t.id === current);
-    set({
-      teams,
-      loaded: true,
-      activeTeamId: stillExists ? current : (teams[0]?.id ?? null),
-    });
+    const nextActive = stillExists ? current : (teams[0]?.id ?? null);
+    set({ teams, loaded: true, activeTeamId: nextActive });
+    if (nextActive) void get().loadMessages(nextActive);
+  },
+
+  /**
+   * 读取某团队的历史消息。命令未就绪时 wrapper 返回空数组，界面保持可用。
+   * 运行中不覆盖实时消息；切团队后的迟到结果按 activeTeamId 丢弃。
+   */
+  loadMessages: async (teamId) => {
+    if (get().running) return;
+    set({ historyLoading: true });
+    const rows = await teamListMessages(teamId);
+    if (get().activeTeamId !== teamId || get().running) {
+      set({ historyLoading: false });
+      return;
+    }
+    const messages: TeamMessage[] = rows
+      .filter((r) => r.content.trim().length > 0)
+      .map((r) => ({
+        id: crypto.randomUUID(),
+        role: r.role === "user" || r.role === "system" ? r.role : "manager",
+        text: r.content,
+        createdAt: parseCreatedAt(r.created_at),
+      }));
+    set({ messages, historyLoading: false });
   },
 
   setActive: (id) => {
@@ -151,8 +192,10 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       proposals: [],
       error: null,
       running: false,
+      runningTeamId: null,
       requestId: null,
     });
+    if (id) void get().loadMessages(id);
   },
 
   createTeam: async (name) => {
@@ -174,6 +217,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     await teamDelete(id);
     // 删团队同样要先收掉运行中的那一轮，避免迟到事件落到已清空/别的团队上。
     resetRun(get().requestId);
+    const wasActive = get().activeTeamId === id;
     set((s) => {
       const teams = s.teams.filter((t) => t.id !== id);
       const nextActive = s.activeTeamId === id ? (teams[0]?.id ?? null) : s.activeTeamId;
@@ -182,9 +226,12 @@ export const useTeamStore = create<TeamState>((set, get) => ({
         activeTeamId: nextActive,
         messages: s.activeTeamId === id ? [] : s.messages,
         running: false,
+        runningTeamId: null,
         requestId: null,
       };
     });
+    const nextId = get().activeTeamId;
+    if (wasActive && nextId) void get().loadMessages(nextId);
   },
 
   send: async (text) => {
@@ -203,9 +250,11 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     set((s) => ({
       messages: [...s.messages, userMsg],
       running: true,
+      runningTeamId: activeTeamId,
       requestId,
       error: null,
     }));
+    persistMessage(activeTeamId, "user", text, userMsg.createdAt);
 
     await ensureListener();
 
@@ -221,7 +270,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
           .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text })),
       });
     } catch (e) {
-      set({ running: false, requestId: null, error: String(e) });
+      set({ running: false, runningTeamId: null, requestId: null, error: String(e) });
       activeRequestId = null;
     }
   },
@@ -230,7 +279,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     const id = get().requestId;
     if (!id) return;
     resetRun(id);
-    set({ running: false, requestId: null });
+    set({ running: false, runningTeamId: null, requestId: null });
   },
 
   promote: async (workerId) => {
@@ -310,7 +359,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
         }
         case "done": {
           const notice = stopNotice(e.stop_reason);
-          const base = { ...s, running: false, requestId: null };
+          const base = { ...s, running: false, runningTeamId: null, requestId: null };
           if (!notice) return base;
           // 非正常结束（步数/预算/超时/循环上限）以前对用户完全静默，
           // 这里补一条居中的 system 提示说明为什么停。
@@ -328,7 +377,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
           };
         }
         case "error": {
-          return { ...s, running: false, requestId: null, error: e.message };
+          return { ...s, running: false, runningTeamId: null, requestId: null, error: e.message };
         }
         default:
           return s;
@@ -338,6 +387,12 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     if (e.kind === "done" || e.kind === "error") {
       forgetRuns(e.request_id);
       activeRequestId = null;
+    }
+
+    // 经理的正式回复落历史（空白回复在 set 里已被丢弃，这里同样跳过）。
+    if (e.kind === "manager_message" && e.text.trim()) {
+      const teamId = get().activeTeamId;
+      if (teamId) persistMessage(teamId, "manager", e.text, Date.now());
     }
   },
 

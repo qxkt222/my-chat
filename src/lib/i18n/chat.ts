@@ -169,6 +169,11 @@ export const chatMessages: Record<string, Record<string, string>> = {
   "chat.mcpCallFailed": { zh: "MCP 调用失败：", en: "MCP call failed: " },
   "chat.mcpEmptyResult": { zh: "(空结果)", en: "(empty result)" },
   "chat.mcpNone": { zh: "无", en: "none" },
+  "chat.toolUsage": {
+    zh: "用法：/tool <插件id>/<工具名> [参数JSON]",
+    en: "Usage: /tool <pluginId>/<tool> [argsJson]",
+  },
+  "chat.toolCallFailed": { zh: "插件工具调用失败：", en: "Plugin tool call failed: " },
   "chat.unknownCmd": {
     zh: "未知命令 /{cmd}，可用：{list}",
     en: "Unknown command /{cmd}. Available: {list}",

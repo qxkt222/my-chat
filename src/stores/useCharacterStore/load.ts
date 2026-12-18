@@ -2,6 +2,13 @@
 //
 // 一次读盘：角色卡、提示词预设、名册索引、Persona、全局/独立世界书。
 // 这是 store 里最长的一段；其余动作按角色/Persona/预设分组放在同目录其它文件。
+//
+// 并发口径（ops-update-contract §4 阶段 2）：互不依赖的读盘一律 Promise.all 并发，
+// 结果按下标/文件列表原顺序回收，保证与串行版本得到同一份 state。
+//   · 角色文件 / 预设文件 / 名册索引：同批并发
+//   · personas / active_persona_id / enabled_lorebooks / lorebook.json / lorebooks 目录：同批并发
+//   · 独立世界书文件：同批并发，按 listDir 顺序写入对象
+// 写迁移/索引重建仍保持串行原样（它们之间有先后依赖，且只在需要时落盘）。
 import type {
   CharacterBook,
   CharacterCard,
@@ -36,44 +43,67 @@ export function createCharacterLoadActions(set: CharacterSet): Pick<CharacterSta
           listDir(`${appDir}/characters`),
           listDir(`${appDir}/presets`),
         ]);
+
+        const charFiles = charNames.filter((f) => f.endsWith(".json"));
+        // ⚠️ 名册索引也住在 presets/ 下，它不是预设，必须跳过
+        const presetFiles = presetNames.filter(
+          (f) => f.endsWith(".json") && f !== ROSTER_INDEX_FILE
+        );
+
+        // 角色文件 / 预设文件 / 名册索引互不依赖：同批并发读取。
+        // 每个文件各自兜底（坏文件返回 null），Promise.all 的结果下标与文件列表一致，
+        // 回收时按原顺序遍历，所以 resolve 完成顺序不会打乱结果顺序。
+        const [characterResults, presetResults, rawIdx] = await Promise.all([
+          Promise.all(
+            charFiles.map(async (f): Promise<CharacterCard | null> => {
+              try {
+                const raw = await readFile(`${appDir}/characters/${f}`);
+                // 运行时校验：旧版本/手改文件缺字段时补默认值，坏字段丢弃而不是带到渲染层
+                const card = sanitizeCharacterCard(JSON.parse(raw));
+                if (card.id) return card;
+                logDiag(`character file has no usable id: ${f}`);
+                return null;
+              } catch {
+                return null; /* 坏文件跳过 */
+              }
+            })
+          ),
+          Promise.all(
+            presetFiles.map(async (f): Promise<PromptPreset | null> => {
+              try {
+                const raw = await readFile(`${appDir}/presets/${f}`);
+                return JSON.parse(raw) as PromptPreset;
+              } catch {
+                return null; /* skip */
+              }
+            })
+          ),
+          // 名册索引（包顺序 + 包内顺序）。缺失/损坏不在这里抛，交给下面退回空索引。
+          readFile(`${appDir}/presets/${ROSTER_INDEX_FILE}`).catch(() => null),
+        ]);
+
         const characters: CharacterCard[] = [];
-        for (const f of charNames) {
-          if (!f.endsWith(".json")) continue;
-          try {
-            const raw = await readFile(`${appDir}/characters/${f}`);
-            // 运行时校验：旧版本/手改文件缺字段时补默认值，坏字段丢弃而不是带到渲染层
-            const card = sanitizeCharacterCard(JSON.parse(raw));
-            if (card.id) characters.push(card);
-            else logDiag(`character file has no usable id: ${f}`);
-          } catch {
-            /* 坏文件跳过 */
-          }
+        for (const card of characterResults) {
+          if (card) characters.push(card);
         }
         const presets: PromptPreset[] = [...BUILTIN_PRESETS];
-        for (const f of presetNames) {
-          if (!f.endsWith(".json")) continue;
-          // ⚠️ 名册索引也住在 presets/ 下，它不是预设，必须跳过
-          if (f === ROSTER_INDEX_FILE) continue;
-          try {
-            const raw = await readFile(`${appDir}/presets/${f}`);
-            presets.push(JSON.parse(raw) as PromptPreset);
-          } catch {
-            /* skip */
-          }
+        for (const preset of presetResults) {
+          if (preset) presets.push(preset);
         }
         // 名册索引（包顺序 + 包内顺序）。缺失/损坏一律退回空索引，不让它挡住启动。
         let rosterIndex: PresetRosterIndex = emptyRosterIndex();
-        try {
-          const rawIdx = await readFile(`${appDir}/presets/${ROSTER_INDEX_FILE}`);
-          const parsed = JSON.parse(rawIdx) as Partial<PresetRosterIndex>;
-          rosterIndex = {
-            groupOrder: Array.isArray(parsed.groupOrder) ? parsed.groupOrder : [],
-            entryOrder:
-              parsed.entryOrder && typeof parsed.entryOrder === "object" ? parsed.entryOrder : {},
-            updated_at: typeof parsed.updated_at === "string" ? parsed.updated_at : "",
-          };
-        } catch {
-          /* 首次运行没有这个文件，正常 */
+        if (rawIdx !== null) {
+          try {
+            const parsed = JSON.parse(rawIdx) as Partial<PresetRosterIndex>;
+            rosterIndex = {
+              groupOrder: Array.isArray(parsed.groupOrder) ? parsed.groupOrder : [],
+              entryOrder:
+                parsed.entryOrder && typeof parsed.entryOrder === "object" ? parsed.entryOrder : {},
+              updated_at: typeof parsed.updated_at === "string" ? parsed.updated_at : "",
+            };
+          } catch {
+            /* 首次运行没有这个文件 / 文件损坏：保持空索引 */
+          }
         }
 
         // 索引重建：索引是「包顺序 + 包内顺序」的全局锚，缺了 UI 就没有稳定排序。
@@ -145,45 +175,60 @@ export function createCharacterLoadActions(set: CharacterSet): Pick<CharacterSta
         } catch {
           /* 索引写不进去不影响这一轮使用：内存里已经有可用顺序 */
         }
+
         // Persona 存 settings 树(JSON 数组)+ 全局激活 id;旧单值 lorebookId 迁移到数组
+        // 全局世界书(单一,兼容旧) + 多本世界书(按 id,Persona 可绑定) + 已启用的独立世界书
+        // 这五项互不依赖：一次 Promise.all 并发；各自独立兜底（失败退回默认值），
+        // 与原先各自的 try/catch 语义等价。
+        const [rawPersonas, rawActive, rawEnabled, rawGlobalLore, loreNames] = await Promise.all([
+          dbGetSetting("personas").catch(() => null),
+          dbGetSetting("active_persona_id").catch(() => null),
+          dbGetSetting("enabled_lorebooks").catch(() => null),
+          readFile(`${appDir}/lorebook.json`).catch(() => null),
+          listDir(`${appDir}/lorebooks`).catch((): string[] => []),
+        ]);
         let personas: Persona[] = [];
-        let activePersonaId = "";
         try {
-          const raw = await dbGetSetting("personas");
           // 逐字段校验 + 旧单值 lorebookId → 数组迁移（在 sanitizer 内完成）
-          if (raw) personas = sanitizePersonas(JSON.parse(raw));
-          const act = await dbGetSetting("active_persona_id");
-          activePersonaId = act || "";
-          if (activePersonaId && !personas.some((p) => p.id === activePersonaId))
-            activePersonaId = "";
+          if (rawPersonas) personas = sanitizePersonas(JSON.parse(rawPersonas));
         } catch {
           /* ignore */
         }
-        // 全局世界书(单一,兼容旧) + 多本世界书(按 id,Persona 可绑定)
+        let activePersonaId = rawActive || "";
+        if (activePersonaId && !personas.some((p) => p.id === activePersonaId))
+          activePersonaId = "";
+
         let globalLorebook: CharacterBook = { entries: [] };
-        const lorebooks: Record<string, CharacterBook> = {};
         try {
-          const raw = await readFile(`${appDir}/lorebook.json`);
-          globalLorebook = sanitizeCharacterBook(JSON.parse(raw));
+          if (rawGlobalLore !== null) {
+            globalLorebook = sanitizeCharacterBook(JSON.parse(rawGlobalLore));
+          }
         } catch {
           /* 首次无文件 */
         }
-        const loreNames = await listDir(`${appDir}/lorebooks`).catch(() => [] as string[]);
-        for (const f of loreNames) {
-          if (!f.endsWith(".json")) continue;
-          try {
-            const id = f.replace(/\.json$/, "");
-            const raw = await readFile(`${appDir}/lorebooks/${f}`);
-            lorebooks[id] = sanitizeCharacterBook(JSON.parse(raw));
-          } catch {
-            /* skip */
-          }
+
+        // 世界书文件并发读、按 listDir 原顺序写入 lorebooks（对象键顺序稳定）
+        const loreFiles = loreNames.filter((f) => f.endsWith(".json"));
+        const loreResults = await Promise.all(
+          loreFiles.map(async (f): Promise<[string, CharacterBook] | null> => {
+            try {
+              const id = f.replace(/\.json$/, "");
+              const raw = await readFile(`${appDir}/lorebooks/${f}`);
+              return [id, sanitizeCharacterBook(JSON.parse(raw))];
+            } catch {
+              return null; /* skip */
+            }
+          })
+        );
+        const lorebooks: Record<string, CharacterBook> = {};
+        for (const entry of loreResults) {
+          if (entry) lorebooks[entry[0]] = entry[1];
         }
+
         // 已启用的独立世界书(settings 持久化,可多本同时生效)
         let enabledLorebookIds: string[] = [];
         try {
-          const raw = await dbGetSetting("enabled_lorebooks");
-          if (raw) enabledLorebookIds = sanitizeStringArray(JSON.parse(raw));
+          if (rawEnabled) enabledLorebookIds = sanitizeStringArray(JSON.parse(rawEnabled));
         } catch {
           /* ignore */
         }

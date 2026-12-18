@@ -1,9 +1,16 @@
 import { useState } from "react";
+import clsx from "clsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { UserRound, Plus, Trash2, Star, ImagePlus } from "lucide-react";
+import { UserRound, Plus, Trash2, Star, ImagePlus, Pencil } from "lucide-react";
 import { useCharacterStore } from "@/stores/useCharacterStore";
 import { useT } from "@/lib/i18n";
 import { pickFile, readFileBytes, writeFileBytes, getAppDir } from "@/lib/tauri";
+import { askConfirm } from "@/components/ui/ConfirmDialog";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { Persona } from "@/types";
 
 /** 用户自己的角色扮演(酒馆 Persona):多 persona + 头像 + 全局激活 */
@@ -35,6 +42,12 @@ export function PersonaManager() {
     setEditing(null);
   };
 
+  const removePersona = async (p: Persona) => {
+    if (!(await askConfirm(`确定删除人设「${p.name}」？`))) return;
+    await store.removePersona(p.id);
+    if (editing?.id === p.id) setEditing(null);
+  };
+
   const setAvatar = async (p: Persona) => {
     const path = await pickFile("图片", ["png", "jpg", "jpeg", "webp"]);
     if (!path) return;
@@ -46,106 +59,100 @@ export function PersonaManager() {
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-1.5">
-        <UserRound className="w-4 h-4 text-primary" />
-        <span className="text-sm font-semibold">{t("persona.title")}</span>
-        <span className="text-[10px] text-muted-foreground">{t("persona.subtitle")}</span>
+    <div className="space-y-sp-3">
+      <div className="flex flex-wrap items-center gap-sp-2">
+        <UserRound className="h-4 w-4 text-blue-500" />
+        <span className="text-fs-15 font-semibold text-ink">{t("persona.title")}</span>
+        <span className="truncate text-fs-11 text-ink-mute">{t("persona.subtitle")}</span>
         <div className="flex-1" />
-        <button
-          onClick={openNew}
-          className="px-2 py-1 text-[11px] rounded border border-input hover:bg-muted flex items-center gap-1"
-        >
-          <Plus className="w-3 h-3" /> {t("persona.new")}
-        </button>
+        <Button size="sm" variant="ghost" icon={<Plus className="h-3.5 w-3.5" />} onClick={openNew}>
+          {t("persona.new")}
+        </Button>
       </div>
 
-      <div className="flex gap-2 flex-wrap">
-        {store.personas.map((p) => (
-          <div
-            key={p.id}
-            className={`flex items-center gap-2 px-2 py-1.5 rounded-md border text-xs ${store.activePersonaId === p.id ? "border-primary bg-primary/10" : "border-border bg-card"}`}
-          >
-            <button
-              onClick={() => setAvatar(p)}
-              title={t("persona.avatar")}
-              className="w-6 h-6 rounded-full overflow-hidden bg-muted shrink-0 flex items-center justify-center hover:opacity-80"
-            >
-              {p.avatarPath ? (
-                <img
-                  src={convertFileSrc(p.avatarPath)}
-                  alt={p.name}
-                  className="w-full h-full object-cover"
+      {store.personas.length === 0 ? (
+        <EmptyState
+          icon={<UserRound className="h-6 w-6" />}
+          title={t("persona.empty")}
+          description="创建一个人设，角色扮演里的 {{user}} 就是 TA"
+        />
+      ) : (
+        <div className="grid gap-sp-2 sm:grid-cols-2">
+          {store.personas.map((p) => {
+            const active = store.activePersonaId === p.id;
+            return (
+              <div
+                key={p.id}
+                className={clsx(
+                  "flex items-center gap-sp-2 rounded-[var(--radius-md)] border px-sp-2 py-sp-2",
+                  active ? "border-blue-200 bg-blue-50" : "border-line bg-surface"
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => void setAvatar(p)}
+                  title={t("persona.avatar")}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-2 hover:opacity-80"
+                >
+                  {p.avatarPath ? (
+                    <img
+                      src={convertFileSrc(p.avatarPath)}
+                      alt={p.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <ImagePlus className="h-3.5 w-3.5 text-ink-mute" />
+                  )}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-fs-12 font-medium text-ink">{p.name}</div>
+                  <div className="truncate text-fs-11 text-ink-mute">{p.description || "—"}</div>
+                </div>
+                <IconButton
+                  size="sm"
+                  icon={<Star className={clsx("h-3.5 w-3.5", active && "text-warning")} />}
+                  label={t("persona.activate")}
+                  onClick={() => void store.setActivePersona(p.id)}
                 />
-              ) : (
-                <ImagePlus className="w-3 h-3 text-muted-foreground" />
-              )}
-            </button>
-            <div className="min-w-0">
-              <div className="font-medium truncate max-w-[120px]">{p.name}</div>
-              <div className="text-[10px] text-muted-foreground truncate max-w-[120px]">
-                {p.description || "—"}
+                <IconButton
+                  size="sm"
+                  icon={<Pencil className="h-3.5 w-3.5" />}
+                  label={t("memory.edit")}
+                  onClick={() => openEdit(p)}
+                />
+                <IconButton
+                  size="sm"
+                  icon={<Trash2 className="h-3.5 w-3.5" />}
+                  label={t("memory.delete")}
+                  className="hover:text-danger"
+                  onClick={() => void removePersona(p)}
+                />
               </div>
-            </div>
-            <button
-              onClick={() => store.setActivePersona(p.id)}
-              title={t("persona.activate")}
-              className={`p-0.5 rounded ${store.activePersonaId === p.id ? "text-yellow-400" : "text-muted-foreground hover:text-yellow-400"}`}
-            >
-              <Star className="w-3 h-3" />
-            </button>
-            <button
-              onClick={() => openEdit(p)}
-              title={t("memory.edit")}
-              className="p-0.5 rounded hover:bg-muted text-muted-foreground"
-            >
-              <span className="text-[10px]">✎</span>
-            </button>
-            <button
-              onClick={() => store.removePersona(p.id)}
-              title={t("memory.delete")}
-              className="p-0.5 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive"
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
-          </div>
-        ))}
-        {store.personas.length === 0 && (
-          <p className="text-[11px] text-muted-foreground">{t("persona.empty")}</p>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {editing && (
-        <div className="mt-2 p-3 rounded-md border border-border bg-muted/30 space-y-2">
-          <div className="flex gap-2">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("persona.name")}
-              className="flex-1 px-2 py-1.5 text-xs bg-background border border-input rounded"
-            />
-          </div>
-          <textarea
+        <div className="space-y-sp-2 rounded-[var(--radius-md)] border border-line bg-surface-2/40 p-sp-3">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("persona.name")}
+          />
+          <Textarea
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
             rows={3}
             placeholder={t("persona.descPlaceholder")}
-            className="w-full px-2 py-1.5 text-xs bg-background border border-input rounded resize-none"
           />
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setEditing(null)}
-              className="px-3 py-1 text-xs rounded border border-input hover:bg-muted"
-            >
+          <div className="flex justify-end gap-sp-2">
+            <Button variant="ghost" onClick={() => setEditing(null)}>
               {t("settings.cancel")}
-            </button>
-            <button
-              onClick={save}
-              disabled={!name.trim()}
-              className="px-3 py-1 text-xs rounded bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
-            >
+            </Button>
+            <Button onClick={() => void save()} disabled={!name.trim()}>
               {t("settings.save")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

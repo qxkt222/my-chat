@@ -96,16 +96,7 @@ const H = vi.hoisted(() => {
     samplerPresets: [],
     loaded: true,
   });
-  const appModeBox = mk({ tavernSubMode: "rp", setTavernSubMode: () => {} });
-  const simBox = mk({
-    conversations: [],
-    activeId: null,
-    isStreaming: false,
-    getActive: () => undefined,
-    load: async () => {},
-  });
-
-  return { mk, tavernBox, tavernLoad, characterBox, settingsBox, appModeBox, simBox };
+  return { mk, tavernBox, tavernLoad, characterBox, settingsBox };
 });
 
 // tauri 桥替身(子组件/工具模块在模块初始化时可能触达)
@@ -140,10 +131,6 @@ vi.mock("@/stores/useCharacterStore", async () => ({
 vi.mock("@/stores/useSettingsStore", async () => ({
   useSettingsStore: await hookFor(H.settingsBox),
 }));
-vi.mock("@/stores/useAppModeStore", async () => ({ useAppModeStore: await hookFor(H.appModeBox) }));
-vi.mock("@/stores/useSimulationStore", async () => ({
-  useSimulationStore: await hookFor(H.simBox),
-}));
 
 import { TavernView } from "./TavernView";
 import { t } from "@/lib/i18n";
@@ -164,6 +151,71 @@ describe("TavernView 挂载加载", () => {
     await sleep(150);
 
     expect(H.tavernLoad.mock.calls.length).toBe(1);
+  });
+});
+
+describe("TavernView 角色侧栏可折叠", () => {
+  it("收起后变窄条，点击展开恢复", () => {
+    render(<TavernView onOpenSettings={() => {}} />);
+
+    fireEvent.click(screen.getByLabelText("收起角色侧栏"));
+    expect(screen.queryByText(t("tavern.groupNew"))).toBeNull();
+
+    fireEvent.click(screen.getByLabelText("展开角色侧栏"));
+    expect(screen.getByText(t("tavern.groupNew"))).toBeTruthy();
+  });
+});
+
+describe("ContextViewer 世界书来源", () => {
+  it("按会话绑定的 character_id 查角色卡，而不是拿会话 id 当角色 id", () => {
+    const card = {
+      id: "char1",
+      specVersion: "2",
+      name: "测试角色",
+      description: "描述",
+      personality: "性格",
+      scenario: "场景",
+      first_mes: "",
+      mes_example: "",
+      creator_notes: "",
+      system_prompt: "",
+      post_history_instructions: "",
+      alternate_greetings: [],
+      tags: [],
+      creator: "",
+      character_version: "",
+      avatarPath: "",
+      created_at: "",
+      updated_at: "",
+      character_book: {
+        entries: [{ keys: ["秘境"], content: "龙之谷秘境", insertion_order: 0, enabled: true }],
+      },
+    };
+    const conv = {
+      id: "conv-1", // 故意与 character_id 不同
+      character_id: "char1",
+      character_name: "测试角色",
+      title: "测试会话",
+      created_at: "",
+      updated_at: "",
+      messages: [{ id: "m1", role: "user", content: "关于秘境", timestamp: "" }],
+    };
+    H.characterBox.set({
+      characters: [card],
+      globalLorebook: { entries: [] },
+      lorebooks: {},
+      presets: [],
+    });
+    H.tavernBox.set({
+      conversations: [conv],
+      activeId: "conv-1",
+      getActive: () => conv,
+    });
+
+    const { container } = render(<TavernView onOpenSettings={() => {}} />);
+    fireEvent.click(screen.getByTitle(t("context.title")));
+
+    expect(container.textContent).toContain("龙之谷秘境");
   });
 });
 

@@ -1,71 +1,74 @@
 // @vitest-environment jsdom
 //
-// StatusBar 的工作子模式显示规则(对话 / 工作):
-//   1. 工作模式:子模式是更高层,先显示;翻译/绘图工作区是具体视图,附在其后;
-//      纯对话区(view=chat)不重复显示视图名。
-//   2. 酒馆模式:只显示酒馆子模式(角色扮演/推演),不受工作子模式影响。
+// 新状态栏（B1）：就绪/运行中两态，左=当前面板，中=运行中任务，右=快捷键提示。
+// 文案用 key 断言（i18n mock），避免中英文案变化影响测试。
 
-import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.resolve()) }));
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
+vi.mock("@/lib/i18n", () => ({
+  useT: () => (key: string) => key,
+  t: (key: string) => key,
+}));
 
 import { StatusBar } from "./StatusBar";
-import { useAppModeStore } from "@/stores/useAppModeStore";
-import { useViewStore } from "@/stores/useViewStore";
+import { useNavStore } from "@/router/useNavStore";
+import { usePluginRuntimeStore } from "@/stores/usePluginRuntimeStore";
+import { useChatStore } from "@/stores/useChatStore";
+import { useSimulationStore } from "@/stores/useSimulationStore";
+import { useTavernStore } from "@/stores/useTavernStore";
+import { useTeamStore } from "@/stores/useTeamStore";
 
-function statusText(): string {
+function footerText(): string {
   const footer = document.querySelector("footer");
   if (!footer) throw new Error("StatusBar 应渲染 footer");
   return footer.textContent || "";
 }
 
 beforeEach(() => {
-  useAppModeStore.setState({ mode: "work", workSubMode: "work", tavernSubMode: "rp" });
-  useViewStore.setState({ view: "chat" });
+  usePluginRuntimeStore.setState({
+    enabled: {},
+    status: {},
+    errors: {},
+    pendingRestart: {},
+    initialized: false,
+  });
+  useNavStore.setState({ panel: "chat", params: {} });
+  useChatStore.setState({ isStreaming: false });
+  useTavernStore.setState({ isStreaming: false });
+  useSimulationStore.setState({ isStreaming: false });
+  useTeamStore.setState({ running: false });
 });
 
 afterEach(cleanup);
 
-describe("StatusBar 工作子模式", () => {
-  it("工作模式 + 工作子模式 + 对话视图 → 只显示「工作」", () => {
+describe("StatusBar 两态", () => {
+  it("就绪：状态点 + 当前面板 + 快捷键提示，无运行中任务", () => {
     render(<StatusBar />);
-    expect(statusText()).toContain("就绪 · 工作");
-    expect(statusText()).not.toContain("对话");
+    expect(footerText()).toContain("status.ready");
+    expect(footerText()).toContain("header.chat");
+    expect(footerText()).toContain("status.paletteHint");
+    expect(footerText()).not.toContain("activity.streaming");
+    expect(footerText()).not.toContain("activity.teamRun");
   });
 
-  it("工作模式 + 对话子模式 + 对话视图 → 只显示「对话」", () => {
-    useAppModeStore.setState({ workSubMode: "chat" });
+  it("运行中：流式生成显示「生成中」与任务条目", () => {
+    useChatStore.setState({ isStreaming: true });
     render(<StatusBar />);
-    expect(statusText()).toContain("就绪 · 对话");
+    expect(footerText()).toContain("status.generating");
+    expect(footerText()).toContain("activity.streaming");
   });
 
-  it("工作模式 + 对话子模式 + 翻译视图 → 子模式在前,视图名在后", () => {
-    useAppModeStore.setState({ workSubMode: "chat" });
-    useViewStore.setState({ view: "translation" });
+  it("运行中：团队 run 显示对应条目", () => {
+    useTeamStore.setState({ running: true });
     render(<StatusBar />);
-    expect(statusText()).toContain("对话 · 翻译工作区");
+    expect(footerText()).toContain("status.generating");
+    expect(footerText()).toContain("activity.teamRun");
   });
 
-  it("工作模式 + 工作子模式 + 绘图视图 → 子模式在前,视图名在后", () => {
-    useViewStore.setState({ view: "drawing" });
+  it("切换面板后显示新面板名称", () => {
+    useNavStore.setState({ panel: "models", params: {} });
     render(<StatusBar />);
-    expect(statusText()).toContain("工作 · 绘图工作区");
-  });
-
-  it("酒馆模式只显示酒馆子模式,不受工作子模式影响", () => {
-    useAppModeStore.setState({ mode: "tavern", workSubMode: "chat", tavernSubMode: "simulate" });
-    useViewStore.setState({ view: "drawing" });
-    render(<StatusBar />);
-    expect(statusText()).toContain("就绪 · 推演");
-    expect(statusText()).not.toContain("对话");
-    expect(statusText()).not.toContain("绘图");
-  });
-
-  it("酒馆模式 + 角色扮演子模式 → 显示「角色扮演」", () => {
-    useAppModeStore.setState({ mode: "tavern", tavernSubMode: "rp" });
-    render(<StatusBar />);
-    expect(statusText()).toContain("就绪 · 角色扮演");
+    expect(footerText()).toContain("nav.models");
   });
 });

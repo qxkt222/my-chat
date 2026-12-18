@@ -1,7 +1,8 @@
-import { FlaskConical, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import { FlaskConical, PanelLeftClose, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { askConfirm } from "@/components/ui/ConfirmDialog";
 import type { SimType, SimulationConversation } from "@/types";
+import { SIM_TYPE_LABEL } from "./presets";
 
 export interface SimulationSidebarProps {
   conversations: SimulationConversation[];
@@ -13,6 +14,8 @@ export interface SimulationSidebarProps {
   onOpenSettings: () => void;
   onSelect: (id: string) => void;
   onDelete: (id: string) => Promise<void>;
+  /** 折叠成窄条（240px → 40px） */
+  onCollapse: () => void;
 }
 
 /** 左栏:推演会话列表(按类型分组)。 */
@@ -26,21 +29,31 @@ export function SimulationSidebar({
   onOpenSettings,
   onSelect,
   onDelete,
+  onCollapse,
 }: SimulationSidebarProps) {
   const t = useT();
 
   return (
-    <aside className="w-60 bg-card border-r border-border flex flex-col shrink-0">
+    <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
       <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5">
-        <FlaskConical className="w-4 h-4 text-primary" />
+        <FlaskConical className="w-4 h-4 text-blue-500" />
         <span className="text-sm font-semibold">{t("sim.title")}</span>
         <div className="flex-1" />
         <button
           onClick={onOpenSettings}
           title={t("sim.manage")}
-          className="p-1 rounded hover:bg-muted text-muted-foreground"
+          className="p-1 rounded hover:bg-surface-2 text-ink-mute"
         >
           <Settings2 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onCollapse}
+          title="收起推演侧栏"
+          aria-label="收起推演侧栏"
+          className="p-1 rounded hover:bg-surface-2 text-ink-mute"
+        >
+          <PanelLeftClose className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -85,11 +98,11 @@ export function SimulationSidebar({
                     type === "story"
                       ? "bg-primary/10 text-primary"
                       : type === "sandbox"
-                        ? "bg-emerald-500/10 text-emerald-500"
-                        : "bg-amber-500/10 text-amber-500"
+                        ? "bg-success-bg text-success"
+                        : "bg-warning-bg text-warning"
                   }`}
                 >
-                  {t(`sim.type.${type}`)}
+                  {SIM_TYPE_LABEL[type]}
                 </span>
               </div>
               {convs.map((c) => (

@@ -16,7 +16,7 @@
 //   - 只断言能力纯函数也不够——发送路径可能根本没用它。
 // 因此这里 mock 掉 tauri，渲染组件、点真实按钮、再检查 sendMessage 的四个实参。
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from "vitest";
 import { act } from "react";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 
@@ -38,16 +38,16 @@ vi.mock("@/lib/tauri", async (importOriginal) => {
 });
 
 import { ChatInput, capabilitiesFor } from "./ChatInput";
-import { useAppModeStore } from "@/stores/useAppModeStore";
 import { useChatStore } from "@/stores/useChatStore";
 import { useConversationStore } from "@/stores/useConversationStore";
 import { useKnowledgeStore } from "@/stores/useKnowledgeStore";
 import { useMemoryStore } from "@/stores/useMemoryStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useSkillStore } from "@/stores/useSkillStore";
+import { usePluginRuntimeStore } from "@/stores/usePluginRuntimeStore";
+import { registerBuiltin } from "@/plugins/registry";
 import { t } from "@/lib/i18n";
 import type { KnowledgeBase, Message, ModelConfig, ProjectInstruction, Skill } from "@/types";
-
 /** sendMessage 的四元组实参（断言 payload 用） */
 type SendArgs = [string, ModelConfig[], string | undefined, string | undefined];
 
@@ -108,11 +108,10 @@ const MCP_SERVER = {
   created_at: "2026-10-23T00:00:00.000Z",
 };
 
-function setMode(mode: "work" | "tavern", workSubMode: "work" | "chat") {
-  // workSubMode 由 useAppModeStore 提供（另一个代理负责）；这里用 setState 注入，
-  // 使本文件只依赖公开契约，不依赖 store 内部实现。
+function setWorkSubMode(workSubMode: "work" | "chat") {
+  // 子模式的单一来源是会话 store；这里用 setState 注入，使本文件只依赖公开契约。
   act(() => {
-    useAppModeStore.setState({ mode, workSubMode } as never);
+    useConversationStore.setState({ workSubMode } as never);
   });
 }
 
@@ -138,9 +137,7 @@ function seedConversation() {
   } as never);
 }
 
-function setup(
-  opts: { mode?: "work" | "tavern"; workSubMode?: "work" | "chat"; skills?: Skill[] } = {}
-) {
+function setup(opts: { workSubMode?: "work" | "chat"; skills?: Skill[] } = {}) {
   const sendMessage = vi.fn();
   const addMessage = vi.fn<(convId: string, msg: Message) => Promise<void>>();
   sendMessage.mockResolvedValue(undefined);
@@ -166,7 +163,7 @@ function setup(
     addMessage,
   } as never);
 
-  setMode(opts.mode ?? "work", opts.workSubMode ?? "work");
+  setWorkSubMode(opts.workSubMode ?? "work");
 
   render(<ChatInput />);
   return { sendMessage, addMessage };
@@ -215,22 +212,17 @@ describe("capabilitiesFor —— 能力裁剪矩阵", () => {
   };
 
   it("工作子模式 = 全能力", () => {
-    expect(capabilitiesFor("work", "work")).toEqual(full);
+    expect(capabilitiesFor("work")).toEqual(full);
   });
 
   it("对话子模式 = 技能/知识库/MCP 受限可用，无项目指令与多模型对比", () => {
-    expect(capabilitiesFor("work", "chat")).toEqual(lite);
-  });
-
-  it("酒馆模式不受工作子模式影响（即使残留 chat 也按全能力）", () => {
-    expect(capabilitiesFor("tavern", "chat")).toEqual(full);
-    expect(capabilitiesFor("tavern", "work")).toEqual(full);
+    expect(capabilitiesFor("chat")).toEqual(lite);
   });
 });
 
 describe("对话子模式：UI 入口", () => {
   it("技能 / 知识库入口保留；多模型对比 / 包装器隐藏", () => {
-    setup({ mode: "work", workSubMode: "chat" });
+    setup({ workSubMode: "chat" });
     expect(screen.getByTitle(t("chat.skillPick"))).toBeTruthy();
     expect(screen.getByTitle(t("chat.ragOff"))).toBeTruthy();
     expect(screen.queryByTitle(t("chat.compareTitle"))).toBeNull();
@@ -240,24 +232,17 @@ describe("对话子模式：UI 入口", () => {
   });
 
   it("工作子模式仍显示全部入口", () => {
-    setup({ mode: "work", workSubMode: "work" });
+    setup({ workSubMode: "work" });
     expect(screen.getByTitle(t("chat.skillPick"))).toBeTruthy();
     expect(screen.getByTitle(t("chat.ragOff"))).toBeTruthy();
     expect(screen.getByTitle(t("chat.compareTitle"))).toBeTruthy();
     expect(screen.getByTitle(t("chat.wrapper"))).toBeTruthy();
   });
-
-  it("酒馆模式（残留 chat 子模式）仍显示全部入口", () => {
-    setup({ mode: "tavern", workSubMode: "chat" });
-    expect(screen.getByTitle(t("chat.skillPick"))).toBeTruthy();
-    expect(screen.getByTitle(t("chat.ragOff"))).toBeTruthy();
-    expect(screen.getByTitle(t("chat.compareTitle"))).toBeTruthy();
-  });
 });
 
 describe("对话子模式：技能过滤", () => {
   it("技能选择器只列 lite_enabled=true 的技能", () => {
-    setup({ mode: "work", workSubMode: "chat", skills: [SKILL, SKILL_LITE] });
+    setup({ workSubMode: "chat", skills: [SKILL, SKILL_LITE] });
     fireEvent.click(screen.getByTitle(t("chat.skillPick")));
 
     expect(screen.getByText("SkillLite")).toBeTruthy();
@@ -265,7 +250,7 @@ describe("对话子模式：技能过滤", () => {
   });
 
   it("工作模式技能选择器仍列出全部技能", () => {
-    setup({ mode: "work", workSubMode: "work", skills: [SKILL, SKILL_LITE] });
+    setup({ workSubMode: "work", skills: [SKILL, SKILL_LITE] });
     fireEvent.click(screen.getByTitle(t("chat.skillPick")));
 
     expect(screen.getByText("SkillA")).toBeTruthy();
@@ -274,7 +259,6 @@ describe("对话子模式：技能过滤", () => {
 
   it("选中的 lite 技能会注入系统提示词", async () => {
     const { sendMessage } = setup({
-      mode: "work",
       workSubMode: "chat",
       skills: [SKILL, SKILL_LITE],
     });
@@ -290,12 +274,12 @@ describe("对话子模式：技能过滤", () => {
   });
 
   it("从工作模式切到对话后，残留的非 lite 技能不发送（预览也隐藏）", async () => {
-    const { sendMessage } = setup({ mode: "work", workSubMode: "work", skills: [SKILL] });
+    const { sendMessage } = setup({ workSubMode: "work", skills: [SKILL] });
     fireEvent.click(screen.getByTitle(t("chat.skillPick")));
     fireEvent.click(screen.getByText("SkillA"));
     expect(screen.getByText(t("chat.skillPreview", { name: "SkillA" }))).toBeTruthy();
 
-    setMode("work", "chat");
+    setWorkSubMode("chat");
     expect(screen.queryByText(t("chat.skillPreview", { name: "SkillA" }))).toBeNull();
 
     await typeAndSend("hi");
@@ -308,7 +292,7 @@ describe("对话子模式：技能过滤", () => {
 
 describe("对话子模式：@ 菜单", () => {
   it("只列 lite 技能；知识库分组恢复显示", () => {
-    setup({ mode: "work", workSubMode: "chat", skills: [SKILL, SKILL_LITE] });
+    setup({ workSubMode: "chat", skills: [SKILL, SKILL_LITE] });
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "@" } });
 
@@ -318,7 +302,7 @@ describe("对话子模式：@ 菜单", () => {
   });
 
   it("工作模式下列出全部技能与知识库", () => {
-    setup({ mode: "work", workSubMode: "work", skills: [SKILL, SKILL_LITE] });
+    setup({ workSubMode: "work", skills: [SKILL, SKILL_LITE] });
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "@" } });
 
@@ -330,7 +314,7 @@ describe("对话子模式：@ 菜单", () => {
 
 describe("对话子模式：发送 payload", () => {
   it("知识库 RAG 恢复可用：检索结果照常注入", async () => {
-    const { sendMessage } = setup({ mode: "work", workSubMode: "chat" });
+    const { sendMessage } = setup({ workSubMode: "chat" });
     mocks.ragSearch.mockResolvedValue([
       { chunk_id: "c1", content: "KB_CONTENT", score: 0.9, kb_name: "kb", file_name: "a.md" },
     ]);
@@ -348,7 +332,7 @@ describe("对话子模式：发送 payload", () => {
   });
 
   it("从工作模式挂起的对比模型/知识库开关切到对话后：对比不带，知识库照常检索", async () => {
-    const { sendMessage } = setup({ mode: "work", workSubMode: "work" });
+    const { sendMessage } = setup({ workSubMode: "work" });
     mocks.ragSearch.mockResolvedValue([
       { chunk_id: "c1", content: "KB_CONTENT", score: 0.9, kb_name: "kb", file_name: "a.md" },
     ]);
@@ -357,7 +341,7 @@ describe("对话子模式：发送 payload", () => {
     fireEvent.click(screen.getByTitle(t("chat.compareTitle")));
     fireEvent.click(screen.getByText(/m2/));
 
-    setMode("work", "chat");
+    setWorkSubMode("chat");
     expect(screen.getByText(t("chat.ragMode"))).toBeTruthy();
 
     await typeAndSend("你好");
@@ -372,7 +356,7 @@ describe("对话子模式：发送 payload", () => {
 
 describe("对话子模式：/mcp 白名单", () => {
   it("白名单命中时执行真实 MCP 调用（用 server.id 匹配）", async () => {
-    const { addMessage } = setup({ mode: "work", workSubMode: "chat" });
+    const { addMessage } = setup({ workSubMode: "chat" });
     seedConversation();
     mocks.mcpListLiteTools.mockResolvedValue([["srv-1", "t1"]]);
 
@@ -387,7 +371,7 @@ describe("对话子模式：/mcp 白名单", () => {
   });
 
   it("白名单为空时每一步都被拒绝并给出明确提示，且不发起 MCP 调用", async () => {
-    const { addMessage } = setup({ mode: "work", workSubMode: "chat" });
+    const { addMessage } = setup({ workSubMode: "chat" });
     seedConversation();
     mocks.mcpListLiteTools.mockResolvedValue([]);
 
@@ -404,7 +388,7 @@ describe("对话子模式：/mcp 白名单", () => {
   });
 
   it("server.id 与显示名不同也不能被名字蒙混过关", async () => {
-    const { addMessage } = setup({ mode: "work", workSubMode: "chat" });
+    const { addMessage } = setup({ workSubMode: "chat" });
     seedConversation();
     // 白名单里写的是显示名 → 不应命中（契约以 server.id 为准）
     mocks.mcpListLiteTools.mockResolvedValue([["Srv", "t1"]]);
@@ -420,7 +404,6 @@ describe("对话子模式：技能绑定的 MCP 工具受白名单约束", () =>
 
   it("白名单为空：不调用工具，把拒绝原因写进上下文", async () => {
     const { sendMessage } = setup({
-      mode: "work",
       workSubMode: "chat",
       skills: [skillWithTool],
     });
@@ -438,7 +421,6 @@ describe("对话子模式：技能绑定的 MCP 工具受白名单约束", () =>
 
   it("白名单命中：工具结果注入上下文", async () => {
     const { sendMessage } = setup({
-      mode: "work",
       workSubMode: "chat",
       skills: [skillWithTool],
     });
@@ -457,7 +439,7 @@ describe("对话子模式：技能绑定的 MCP 工具受白名单约束", () =>
 
 describe("工作子模式：全能力行为不变", () => {
   it("项目指令 + 知识库检索 + 多模型对比都照旧生效", async () => {
-    const { sendMessage } = setup({ mode: "work", workSubMode: "work" });
+    const { sendMessage } = setup({ workSubMode: "work" });
     mocks.ragSearch.mockResolvedValue([
       { chunk_id: "c1", content: "KB_CONTENT", score: 0.9, kb_name: "kb", file_name: "a.md" },
     ]);
@@ -477,7 +459,7 @@ describe("工作子模式：全能力行为不变", () => {
   });
 
   it("技能提示词覆盖项目指令（技能仍可在工作模式选用）", async () => {
-    const { sendMessage } = setup({ mode: "work", workSubMode: "work" });
+    const { sendMessage } = setup({ workSubMode: "work" });
     fireEvent.click(screen.getByTitle(t("chat.skillPick")));
     fireEvent.click(screen.getByText("SkillA"));
 
@@ -491,27 +473,13 @@ describe("工作子模式：全能力行为不变", () => {
   });
 
   it("/mcp 不受白名单约束（不查询 lite 白名单）", async () => {
-    const { addMessage } = setup({ mode: "work", workSubMode: "work" });
+    const { addMessage } = setup({ workSubMode: "work" });
     seedConversation();
 
     await typeAndSend("/mcp Srv t1");
     await waitFor(() => expect(addMessage).toHaveBeenCalledTimes(2));
     expect(mocks.mcpListLiteTools).not.toHaveBeenCalled();
     expect(mocks.mcpCallTool).toHaveBeenCalledWith("srv-1", "t1", {}, "work");
-  });
-});
-
-describe("酒馆模式：逻辑完全不动", () => {
-  it("即使 workSubMode 残留 chat，注入与按钮仍按全能力", async () => {
-    const { sendMessage } = setup({ mode: "tavern", workSubMode: "chat" });
-    expect(screen.getByTitle(t("chat.skillPick"))).toBeTruthy();
-
-    await typeAndSend("酒馆");
-    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
-
-    const [, targetModels, systemPrompt] = sentArgs(sendMessage);
-    expect(systemPrompt).toContain("PROJECT_RULE");
-    expect(targetModels).toHaveLength(1);
   });
 });
 
@@ -529,5 +497,170 @@ describe("上下文压缩中：输入入口收口（T-019）", () => {
     fireEvent.change(box, { target: { value: "压缩期间发送" } });
     fireEvent.click(screen.getByTitle(t("chat.sendTitle")));
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("插件模型工具扩展点（契约 §4.4）", () => {
+  const say = vi.fn(async (args: unknown) => `echo:${JSON.stringify(args)}`);
+
+  beforeAll(() => {
+    registerBuiltin({
+      manifest: {
+        schemaVersion: 2,
+        id: "echo-plugin",
+        name: "Echo",
+        version: "1.0.0",
+        category: "work",
+        scope: { level: "top", top: "work" },
+        tools: [{ name: "say", description: "echo", parameters: {}, execute: say }],
+      },
+    });
+  });
+
+  beforeEach(() => {
+    say.mockClear();
+    // 上一条「上下文压缩中」用例会残留 compressingConvIds，先清掉避免影响本组发送链路
+    useChatStore.setState({ compressingConvIds: [] } as never);
+    usePluginRuntimeStore.setState({
+      enabled: {},
+      status: {},
+      errors: {},
+      pendingRestart: {},
+    });
+  });
+
+  afterEach(() => {
+    usePluginRuntimeStore.setState({
+      enabled: {},
+      status: {},
+      errors: {},
+      pendingRestart: {},
+    });
+  });
+
+  it("技能 tools_json 的 plugin/ 引用：调用插件工具并注入 systemPrompt", async () => {
+    const skill: Skill = {
+      ...SKILL,
+      tools_json: JSON.stringify(['plugin/echo-plugin/say {"text":"hi"}']),
+    };
+    const { sendMessage } = setup({ skills: [skill] });
+    fireEvent.click(screen.getByTitle(t("chat.skillPick")));
+    fireEvent.click(screen.getByText("SkillA"));
+
+    await typeAndSend("hi");
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+
+    expect(say).toHaveBeenCalledWith(
+      { text: "hi" },
+      expect.objectContaining({ navigate: expect.any(Function), notify: expect.any(Function) })
+    );
+    const [, , systemPrompt] = sentArgs(sendMessage);
+    expect(systemPrompt).toContain("【工具 echo-plugin/say】");
+    expect(systemPrompt).toContain('echo:{"text":"hi"}');
+  });
+
+  it("plugin/ 工具调用失败：写「调用失败」进上下文但不中断发送", async () => {
+    say.mockRejectedValueOnce(new Error("boom"));
+    const skill: Skill = {
+      ...SKILL,
+      tools_json: JSON.stringify(["plugin/echo-plugin/say"]),
+    };
+    const { sendMessage } = setup({ skills: [skill] });
+    fireEvent.click(screen.getByTitle(t("chat.skillPick")));
+    fireEvent.click(screen.getByText("SkillA"));
+
+    await typeAndSend("hi");
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+
+    expect(say).toHaveBeenCalledWith({}, expect.any(Object));
+    const [, , systemPrompt] = sentArgs(sendMessage);
+    expect(systemPrompt).toContain("【工具 echo-plugin/say】调用失败: Error: boom");
+  });
+
+  it("仅绑定 plugin/ 工具时不调用 mcpListServers；mcpListServers reject 也不影响插件工具", async () => {
+    mocks.mcpListServers.mockRejectedValue(new Error("mcp down"));
+    const skill: Skill = {
+      ...SKILL,
+      tools_json: JSON.stringify(['plugin/echo-plugin/say {"text":"hi"}']),
+    };
+    const { sendMessage } = setup({ skills: [skill] });
+    fireEvent.click(screen.getByTitle(t("chat.skillPick")));
+    fireEvent.click(screen.getByText("SkillA"));
+
+    await typeAndSend("hi");
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+
+    expect(mocks.mcpListServers).not.toHaveBeenCalled();
+    expect(say).toHaveBeenCalledWith(
+      { text: "hi" },
+      expect.objectContaining({ navigate: expect.any(Function), notify: expect.any(Function) })
+    );
+    const [, , systemPrompt] = sentArgs(sendMessage);
+    expect(systemPrompt).toContain("【工具 echo-plugin/say】");
+    expect(systemPrompt).toContain('echo:{"text":"hi"}');
+  });
+
+  it("plugin + MCP 混合引用：mcpListServers 失败只写 MCP 条目失败说明，plugin 条目照常执行", async () => {
+    mocks.mcpListServers.mockRejectedValue(new Error("mcp down"));
+    const skill: Skill = {
+      ...SKILL,
+      tools_json: JSON.stringify(["plugin/echo-plugin/say", "srv-1/t1"]),
+    };
+    const { sendMessage } = setup({ skills: [skill] });
+    fireEvent.click(screen.getByTitle(t("chat.skillPick")));
+    fireEvent.click(screen.getByText("SkillA"));
+
+    await typeAndSend("hi");
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+
+    expect(mocks.mcpListServers).toHaveBeenCalledTimes(1);
+    expect(mocks.mcpCallTool).not.toHaveBeenCalled();
+    expect(say).toHaveBeenCalledWith({}, expect.any(Object));
+    const [, , systemPrompt] = sentArgs(sendMessage);
+    expect(systemPrompt).toContain("【工具 echo-plugin/say】");
+    expect(systemPrompt).toContain("【工具 srv-1/t1】调用失败: mcp down");
+  });
+
+  it("/tool <plugin>/<tool> [json args] 调用插件工具并写入助手消息", async () => {
+    const { addMessage } = setup();
+    seedConversation();
+
+    await typeAndSend('/tool echo-plugin/say {"text":"hi"}');
+    await waitFor(() => expect(addMessage).toHaveBeenCalledTimes(2));
+
+    expect(say).toHaveBeenCalledWith(
+      { text: "hi" },
+      expect.objectContaining({ navigate: expect.any(Function), notify: expect.any(Function) })
+    );
+    const assistantCall = addMessage.mock.calls[1];
+    if (!assistantCall) throw new Error("助手消息未写入会话");
+    expect(assistantCall[1].content).toBe('echo:{"text":"hi"}');
+  });
+
+  it("/tool 无参数 → 用法提示作为助手消息", async () => {
+    const { addMessage } = setup();
+    seedConversation();
+
+    await typeAndSend("/tool");
+    await waitFor(() => expect(addMessage).toHaveBeenCalledTimes(2));
+
+    expect(say).not.toHaveBeenCalled();
+    const assistantCall = addMessage.mock.calls[1];
+    if (!assistantCall) throw new Error("助手消息未写入会话");
+    expect(assistantCall[1].content).toBe(t("chat.toolUsage"));
+  });
+
+  it("/tool 插件停用 → 输出失败消息且不执行工具", async () => {
+    usePluginRuntimeStore.setState({ enabled: { "echo-plugin": false } });
+    const { addMessage } = setup();
+    seedConversation();
+
+    await typeAndSend('/tool echo-plugin/say {"x":1}');
+    await waitFor(() => expect(addMessage).toHaveBeenCalledTimes(2));
+
+    expect(say).not.toHaveBeenCalled();
+    const assistantCall = addMessage.mock.calls[1];
+    if (!assistantCall) throw new Error("助手消息未写入会话");
+    expect(assistantCall[1].content).toContain(t("chat.toolCallFailed"));
   });
 });

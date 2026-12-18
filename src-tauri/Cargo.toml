@@ -1,6 +1,6 @@
 [package]
 name = "my-chat"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 # 代码用到的最高 std 特性是 Duration::from_mins(稳定于 1.91.0,
 # 依据本机 rustc 1.97.1 自带 std 文档的稳定性标注;LazyLock=1.80、
@@ -60,6 +60,9 @@ zip = "2"
 # T-072：非 UTF-8 文本（Windows 记事本 GBK/GB18030）回退解码
 encoding_rs = "0.8"
 tauri-plugin-opener = "2.5.5"
+# 保护程序：受保护文件 SHA-256 清单校验（版本已在 Cargo.lock 与本地缓存）
+sha2 = "0.10.9"
+hex = "0.4.3"
 
 [target.'cfg(windows)'.dependencies]
 # Win32_System_Threading：T-061 单实例（命名 mutex + 命名事件），不新增依赖。
@@ -72,8 +75,15 @@ tauri-build = { version = "2", features = [] }
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 
+# 阶段 3 构建性能（docs/ops-update-contract.md §4）：
+# dev 关闭 DWARF 调试信息，缩短 dev 增量链接耗时（仍保留符号名，backtrace 可用）。
+[profile.dev]
+debug = 0
+
 [profile.release]
-# 健康度加固:release 启用 LTO + 单 codegen 单元 + strip 符号(减小体积)
-lto = true
-codegen-units = 1
+# 阶段 3 评估：由 lto = true + codegen-units = 1 改为 thin LTO + 16 单元，
+# 目标是缩短 release 增量重编耗时（改后主代理实测并写入 docs/perf-after-2026-12-18.md）；
+# strip = "symbols" 保留以控制 exe 体积。
+lto = "thin"
+codegen-units = 16
 strip = "symbols"

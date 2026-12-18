@@ -38,8 +38,31 @@ pub fn cancel_chat(request_id: String) -> Result<(), String> {
 #[tauri::command]
 #[allow(clippy::unnecessary_wraps)] // Tauri 命令签名强制 Result
 pub fn log_diag(message: String) -> Result<(), String> {
+    let message = tag_perf_at_ms(message);
     log_chat_error(&format!("FRONTEND: {message}"));
     Ok(())
+}
+
+/// `[perf]` 开头的诊断消息补上毫秒级 epoch（`at_ms=`），便于与 Rust 的 t0 对齐；
+/// 其它消息原样返回，不改既有格式。
+fn tag_perf_at_ms(message: String) -> String {
+    let Some(rest) = message.strip_prefix("[perf]") else {
+        return message;
+    };
+    let rest = rest.trim_start();
+    let at_ms = unix_ms();
+    if rest.is_empty() {
+        format!("[perf] at_ms={at_ms}")
+    } else {
+        format!("[perf] at_ms={at_ms} {rest}")
+    }
+}
+
+/// 毫秒级 Unix epoch（与 main.rs 的 `unix_ms` 同口径）。
+fn unix_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 pub(crate) fn is_cancelled(request_id: &str) -> bool {
@@ -114,5 +137,41 @@ mod log_escape_tests {
         assert_eq!(escape_log_line("a\r\nb"), r"a\r\nb");
         assert_eq!(escape_log_line("a\rb"), r"a\rb");
         assert_eq!(escape_log_line("clean"), "clean");
+    }
+}
+
+#[cfg(test)]
+mod perf_tag_tests {
+    use super::tag_perf_at_ms;
+
+    #[test]
+    fn perf_message_gets_at_ms_before_body() {
+        let out = tag_perf_at_ms("[perf] shell_ready {\"a\":1}".to_string());
+        let rest = out
+            .strip_prefix("[perf] at_ms=")
+            .unwrap_or_else(|| panic!("missing at_ms prefix: {out}"));
+        let (ms, body) = rest
+            .split_once(' ')
+            .unwrap_or_else(|| panic!("missing body: {out}"));
+        assert!(ms.parse::<u64>().is_ok(), "at_ms should be numeric: {out}");
+        assert_eq!(body, "shell_ready {\"a\":1}");
+    }
+
+    #[test]
+    fn bare_perf_prefix_is_handled() {
+        let out = tag_perf_at_ms("[perf]".to_string());
+        let ms = out
+            .strip_prefix("[perf] at_ms=")
+            .unwrap_or_else(|| panic!("missing at_ms prefix: {out}"));
+        assert!(ms.parse::<u64>().is_ok(), "at_ms should be numeric: {out}");
+    }
+
+    #[test]
+    fn other_messages_are_unchanged() {
+        assert_eq!(
+            tag_perf_at_ms("bootstrap load failed: x".to_string()),
+            "bootstrap load failed: x"
+        );
+        assert_eq!(tag_perf_at_ms("hello [perf]".to_string()), "hello [perf]");
     }
 }

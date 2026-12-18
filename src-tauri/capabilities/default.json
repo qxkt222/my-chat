@@ -2,12 +2,15 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capability for the main window (event listen/emit, window ops, open external links in the system browser)",
-  "windows": ["main"],
+  "windows": ["main", "game-*"],
   "permissions": [
     "core:default",
     "core:event:default",
     "core:window:default",
     "opener:allow-open-url",
-    "opener:allow-default-urls"
+    "opener:allow-default-urls",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-close",
+    "core:window:allow-set-focus"
   ]
 }

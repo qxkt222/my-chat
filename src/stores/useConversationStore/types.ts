@@ -50,6 +50,8 @@ export interface ConversationState {
   removeLastAssistantMessage: (convId: string) => Promise<void>;
   /** 只删除指定消息（重新生成某个旧气泡；其余消息原样保留） */
   removeMessage: (convId: string, msgId: string) => Promise<void>;
+  /** 保留到指定消息（含）为止，删除其后的全部消息 —— 编辑重发时截断后续回合 */
+  truncateAfter: (convId: string, msgId: string) => Promise<void>;
   /** Context compression: wipe all messages, then seed the summary (Chatbox style).
    *  expectedCount = 压缩开始时的消息数；当前数量不符时不再整段清空：
    *  - 更多 → 把超出基线的消息（压缩期间新增）合并到摘要种子之后；

@@ -5,6 +5,9 @@
       calc(var(--radius) - 4px),若改走 v4 的默认值会直接变形。
    ③ darkMode:"class" 在 v4 中改为 @custom-variant 声明。 */
 @import "tailwindcss";
+/* 新 token 层（蓝白极简系统）。必须紧跟 tailwind 的 @import：
+   CSS 规范要求所有 @import 位于其它规则之前。 */
+@import "./tokens.css";
 @config "../../tailwind.config.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 
