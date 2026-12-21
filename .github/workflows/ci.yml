@@ -80,7 +80,7 @@ jobs:
 
       # bundle.resources（resources/llama、resources/sdcpp）不入库，而 tauri-build
       # 会校验资源 glob：缺目录时 cargo check/test 直接失败。按仓库脚本拉取并裁剪。
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             .runtime-cache
