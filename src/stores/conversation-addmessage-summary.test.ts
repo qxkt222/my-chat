@@ -27,11 +27,9 @@ import * as tauri from "@/lib/tauri";
 import { useConversationStore } from "./useConversationStore";
 import type { Conversation, Message } from "@/types";
 
-const CONV_ID = "conv-summary";
+import { fixedNowISO as nowISO } from "@/test/helpers";
 
-function nowISO(): string {
-  return "2026-10-31T00:00:00.000Z";
-}
+const CONV_ID = "conv-summary";
 
 function makeConv(extra: Partial<Conversation> = {}): Conversation {
   return {

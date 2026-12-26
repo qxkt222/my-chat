@@ -25,6 +25,13 @@ export default defineConfig({
     //    47 个组件对 6 个测试文件的落差有一半来自这里，不是「懒得写」。
     environment: "node",
     include: ["**/*.test.{ts,tsx}"],
+    // 去隔离提速：isolate: true 时每个测试文件都要新起一个 worker + 重建 jsdom 环境
+    // （247 个文件约 60% 时间耗在这里）。isolate: false 让同一 worker 复用环境，
+    // 代价是模块缓存/全局量跨文件共享 —— 由 setupFiles 在每个文件前 resetModules()
+    // 并清理 timers/stubs/localStorage/DOM 兜住（详见 src/test/setup.ts）；
+    // 测试约定：不要依赖跨文件共享的可变模块状态（与 isolate: true 语义保持一致）。
+    isolate: false,
+    setupFiles: ["test/setup.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],

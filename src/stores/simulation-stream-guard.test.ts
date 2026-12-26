@@ -30,6 +30,8 @@ import * as tauri from "@/lib/tauri";
 import { useSimulationStore } from "./useSimulationStore";
 import { useSettingsStore } from "./useSettingsStore";
 
+import { deferred, nowISO } from "@/test/helpers";
+
 const MODEL: ModelConfig = {
   name: "m1",
   provider: "openai",
@@ -37,10 +39,6 @@ const MODEL: ModelConfig = {
   api_key: "sk-test",
   model: "m1-model",
 };
-
-function nowISO(): string {
-  return new Date().toISOString();
-}
 
 function makeSimConv(): SimulationConversation {
   return {
@@ -66,14 +64,6 @@ function makeSimConv(): SimulationConversation {
 type MemoryHit = { id: string; content: string; score: number };
 
 /** 手动控制 resolve 的 promise:模拟 memSearch(IPC)挂起 */
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
-
 beforeEach(() => {
   vi.mocked(tauri.streamChat).mockReset();
   vi.mocked(tauri.memSearch).mockReset();

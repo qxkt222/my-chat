@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ROUTES } from "@/router/routes";
 import { getAppVersion } from "@/lib/tauri";
 
-const FALLBACK_VERSION = "0.4.0";
+const FALLBACK_VERSION = "0.5.0";
 
 export function AboutPage() {
   const t = useT();

@@ -1,26 +1,16 @@
 // lib/i18n/settings.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：296
+// 条目数：274
 
 export const settingsMessages: Record<string, Record<string, string>> = {
   // ── Settings ──
   "settings.title": { zh: "设置", en: "Settings" },
-  // 工作区两套设置值互相独立，标题标明当前在编辑哪一套
-  "settings.workChatTitle": { zh: "设置 · 对话", en: "Settings · Chat" },
-  "settings.workWorkTitle": { zh: "设置 · 工作", en: "Settings · Work" },
-  "settings.tavernTitle": { zh: "酒馆设置", en: "Tavern Settings" },
-  "settings.simTitle": { zh: "推演设置", en: "Simulation Settings" },
   "settings.simulate": { zh: "推演", en: "Simulation" },
   "settings.budget": { zh: "预算", en: "Budget" },
   "settings.models": { zh: "模型", en: "Models" },
-  "settings.general": { zh: "通用", en: "General" },
   "settings.plugins": { zh: "插件", en: "Plugins" },
-  "settings.data": { zh: "数据", en: "Data" },
-  "settings.adapter": { zh: "适配器", en: "Adapters" },
   "settings.mcp": { zh: "MCP", en: "MCP" },
   "settings.skills": { zh: "技能", en: "Skills" },
   "settings.memory": { zh: "记忆", en: "Memory" },
-  "settings.characters": { zh: "角色", en: "Characters" },
-  "settings.lore": { zh: "世界书", en: "Lorebook" },
   "settings.translate": { zh: "翻译", en: "Translate" },
   "settings.drawing": { zh: "绘图", en: "Drawing" },
   "settings.presets": { zh: "预设", en: "Presets" },
@@ -55,8 +45,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   "settings.medium": { zh: "中", en: "Medium" },
   "settings.large": { zh: "大", en: "Large" },
   "settings.thinking": { zh: "思考模式", en: "Thinking" },
-  "settings.thinkingOn": { zh: "开启", en: "On" },
-  "settings.thinkingOff": { zh: "关闭", en: "Off" },
   "settings.thinkingHint": {
     zh: "推理模型先思考再回答",
     en: "Reasoning models think before answering",
@@ -107,11 +95,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
     en: "Over budget — manual mode: trim history or raise usage",
   },
   // ── Memory ──
-  "memory.title": { zh: "长期记忆", en: "Long-term Memory" },
-  "memory.subtitle": {
-    zh: "(结构化、可编辑；技能绑定标签后注入对话)",
-    en: "(structured & editable; injected via skill-bound tags)",
-  },
   "memory.contentPlaceholder": {
     zh: "记忆内容，如：用户是前端开发者，偏好 TypeScript…",
     en: "Memory content, e.g. the user is a frontend dev who prefers TypeScript…",
@@ -158,11 +141,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   },
   // ── Regex 样式后处理 ──
   "settings.regex": { zh: "样式", en: "Style" },
-  "regex.title": { zh: "AI 回复样式(Regex)", en: "AI Reply Style (Regex)" },
-  "regex.subtitle": {
-    zh: "(渲染前正则替换,不改原始数据,历史也生效)",
-    en: "(regex on display, original data untouched)",
-  },
   "regex.hint": {
     zh: "内置规则:去 OOC 注释 / 去全大写括号指令 / 引号转换;自定义规则用 JS 正则(替换串支持 $1 捕获)",
     en: "Built-in: strip OOC, ALL-CAPS brackets, quotes; custom rules use JS regex ($1 captures supported)",
@@ -232,11 +210,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
     en: "Saved as new preset",
   },
   // ── MCP ──
-  "mcp.title": { zh: "MCP 服务器", en: "MCP Servers" },
-  "mcp.titleHint": {
-    zh: "(外部工具：数据库 / 文件 / GitHub 等)",
-    en: "(external tools: DB / files / GitHub…)",
-  },
   "mcp.namePlaceholder": { zh: "名称（如 filesystem）", en: "Name (e.g. filesystem)" },
   "mcp.commandPlaceholder": {
     zh: "命令（如 npx 或 C:\\path\\server.exe）",
@@ -307,10 +280,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   "mcp.error": { zh: "错误: {e}", en: "Error: {e}" },
   "mcp.liteTool": { zh: "对话可用", en: "Chat available" },
   "mcp.liteServer": { zh: "整服务器对话可用", en: "Whole server in chat" },
-  "mcp.liteServerHint": {
-    zh: '勾选后该服务器下所有工具在对话模式可用（写入 tool="*"）',
-    en: 'Allow every tool on this server in Chat mode (stored as tool="*")',
-  },
   "mcp.liteSaveFail": {
     zh: "保存对话白名单失败: {e}",
     en: "Failed to save Chat whitelist: {e}",
@@ -323,7 +292,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   "data.refresh": { zh: "刷新列表", en: "Refresh list" },
   "data.clearDir": { zh: "清除已保存的路径", en: "Clear saved path" },
   "data.upload": { zh: "上传", en: "Upload" },
-  "data.uploadWebdav": { zh: "上传到 WebDAV", en: "Upload to WebDAV" },
   "data.restore": { zh: "恢复", en: "Restore" },
   "data.noBackups": {
     zh: "尚无备份。填好目录点「立即备份」。",
@@ -355,10 +323,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   },
   "data.deleted": { zh: "已删除备份「{name}」", en: 'Deleted backup "{name}"' },
   "data.deleteFail": { zh: "删除失败：", en: "Delete failed: " },
-  "data.uploadNeedConfig": {
-    zh: "请先填写 WebDAV 地址和账号",
-    en: "Fill in the WebDAV URL and username first",
-  },
   "data.uploaded": { zh: "已上传 {name} 到 WebDAV", en: "Uploaded {name} to WebDAV" },
   "data.uploadFail": { zh: "上传失败：", en: "Upload failed: " },
   // ── Adapters ──
@@ -402,10 +366,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
   },
   "settings.behavior": { zh: "生成行为", en: "Behavior" },
   "settings.defaults": { zh: "默认采样参数", en: "Default sampling" },
-  "settings.stoppingStringsHelp": {
-    zh: "停止字符串（每行一个）",
-    en: "Stopping strings (one per line)",
-  },
   "settings.dirty": { zh: "未保存的修改", en: "Unsaved changes" },
   "settings.unsavedLeave": {
     zh: "当前修改尚未保存，确定离开吗？",
@@ -463,7 +423,6 @@ export const settingsMessages: Record<string, Record<string, string>> = {
     zh: "还没有配置服务商，点「添加模型」开始。",
     en: "No providers yet. Click Add Model to start.",
   },
-  "settings.panel.modelsCount": { zh: "{n} 个模型", en: "{n} models" },
   "settings.panel.openSettings": { zh: "设置", en: "Settings" },
   "settings.panel.settingsDrawer": { zh: "面板设置", en: "Panel settings" },
   "settings.panel.closeDrawer": { zh: "关闭设置", en: "Close settings" },

@@ -38,6 +38,8 @@ import { t } from "@/lib/i18n";
 import type { Conversation, ModelConfig } from "@/types";
 import type { RagResult } from "@/lib/tauri";
 
+import { fixedNowISO as nowISO } from "@/test/helpers";
+
 const MODEL: ModelConfig = {
   name: "m1",
   provider: "openai",
@@ -45,10 +47,6 @@ const MODEL: ModelConfig = {
   api_key: "k",
   model: "m1",
 };
-
-function nowISO(): string {
-  return "2026-10-31T00:00:00.000Z";
-}
 
 function makeConv(id: string, systemPrompt = ""): Conversation {
   return {

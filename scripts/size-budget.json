@@ -1,0 +1,32 @@
+{
+  "note": "代码量预算（防反弹）。口径为按 \\n 分行的物理行数，含空行与注释，与 tokei 的代码行口径不同（tokei 基线 148,556 行 / 821 文件，本脚本同快照 148,485 行 / 804 文件，差异来自口径与文件过滤）。棘轮原则：只许降不许升。2026-12-26 首次建基线 148,485；同日 W4 合并后上调一次：total 148,485→148,644（+159）、src/test 28→184（+156，新增 src/test/setup.ts 测试共享 setup 文件）、scripts 3,095→3,098（+3，scripts/gate.mjs 注释微增），均为必要改动，其它分区实测不变。W1/W2/W4 收口后建议用实测值下调此基线；如再次上调，必须在本 note 中写明理由。",
+  "method": "按 \\n 分行；末尾换行不额外产生一行（无末尾换行的残行计 1 行）；CRLF 的 \\r\\n 按 1 行计。范围：src/**/*.{ts,tsx,css,html}、src-tauri/src/**/*.rs、scripts/**/*.mjs。分区：src/<二级目录>、src-tauri/src/<二级目录>、scripts；配置中缺失的分区按 0 预算计。",
+  "measuredAt": "2026-12-26（W4 合并后）",
+  "measuredTotal": 148644,
+  "measuredFiles": 805,
+  "tokeiReference": 148556,
+  "total": 148644,
+  "areas": {
+    "src/components": 37130,
+    "src-tauri/src/commands": 23826,
+    "src/stores": 20356,
+    "src/lib": 20142,
+    "src/games": 18816,
+    "src-tauri/src/db": 5522,
+    "src/plugins": 5026,
+    "src-tauri/src": 3592,
+    "scripts": 3098,
+    "src/plugin": 2676,
+    "src/workspaces": 2072,
+    "src/router": 1596,
+    "src-tauri/src/rag": 1138,
+    "src": 957,
+    "src/types": 921,
+    "src-tauri/src/net": 630,
+    "src/styles": 409,
+    "src-tauri/src/adapters": 300,
+    "src/hooks": 207,
+    "src/test": 184,
+    "src/adapters": 46
+  }
+}

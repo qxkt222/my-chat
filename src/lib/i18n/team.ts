@@ -108,8 +108,6 @@ export const teamMessages: Record<string, Record<string, string>> = {
   "team.loadFailed": { zh: "加载团队失败：{error}", en: "Failed to load teams: {error}" },
   "team.saveFailed": { zh: "保存失败：{error}", en: "Save failed: {error}" },
 
-  "team.collapseAside": { zh: "收起配置栏", en: "Collapse settings panel" },
-  "team.expandAside": { zh: "展开配置栏", en: "Expand settings panel" },
   "team.disabled": { zh: "已禁用", en: "Disabled" },
   "team.enabledToggle": {
     zh: "启用或禁用子智能体「{name}」",

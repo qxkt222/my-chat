@@ -17,23 +17,6 @@ import { gamesMessages } from "./games";
 import { performanceMessages } from "./performance";
 import { pluginsEcoMessages } from "./plugins-eco";
 
-// Sidebar 操作失败的用户可见提示(T-148)。key 与 shell.ts 同命名空间,
-// 集中在此避免只为三条提示改自动生成的文案分片。
-const sidebarActionMessages: Record<string, Record<string, string>> = {
-  "sidebar.deleteFailed": {
-    zh: "删除对话「{title}」失败，请重试",
-    en: 'Failed to delete conversation "{title}", please retry',
-  },
-  "sidebar.batchDeleteFailed": {
-    zh: "批量删除失败（{n} 个对话未删除），请重试",
-    en: "Failed to delete {n} conversations, please retry",
-  },
-  "sidebar.archiveFailed": {
-    zh: "归档操作失败，请重试",
-    en: "Archive operation failed, please retry",
-  },
-};
-
 const translations: Record<string, Record<string, string>> = {
   ...shellMessages,
   ...chatMessages,
@@ -47,7 +30,6 @@ const translations: Record<string, Record<string, string>> = {
   ...gamesMessages,
   ...performanceMessages,
   ...pluginsEcoMessages,
-  ...sidebarActionMessages,
 };
 
 /**

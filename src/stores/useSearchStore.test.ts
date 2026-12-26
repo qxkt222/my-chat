@@ -47,6 +47,8 @@ import {
 import { useSettingsStore } from "./useSettingsStore";
 import { SEARCH_KEY_PROVIDER_IDS, providerKeySetting } from "@/lib/websearch/providers";
 
+import { deferred } from "@/test/helpers";
+
 const MODEL = {
   name: "m1",
   provider: "openai",
@@ -80,20 +82,6 @@ function savedPairs(): Array<[string, string]> {
 
 function withConfig(patch: Partial<SearchConfig>): void {
   useSearchStore.setState({ config: { ...defaultSearchConfig(), ...patch } });
-}
-
-function deferred<T>(): {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-  reject: (reason: unknown) => void;
-} {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
 }
 
 beforeEach(() => {

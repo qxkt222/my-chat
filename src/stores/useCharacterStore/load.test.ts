@@ -25,24 +25,10 @@ vi.mock("@/lib/tauri", async (importOriginal) => {
 import { useCharacterStore } from "../useCharacterStore";
 import { BUILTIN_PRESETS } from "./constants";
 
+import { deferred } from "@/test/helpers";
+
 const appDir = "/app";
 const indexPath = `${appDir}/presets/roster-index.json`;
-
-interface Deferred<T> {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-  reject: (reason?: unknown) => void;
-}
-
-function deferred<T>(): Deferred<T> {
-  let resolve: (value: T) => void = () => undefined;
-  let reject: (reason?: unknown) => void = () => undefined;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 type FileEntry = string | (() => Promise<string>);
 type LoreDirEntry = string[] | Promise<string[]> | (() => Promise<string[]>);

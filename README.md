@@ -8,7 +8,7 @@
 
 My Chat 是一个 Windows 桌面 AI 客户端：把**多模型对话、团队协作、翻译、绘图、知识库 RAG、角色扮演（SillyTavern 兼容）、搜索聚合、小游戏和插件生态**收进同一个应用。界面分为「工作 / 娱乐」两个总功能，19 个内置面板全部插件化，支持 `.mychat-plugin` / `.mychat-game` 单文件导入，并提供「正常 / 插件」双模式与保护程序，防止 AI 改坏应用自身。
 
-> 当前版本 **0.4.0** · 仅支持 Windows 10/11 x64 · [MIT License](./LICENSE)
+> 当前版本 **0.5.0** · 仅支持 Windows 10/11 x64 · [MIT License](./LICENSE)
 
 ---
 
@@ -123,14 +123,17 @@ npm run tauri build
 
 ```bash
 npm run build                     # 先生成 dist/（Rust 编译检查会读取 frontendDist）
-node scripts/gate.mjs all         # 全套：contract → typecheck → lint → format → test
-                                  #   → rustfmt → rust-test → rust-clippy → coverage → build
-                                  #   → assert-bundle-budget
+node scripts/gate.mjs all         # 全套：contract → typecheck → lint → format → rustfmt
+                                  #   → rust-test → rust-clippy → coverage（全量测试+覆盖率）
+                                  #   → build → assert-bundle-budget → size-budget
+node scripts/gate.mjs perf-budget # 耗时预算：tsc / eslint / vite build / vitest（可加 -- --warn-only）
 node scripts/ui-contract.mjs      # 面板 / 侧栏分组 / PanelHost / i18n 契约
 ```
 
 - `contract`（`scripts/audit.mjs`）审计编译器抓不到的断裂：invoke 命令名与参数键、i18n key、设置键配对、模块测试覆盖。
 - `assert-bundle-budget` 按预算检查 `dist`（≤12 MB）、`resources`（≤75 MB）、release exe（≤45 MB）、NSIS（≤80 MB）、MSI（≤90 MB）。
+- `size-budget`（`scripts/size-budget.mjs`）防代码量反弹，分区/总行数超 `scripts/size-budget.json` 即失败。
+- `perf-budget`（`scripts/perf-budget.mjs`）按 `scripts/perf-budget.json` 检查热缓存耗时上限（阈值与本机强相关，异机用 `--warn-only`）。
 - 当前规模：前端 2133 个用例（5 skipped）、Rust 625 个用例、124 条 Tauri 命令。
 
 ---

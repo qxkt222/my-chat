@@ -31,6 +31,8 @@ import { useConversationStore } from "@/stores/useConversationStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import type { Conversation, ModelConfig } from "@/types";
 
+import { fixedNowISO as nowISO } from "@/test/helpers";
+
 // jsdom 不一定开 rAF；没有就补一个 0ms 的等价实现（流式合帧用）
 if (typeof globalThis.requestAnimationFrame !== "function") {
   globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
@@ -53,10 +55,6 @@ const CHAIN: PromptChain = {
   description: "",
   steps: ["第一步：{{input}}", "第二步：{{input}}"],
 };
-
-function nowISO(): string {
-  return "2026-10-31T00:00:00.000Z";
-}
 
 function seedConversation(): Conversation {
   const conv: Conversation = {

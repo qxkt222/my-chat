@@ -1,13 +1,7 @@
 // lib/i18n/chat.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：102
+// 条目数：155
 
 export const chatMessages: Record<string, Record<string, string>> = {
-  "task.running": { zh: "运行中", en: "Running" },
-  "task.done": { zh: "完成", en: "Done" },
-  "task.error": { zh: "失败", en: "Error" },
-  "task.queued": { zh: "排队", en: "Queued" },
-  "task.empty": { zh: "暂无后台任务", en: "No background tasks" },
-  "task.clearDone": { zh: "清除已完成", en: "Clear finished" },
   // ── Chat ──
   "chat.welcome": { zh: "欢迎使用 AI 助手", en: "Welcome to AI Chat" },
   "chat.startHint": {
@@ -26,7 +20,6 @@ export const chatMessages: Record<string, Record<string, string>> = {
   "chat.stop": { zh: "停止", en: "Stop" },
   "chat.regenerate": { zh: "重新生成", en: "Regenerate" },
   "chat.send": { zh: "发送", en: "Send" },
-  "chat.export": { zh: "导出", en: "Export" },
   "chat.search": { zh: "搜索", en: "Search" },
   "chat.searchMsg": { zh: "搜索消息...", en: "Search messages..." },
   "chat.tokens": { zh: "tokens", en: "tokens" },

@@ -29,6 +29,8 @@ import { useTavernStore } from "./useTavernStore";
 import { useSettingsStore } from "./useSettingsStore";
 import { useCharacterStore } from "./useCharacterStore";
 
+import { nowISO } from "@/test/helpers";
+
 const MODEL: ModelConfig = {
   name: "m1",
   provider: "openai",
@@ -57,10 +59,6 @@ const CARD: CharacterCard = {
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
 };
-
-function nowISO() {
-  return new Date().toISOString();
-}
 
 const OLD_A = "旧版本 A";
 const OLD_B = "旧版本 B";

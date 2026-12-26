@@ -34,6 +34,9 @@
  *
  * 用法:
  *   node scripts/gate.mjs contract | typecheck | lint | format | rustfmt | test | coverage | build | all
+ *   node scripts/gate.mjs size-budget    代码量预算：源码行数对照 scripts/size-budget.json（已纳入 all）
+ *   node scripts/gate.mjs perf-budget    耗时预算：tsc/eslint/vite build/vitest 热缓存耗时对照
+ *                                        scripts/perf-budget.json（不纳入 all：整套跑会重复执行 vitest）
  *   node scripts/gate.mjs rust-check | rust-test | rust-clippy
  *   node scripts/gate.mjs assert-git     版本控制基线是否真的成立
  *   node scripts/gate.mjs assert-tests   0 失败、通过数 ≥ 基线、跳过数 ≤ 上限
@@ -68,6 +71,7 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runBundleBudget } from "./bundle-budget.mjs";
+import { runSizeBudget } from "./size-budget.mjs";
 
 /** 项目根:始终由脚本自身位置推导,与调用时 cwd 无关 */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -190,11 +194,22 @@ const GATES = {
     run: () => step(NODE, [BIN.tsc, "--noEmit"]),
   },
   lint: {
-    desc: "ESLint(flat config,与 package.json 同 glob，警告即失败)",
+    desc: "ESLint(flat config,与 package.json 同 glob，警告即失败；带磁盘缓存)",
     // ⚠️ 必须带 --max-warnings 0：eslint 默认「有告警仍 exit 0」，
     //    与 clippy 不带 -D warnings 是同一类假绿。实测证据（2026-09-25）：
     //    同一份代码不带该参数 exit 0，带上 exit 1。
-    run: () => step(NODE, [BIN.eslint, LINT_GLOB, "--max-warnings", "0"]),
+    // 缓存写在 node_modules/.cache/eslint（已被 node_modules/ 忽略），
+    // 只加速重复运行；assert-lint 仍不带缓存跑，确保读数不依赖缓存状态。
+    run: () =>
+      step(NODE, [
+        BIN.eslint,
+        LINT_GLOB,
+        "--max-warnings",
+        "0",
+        "--cache",
+        "--cache-location",
+        path.join("node_modules", ".cache", "eslint"),
+      ]),
   },
   format: {
     desc: "Prettier 格式检查(只读,不改文件)",
@@ -225,22 +240,43 @@ const GATES = {
       return step(NODE, [BIN.vite, "build"]);
     },
   },
+  "size-budget": {
+    desc: "代码量预算：源码行数统计对照 scripts/size-budget.json（防反弹）",
+    // 与 assert-bundle-budget 同型：直接 import 预算脚本取回结果行并打印，
+    // 由闸门退出码统一反映是否超预算（超限时 runSizeBudget 已给出超哪项/超多少/Top10 文件）。
+    run: () => {
+      const { ok, lines } = runSizeBudget(ROOT);
+      for (const line of lines) console.log(line);
+      return ok ? 0 : 1;
+    },
+  },
+  "perf-budget": {
+    desc: "耗时预算：tsc/eslint/vite build/vitest 热缓存耗时对照 scripts/perf-budget.json",
+    // ⚠️ 不纳入 all：整套 all 本身已跑 test/coverage/build，再跑一次 vitest 太慢。
+    //    需要时单独执行 `node scripts/gate.mjs perf-budget`；支持 `-- --warn-only` 仅告警。
+    run: () => step(NODE, [path.join("scripts", "perf-budget.mjs"), ...process.argv.slice(3)]),
+  },
   all: {
-    // 口径与 CLAUDE.md 的八项门禁一致(顺序也照抄);coverage / build 是额外项,放八项之后。
-    desc: "全套闸门:contract → typecheck → lint → format → test → rustfmt → rust-test → rust-clippy → coverage → build",
+    // 口径与 CLAUDE.md 的八项门禁一致(顺序也照抄);coverage / build 是额外项,放八项之后;
+    // size-budget 放最后(纯读文件,毫秒级,防止整套跑完才发现代码量反弹)。
+    // ⚠️ 不再单列 test:coverage 本身就是跑全量 vitest 并额外校验覆盖率地板阈值,
+    //    在 all 里再跑一遍 test 只是把同一份全量测试重复执行(约 20s 白烧)。
+    //    这不会造成假绿:coverage 任一用例失败或覆盖率低于地板都会 exit 1,
+    //    all 的循环遇非 0 立即中断并返回该退出码;独立 `test` 闸门与 assert-tests 保持不变。
+    desc: "全套闸门:contract → typecheck → lint → format → rustfmt → rust-test → rust-clippy → coverage(全量测试+覆盖率阈值,已含 test) → build → assert-bundle-budget → size-budget",
     run: () => {
       const gates = [
         "contract",
         "typecheck",
         "lint",
         "format",
-        "test",
         "rustfmt",
         "rust-test",
         "rust-clippy",
         "coverage",
         "build",
         "assert-bundle-budget",
+        "size-budget",
       ];
       for (const g of gates) {
         const code = GATES[g].run();

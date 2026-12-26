@@ -36,6 +36,8 @@ import { useTavernStore } from "./useTavernStore";
 import { useCharacterStore } from "./useCharacterStore";
 import type { RegexRule } from "@/lib/regex-format";
 
+import { nowISO } from "@/test/helpers";
+
 // jsdom 不一定开 rAF；没有就补一个 0ms 的等价实现
 if (typeof globalThis.requestAnimationFrame !== "function") {
   globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
@@ -62,10 +64,6 @@ const TAG_RULE: RegexRule = {
   flags: "g",
   placement: [2],
 };
-
-function nowISO(): string {
-  return new Date().toISOString();
-}
 
 function makeConv(content: string, messageCount = 1): Conversation {
   const messages = Array.from({ length: messageCount }, (_, i) => ({

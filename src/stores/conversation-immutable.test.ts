@@ -30,9 +30,7 @@ import * as tauri from "@/lib/tauri";
 import { useConversationStore } from "./useConversationStore";
 import type { Conversation, Message } from "@/types";
 
-function nowISO(): string {
-  return "2026-10-31T00:00:00.000Z";
-}
+import { fixedNowISO as nowISO } from "@/test/helpers";
 
 function msg(id: string, role: Message["role"], content: string): Message {
   return { id, role, content, timestamp: nowISO() };

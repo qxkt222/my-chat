@@ -34,6 +34,8 @@ import { useSimulationStore } from "./useSimulationStore";
 import { useSettingsStore } from "./useSettingsStore";
 import { useCharacterStore } from "./useCharacterStore";
 
+import { nowISO } from "@/test/helpers";
+
 const streamChat = vi.mocked(tauri.streamChat);
 
 const MODEL: ModelConfig = {
@@ -64,10 +66,6 @@ const CARD: CharacterCard = {
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
 };
-
-function nowISO() {
-  return new Date().toISOString();
-}
 
 function makeTavernConv(): TavernConversation {
   return {

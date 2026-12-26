@@ -154,7 +154,10 @@ describe("PanelHost 面板映射", () => {
   it("每个 panel 都渲染对应容器（带 data-panel）", async () => {
     render(<PanelHost />);
     for (const panel of PANELS) {
-      act(() => {
+      // 用 async act 包住导航：lazy 面板在 act 队列内结算，避免 React DOM 的
+      // FALLBACK_THROTTLE_MS(300ms) 对每次 Suspense 切换各延迟一次（19 次 ≈ 6s）。
+      // 断言与渲染路径不变，仍由下方 waitFor 校验 data-panel 容器存在。
+      await act(async () => {
         useNavStore.getState().navigate(panel);
       });
       await waitFor(() => {

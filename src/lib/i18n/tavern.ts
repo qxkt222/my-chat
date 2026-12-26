@@ -1,5 +1,5 @@
 // lib/i18n/tavern.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：206
+// 条目数：204
 
 export const tavernMessages: Record<string, Record<string, string>> = {
   // ── Persona(用户自己的角色扮演)──
@@ -22,10 +22,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   "persona.activate": { zh: "设为当前扮演", en: "Set as active" },
   // ── Character cards(角色卡)──
   "char.title": { zh: "角色卡", en: "Character Cards" },
-  "char.subtitle": {
-    zh: "(酒馆 SillyTavern 兼容:JSON / PNG 导入)",
-    en: "(SillyTavern compatible: JSON / PNG import)",
-  },
   "char.new": { zh: "新建角色", en: "New Character" },
   "char.edit": { zh: "编辑角色", en: "Edit Character" },
   "char.import": { zh: "导入", en: "Import" },
@@ -94,10 +90,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   "char.emotionSaved": { zh: "表情 {key} 已保存", en: "Emotion {key} saved" },
   // ── Lorebook(世界书)──
   "lore.title": { zh: "世界书（Lorebook）", en: "Lorebook" },
-  "lore.subtitle": {
-    zh: "(关键词命中自动注入世界观设定)",
-    en: "(world settings auto-injected on keyword match)",
-  },
   "lore.new": { zh: "新建条目", en: "New Entry" },
   "lore.keys": { zh: "关键词（逗号分隔）", en: "Keywords (comma separated)" },
   "lore.constant": { zh: "常驻", en: "Constant" },
@@ -111,10 +103,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
     en: "No lore entries yet. Add one to auto-inject setting when keywords appear.",
   },
   "lore.import": { zh: "导入", en: "Import" },
-  "lore.importHint": {
-    zh: "导入酒馆世界书 JSON(独立 Lorebook 或角色卡内嵌 character_book)",
-    en: "Import tavern lorebook JSON (standalone or embedded character_book)",
-  },
   "lore.imported": { zh: "已导入世界书（{n} 条）", en: "Lorebook imported ({n} entries)" },
   "lore.importedFromCard": {
     zh: "已从角色卡提取世界书（{n} 条）",
@@ -131,17 +119,9 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   },
   "lore.newBook": { zh: "新建世界书名…", en: "New lorebook name…" },
   "lore.personaBind": { zh: "我的角色（Persona）绑定世界书", en: "Bind lorebooks to my persona" },
-  "lore.personaNone": {
-    zh: "暂无 Persona，先到「角色」创建",
-    en: "No persona yet — create one in Characters",
-  },
   "lore.noBooks": {
     zh: "（尚无独立世界书，先导入）",
     en: "(no standalone lorebooks yet — import one)",
-  },
-  "lore.enabledBooks": {
-    zh: "启用的世界书（多选，同时生效）",
-    en: "Enabled lorebooks (multi-select, all active)",
   },
   "lore.caseSensitive": { zh: "大小写敏感", en: "Case sensitive" },
   "lore.recursive": { zh: "递归激活", en: "Recursive" },
@@ -155,10 +135,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   "lore.budgetHint": { zh: "缺省 8 / 1500", en: "default 8 / 1500" },
   // ── 预设管理 ──
   "preset.title": { zh: "提示词预设", en: "Prompt Presets" },
-  "preset.subtitle": {
-    zh: "(酒馆预设：主提示词/叙事风格/NSFW/Jailbreak…)",
-    en: "(tavern presets: main prompt / style / NSFW / jailbreak…)",
-  },
   "preset.import": { zh: "导入预设", en: "Import" },
   "preset.importHint": {
     zh: "导入酒馆预设 JSON（单条或 Freaky 等完整导出，自动拆成「默认组合」+ 各独立段，角色编辑里可选）",
@@ -388,21 +364,6 @@ export const tavernMessages: Record<string, Record<string, string>> = {
   "sim.settingsSubtitle": {
     zh: "(各会话的形态/状态/节奏在创建时选择)",
     en: "(per-session settings at creation)",
-  },
-  "sim.settingsStateLabel": { zh: "状态跟踪:", en: "State:" },
-  "sim.settingsStateDesc": {
-    zh: "轻状态=世界状态文本(每轮自动更新);重状态=结构化键值表(势力/资源);纯叙事=不跟踪。",
-    en: "Light = state text; Heavy = structured table; None = narrative only.",
-  },
-  "sim.settingsPacingLabel": { zh: "节奏:", en: "Pacing:" },
-  "sim.settingsPacingDesc": {
-    zh: "回合制=你发指令 AI 推演一步(可连续);时间步进=指定跨度推演简报;自动连续=AI 自主推进可打断。",
-    en: "Turn = step-by-step; Time-step = advance by span; Auto = AI keeps going until interrupted.",
-  },
-  "sim.settingsUpdateLabel": { zh: "状态更新:", en: "State update:" },
-  "sim.settingsUpdateDesc": {
-    zh: "每轮=独立流精确刷新(费token);惰性=手动或每5轮;内嵌=推演输出自带【状态】段解析(省token)。",
-    en: "Every turn = precise but costs tokens; Lazy = manual/5 turns; Inline = parse from output (cheap).",
   },
   "sim.observer": { zh: "旁观", en: "Observe" },
   "sim.observerHint": {

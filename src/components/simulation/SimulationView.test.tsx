@@ -66,9 +66,7 @@ vi.mock("./NewSimulationModal", () => ({ NewSimulationModal: () => null }));
 import type { SimulationConversation } from "@/types";
 import { SimulationView } from "./SimulationView";
 
-function nowISO(): string {
-  return new Date().toISOString();
-}
+import { nowISO } from "@/test/helpers";
 
 function makeConv(over: Partial<SimulationConversation> = {}): SimulationConversation {
   return {

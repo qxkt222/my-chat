@@ -1,5 +1,5 @@
 // lib/i18n/shell.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：80
+// 条目数：56
 
 export const shellMessages: Record<string, Record<string, string>> = {
   // ── Header ──
@@ -12,34 +12,11 @@ export const shellMessages: Record<string, Record<string, string>> = {
   "header.providerHint": { zh: "切换服务商（Alt+↑/↓）", en: "Switch provider (Alt+↑/↓)" },
   "header.subModelHint": { zh: "切换子模型（Alt+←/→）", en: "Switch sub-model (Alt+←/→)" },
   // ── Sidebar ──
-  "sidebar.search": { zh: "搜索对话...", en: "Search chats..." },
   "sidebar.new": { zh: "新建对话", en: "New Chat" },
-  "sidebar.collapse": { zh: "收起侧栏", en: "Collapse" },
-  "sidebar.noResults": { zh: "无对话", en: "No chats yet" },
-  "sidebar.noSearchResults": { zh: "无匹配的对话", en: "No matching chats" },
-  "sidebar.expand": { zh: "展开侧栏", en: "Expand" },
   "sidebar.confirmDelete": {
     zh: "确定删除对话「{title}」？此操作不可撤销。",
     en: 'Delete conversation "{title}"? This cannot be undone.',
   },
-  "sidebar.chats": { zh: "会话", en: "Chats" },
-  "sidebar.bookmarks": { zh: "书签", en: "Bookmarks" },
-  "sidebar.noBookmarks": {
-    zh: "悬停消息点 🔖 标记书签,这里一键跳回",
-    en: "Hover a message and tap the bookmark icon to pin it here",
-  },
-  "sidebar.manage": { zh: "批量管理（多选）", en: "Batch select" },
-  "sidebar.archive": { zh: "归档", en: "Archive" },
-  "sidebar.archived": { zh: "已归档", en: "Archived" },
-  "sidebar.unarchive": { zh: "取消归档", en: "Unarchive" },
-  "sidebar.selected": { zh: "已选 {n} 项", en: "{n} selected" },
-  "sidebar.selectHint": { zh: "点会话多选", en: "Click chats to select" },
-  "sidebar.deleteMany": { zh: "批量删除", en: "Delete selected" },
-  "sidebar.confirmBatchDelete": {
-    zh: "确定删除选中的 {n} 个对话？此操作不可撤销。",
-    en: "Delete {n} conversations? This cannot be undone.",
-  },
-  "sidebar.tasks": { zh: "任务", en: "Tasks" },
   "dialog.ok": { zh: "确定", en: "OK" },
   // ── Command palette ──
   "palette.placeholder": { zh: "搜索对话、消息、命令…", en: "Search chats, messages, commands…" },
@@ -68,13 +45,6 @@ export const shellMessages: Record<string, Record<string, string>> = {
   "nav.models": { zh: "模型与服务商", en: "Models & Providers" },
   // ── Nav / Shell（B1 新壳：六组标题、侧栏折叠、全局搜索）──
   "nav.brand": { zh: "回到工作台", en: "Back to dashboard" },
-  "nav.groups": { zh: "主导航", en: "Main navigation" },
-  "nav.group.overview": { zh: "概览", en: "Overview" },
-  "nav.group.work": { zh: "工作", en: "Work" },
-  "nav.group.create": { zh: "创作", en: "Create" },
-  "nav.group.resources": { zh: "资源", en: "Resources" },
-  "nav.group.tools": { zh: "工具", en: "Tools" },
-  "nav.group.system": { zh: "系统", en: "System" },
   "nav.search": { zh: "搜索或跳转", en: "Search or jump" },
   "nav.running": { zh: "运行中", en: "Running" },
   "nav.collapse": { zh: "收起侧栏", en: "Collapse sidebar" },

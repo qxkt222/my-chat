@@ -24,6 +24,8 @@ import { __setUserModuleLoaderForTests, type UserPluginModule } from "@/plugins/
 import type { BuiltinPlugin, PluginManifestV2 } from "@/plugins/types";
 import { t } from "@/lib/i18n";
 
+import { deferred } from "@/test/helpers";
+
 const Dummy = () => null;
 
 function manifest(id: string, over: Partial<PluginManifestV2> = {}): PluginManifestV2 {
@@ -36,16 +38,6 @@ function manifest(id: string, over: Partial<PluginManifestV2> = {}): PluginManif
     scope: { level: "top", top: "work" },
     ...over,
   };
-}
-
-function deferred() {
-  let resolve: () => void = () => {};
-  let reject: (err: unknown) => void = () => {};
-  const promise = new Promise<void>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
 }
 
 function resetStore(): void {
@@ -276,7 +268,7 @@ describe("enable 幂等与并发", () => {
     expect(loadPanel).toHaveBeenCalledTimes(1);
     expect(usePluginRuntimeStore.getState().getStatus("chat")).toBe("loading");
 
-    gate.resolve();
+    gate.resolve(undefined);
     await p1;
     expect(usePluginRuntimeStore.getState().getStatus("chat")).toBe("active");
     expect(loadPanel).toHaveBeenCalledTimes(1);
@@ -300,7 +292,7 @@ describe("enable 幂等与并发", () => {
 
     const p = usePluginRuntimeStore.getState().enable("chat");
     usePluginRuntimeStore.getState().disable("chat");
-    gate.resolve();
+    gate.resolve(undefined);
     await p;
     expect(usePluginRuntimeStore.getState().getStatus("chat")).toBe("idle");
     expect(usePluginRuntimeStore.getState().isEnabled("chat")).toBe(false);
@@ -331,7 +323,7 @@ describe("enable 幂等与并发", () => {
     expect(mid.pendingRestart["chat"]).toBeUndefined();
     expect(JSON.parse(localStorage.getItem(PLUGIN_ENABLED_KEY) ?? "{}")).toEqual({ chat: true });
 
-    gate.resolve();
+    gate.resolve(undefined);
     await p2;
     const end = usePluginRuntimeStore.getState();
     expect(end.getStatus("chat")).toBe("active");
@@ -502,7 +494,7 @@ describe("loadEnabledAtStartup 冷启动加载", () => {
     // 启动先异步扫描用户插件（无可用目录），到达 user 插件加载后才会调 loadPanel
     await vi.waitFor(() => expect(loadPanel).toHaveBeenCalledTimes(1));
 
-    gate.resolve();
+    gate.resolve(undefined);
     await p1;
     expect(usePluginRuntimeStore.getState().getStatus("chat")).toBe("active");
 

@@ -33,6 +33,8 @@ import { useTavernStore } from "./useTavernStore";
 import { useSettingsStore } from "./useSettingsStore";
 import { useCharacterStore } from "./useCharacterStore";
 
+import { nowISO } from "@/test/helpers";
+
 const MODEL: ModelConfig = {
   name: "m1",
   provider: "openai",
@@ -40,10 +42,6 @@ const MODEL: ModelConfig = {
   api_key: "sk-test",
   model: "m1-model",
 };
-
-function nowISO() {
-  return new Date().toISOString();
-}
 
 function makeCard(id: string, name: string, description: string): CharacterCard {
   return {

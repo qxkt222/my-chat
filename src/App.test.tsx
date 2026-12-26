@@ -28,6 +28,17 @@ vi.mock("@/components/ui/CommandPalette", () => ({ CommandPalette: () => null })
 vi.mock("@/components/settings/McpPermissionDialog", () => ({ McpPermissionDialog: () => null }));
 vi.mock("@/components/ui/Toast", () => toastMock);
 vi.mock("@/components/chat/MessageRenderer", () => ({ MessageRenderer: () => null }));
+// standalone 用例只验 App 的独立窗口分支：内置游戏仅保留真实 snake 一款，
+// 避免 jsdom 首次 eager 加载 34 款游戏拖慢整文件。完整 34 款清单由
+// games/builtin/registry.test.ts 与各游戏自身测试覆盖。
+vi.mock("@/games/builtin", async () => {
+  const snake = await import("@/games/builtin/snake");
+  return {
+    BUILTIN_GAMES: [
+      { meta: { ...snake.meta, source: "builtin" as const }, Component: snake.default },
+    ],
+  };
+});
 vi.mock("@/lib/baseline", () => baselineMock);
 vi.mock("@/lib/reports", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/reports")>();
@@ -362,7 +373,7 @@ describe("App standalone 独立游戏窗口", () => {
     HTMLCanvasElement.prototype.getContext = (() => null) as typeof original;
     try {
       render(<App />);
-      // lazy 加载 StandaloneGameView（内部 eager glob 34 款游戏）首次 import 可超过 1s
+      // lazy 加载 StandaloneGameView（@/games/builtin 已 mock 为仅真实 snake）
       expect(await screen.findByTestId("game-back", undefined, { timeout: 15000 })).toBeTruthy();
       expect(document.querySelector('[data-game="snake"]')).not.toBeNull();
       expect(screen.queryByTestId("app-shell-stub")).toBeNull();

@@ -72,6 +72,8 @@ vi.mock("@/components/ui/Toast", () => ({ showToast: mocks.showToast }));
 
 import PerformancePage from "./PerformancePage";
 
+import { deferred } from "@/test/helpers";
+
 const EMPTY_BUNDLE = JSON.stringify({
   exePath: "",
   exeBytes: 0,
@@ -125,16 +127,6 @@ function updateManifest(over: Record<string, unknown> = {}): string {
     sha256: "",
     ...over,
   });
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
 }
 
 async function renderLoaded(): Promise<void> {

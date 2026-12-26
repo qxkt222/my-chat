@@ -45,6 +45,8 @@ import { useConversationStore } from "./useConversationStore";
 import { useSettingsStore } from "./useSettingsStore";
 import { t } from "@/lib/i18n";
 
+import { deferred, nowISO } from "@/test/helpers";
+
 // jsdom 不一定开 rAF；没有就补一个 0ms 的等价实现（sendMessage 合帧用）
 if (typeof globalThis.requestAnimationFrame !== "function") {
   globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
@@ -60,10 +62,6 @@ const MODEL: ModelConfig = {
   model: "m1-model",
 };
 const MODEL2: ModelConfig = { ...MODEL, name: "m2", model: "m2-model" };
-
-function nowISO(): string {
-  return new Date().toISOString();
-}
 
 function msg(id: string, role: Message["role"], content: string, model?: string): Message {
   return { id, role, content, timestamp: nowISO(), ...(model ? { model } : {}) };
@@ -98,14 +96,6 @@ function currentConv(): Conversation {
   const conv = useConversationStore.getState().allConversations.find((c) => c.id === CONV_ID);
   if (!conv) throw new Error("会话不存在");
   return conv;
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
 }
 
 beforeEach(() => {

@@ -1,5 +1,5 @@
 // lib/i18n/misc.ts — 由 i18n.ts 按 key 前缀拆出（自动生成，勿手工搬运 key）
-// 条目数：163
+// 条目数：158
 
 export const miscMessages: Record<string, Record<string, string>> = {
   "tool.initialize": { zh: "初始化工具…", en: "Initializing tools…" },
@@ -12,9 +12,6 @@ export const miscMessages: Record<string, Record<string, string>> = {
   // ── Status bar ──
   "status.ready": { zh: "就绪", en: "Ready" },
   "status.generating": { zh: "生成中…", en: "Generating…" },
-  "status.viewTranslate": { zh: "翻译工作区", en: "Translation" },
-  "status.viewDraw": { zh: "绘图工作区", en: "Drawing" },
-  "status.model": { zh: "模型：", en: "Model: " },
   "status.paletteHint": { zh: "⚡ Ctrl+K 命令面板", en: "⚡ Ctrl+K command palette" },
   // ── Skills ──
   "skills.new": { zh: "新建技能", en: "New Skill" },
@@ -99,10 +96,6 @@ export const miscMessages: Record<string, Record<string, string>> = {
   "wizard.saveUseCustom": { zh: "保存并使用", en: "Save & Use" },
   // ── Workspaces ──
   "trans.title": { zh: "翻译工作区", en: "Translation Workspace" },
-  "trans.usingModel": {
-    zh: "使用 {name}（翻译独立流，不写入对话）",
-    en: "Using {name} (independent stream, not saved to chat)",
-  },
   "trans.srcPlaceholder": { zh: "输入要翻译的文本…", en: "Enter text to translate…" },
   "trans.outPlaceholder": { zh: "译文将显示在这里…", en: "Translation will appear here…" },
   "trans.button": { zh: "翻译", en: "Translate" },
@@ -279,7 +272,6 @@ export const miscMessages: Record<string, Record<string, string>> = {
   // ── Plugins ──
   "plugins.title": { zh: "插件管理", en: "Plugins" },
   "plugins.active": { zh: "已启用", en: "Active" },
-  "plugins.empty": { zh: "暂无插件", en: "No plugins installed" },
   // ── App Plugin runtime (v2) ──
   "plugin.hotStartFailed": { zh: "开启失败", en: "Failed to enable plugin" },
   "plugins.app.title": { zh: "应用插件", en: "App Plugins" },

@@ -43,6 +43,8 @@ import { useTavernStore } from "./useTavernStore";
 import { useSettingsStore } from "./useSettingsStore";
 import type { Message, ModelConfig, TavernConversation } from "@/types";
 
+import { deferred, nowISO } from "@/test/helpers";
+
 const MODEL: ModelConfig = {
   name: "m1",
   provider: "openai",
@@ -52,10 +54,6 @@ const MODEL: ModelConfig = {
 };
 const CONV_ID = "tav-race";
 const APP_DIR = "C:/app";
-
-function nowISO() {
-  return new Date().toISOString();
-}
 
 function makeMessages(count = 15): Message[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -77,14 +75,6 @@ function makeConv(messages = makeMessages()): TavernConversation {
     updated_at: nowISO(),
     messages,
   };
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
 }
 
 function latestConv(): TavernConversation {
@@ -248,7 +238,7 @@ describe("摘要与翻译同时完成", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(tauri.writeFile).toHaveBeenCalledTimes(1);
 
-    firstWrite.resolve();
+    firstWrite.resolve(undefined);
     await Promise.all([translating, summarizing]);
 
     const after = latestConv();
