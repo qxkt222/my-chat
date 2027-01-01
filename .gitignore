@@ -51,3 +51,6 @@ b7-evidence/
 # （sidecar/vendor-manifest.json 的 per-package integrity / bundleSha256）覆盖包内全部文件，
 # 缺任何 dist/ 或嵌套 node_modules/ 都会让干净 clone / CI 的 assemble-kernel 校验失败。
 !sidecar/vendor/**
+
+# 迁移 fixtures 必须完整入库（gen-fixtures --check 逐文件比对；含合成日志 chat_errors.log）
+!tests/fixtures/**

@@ -6,3 +6,6 @@ sidecar/plugins/dsh-kernel-bundle/cordis.patch.yml -text
 # 第三方许可全文：assemble-kernel 原样读入 sidecar 版再拼附录生成 kernel 版；转 CRLF 会让两份大小漂移
 sidecar/THIRD_PARTY_NOTICES.txt -text
 src-tauri/resources/kernel/THIRD_PARTY_NOTICES.txt -text
+# 迁移测试 fixtures：tests/fixtures/authoring/gen-fixtures.mjs --check 逐字节比对生成结果，
+# Windows checkout 若转成 CRLF 会让 CI 的迁移集成测试失败——禁止行尾转换
+tests/fixtures/** -text
