@@ -1794,7 +1794,7 @@ mod tests {
             std::fs::write(
                 &script,
                 format!(
-                    "@echo off\r\n> \"{}\" echo overlaid %1 %2\r\nexit /b 0\r\n",
+                    "@echo off\r\n> \"{}\" echo overlaid %~1 %~2 %~3 %~4 %~5\r\nexit /b 0\r\n",
                     marker.display()
                 ),
             )
@@ -1869,9 +1869,11 @@ mod tests {
         {
             let marker = marker.unwrap();
             let content = std::fs::read_to_string(&marker).unwrap_or_default();
+            // `%~1` 去掉 cmd 参数外层引号：Rust 在 Windows 上对 .cmd 参数按规则会加引号
+            // （例如临时目录含 `~` 的 8.3 短名 RUNNER~1 时），直接 %1 会把引号写进 marker。
             assert!(
-                content.contains("cli.js --home"),
-                "假 overlay CLI 应以 <cli.js> --home --data-root 调用: {content:?}"
+                content.contains("cli.js --home H --data-root V"),
+                "假 overlay CLI 应以 <cli.js> --home H --data-root V 调用: {content:?}"
             );
             // 重启请求发出的原因串里 overlay=compiled（R19：先重编译再重启）
             assert!(
