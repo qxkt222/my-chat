@@ -109,12 +109,38 @@ jobs:
       - name: 拉取内置运行时（llama / sdcpp）
         run: node scripts/fetch-runtimes.mjs
 
-      # 内核捆绑 Node 24.22.3（scripts/runtime-pins.json 钉死 size+sha256；不编造下载 URL）。
+      # 内核捆绑 Node 24.22.3（scripts/runtime-pins.json 钉死 size+sha256）。
       # 来源优先级：.runtime-cache 命中（actions/cache 恢复，校验通过即跳过复制）→ --node-from / 环境变量
-      # DSH_NODE_SOURCE → 本机 DSH 安装自带 node。GitHub 托管 runner 上没有本机 DSH 安装时，需由仓库
-      # 缓存（.runtime-cache）或 DSH_NODE_SOURCE（自建 runner / 变量）提供；分发方式归 W10-A 决定。
+      # DSH_NODE_SOURCE → 本机 DSH 安装自带 node。GitHub 托管 runner 没有本机 DSH 安装，因此缓存未命中时
+      # 先由下一步从 nodejs.org 官方发行版下载（同一二进制：size 与 sha256 与钉值一致）。
+      - name: 下载内核 Node 24.22.3（缓存未命中时）
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $pin = (Get-Content -Raw scripts/runtime-pins.json | ConvertFrom-Json).runtimes.node
+          $dir = Join-Path '.runtime-cache' $pin.cacheDir
+          $dst = Join-Path $dir $pin.file
+          if (Test-Path $dst) {
+            $sizeOk = (Get-Item $dst).Length -eq $pin.sizeBytes
+            $hashOk = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower() -eq $pin.sha256
+            if ($sizeOk -and $hashOk) { Write-Host "node $($pin.version) 已在缓存且校验通过"; exit 0 }
+            Remove-Item $dst -Force
+          }
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $url = "https://nodejs.org/dist/v$($pin.version)/win-x64/$($pin.file)"
+          Write-Host "下载 $url"
+          Invoke-WebRequest -Uri $url -OutFile $dst
+          $hash = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $pin.sha256) { Remove-Item $dst -Force; throw "node.exe sha256 不匹配: $hash != $($pin.sha256)" }
+          Write-Host "node $($pin.version) 下载完成并校验通过 ($((Get-Item $dst).Length) B)"
+
       - name: 拉取内核 Node 24.22.3
         run: node scripts/fetch-runtimes.mjs --node
+
+      # 装配内核需要 sidecar/ 自己的依赖（esbuild 构建 35 个插件 + 运行期依赖打包进 kernel/app）。
+      - name: 安装 sidecar 依赖
+        working-directory: sidecar
+        run: npm ci
 
       # 装配裁剪后的 DSH 内核闭包 → src-tauri/resources/kernel/{node,app,THIRD_PARTY_NOTICES.txt}
       - name: 装配内核（assemble:kernel）
