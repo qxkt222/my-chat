@@ -157,7 +157,7 @@ Rust 最低版本：**1.91**（见 `src-tauri/Cargo.toml` 的 `rust-version`）�
 
 - Windows 10 / 11（x64）
 - [Node.js](https://nodejs.org/) 22+ 与 npm（开发用 22.23.5 已验证）
-- [Rust](https://rustup.rs/) 1.91+（MSVC 工具链；仅运行后端与打包需要）
+- [Rust](https://rustup.rs/) 1.97.1（`rust-toolchain.toml` 固定，rustup 进入本仓库自动切换；仅运行后端与打包需要）
 - WebView2 Runtime（Windows 11 自带；安装器会按需引导安装）
 - 本机已安装 DSH 桌面版（仅在需要重新准备内核 `node.exe` 时用到；可用 `--node-from <node.exe>` 指定路径）
 

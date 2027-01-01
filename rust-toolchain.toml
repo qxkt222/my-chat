@@ -1,0 +1,6 @@
+# 固定 Rust 工具链，与 CI（dtolnay/rust-toolchain@1.97.1）一致；Cargo.toml 的 rust-version = "1.91" 只是最低版本。
+# rustup 只在进入本仓库目录时切到这个工具链，其他项目不受影响。
+# 注意：升级工具链时同步 .github/workflows/ci.yml 与 scripts/gate.mjs 的 rust-check 记录。
+[toolchain]
+channel = "1.97.1"
+components = ["rustfmt", "clippy"]
