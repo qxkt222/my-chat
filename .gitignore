@@ -8,8 +8,11 @@ sidecar/node_modules/
 dist/
 # Rust 构建目录:本机实测已涨到 8.6 GB,绝不能进版本库
 src-tauri/target/
-# 内核装配产物（scripts/assemble-kernel.mjs 生成：node/node.exe + app/node_modules/** + notices），不入库
-src-tauri/resources/kernel/
+# 内核装配产物（scripts/assemble-kernel.mjs 生成：node/node.exe + app/node_modules/**），不入库
+# 例外：THIRD_PARTY_NOTICES.txt 被前端 AboutPage 以 `?raw` 编译期导入，必须入库，
+# 否则干净 checkout 下 vite build 与 vitest 会因缺文件失败（内容由 assemble-kernel 确定性生成）
+src-tauri/resources/kernel/*
+!src-tauri/resources/kernel/THIRD_PARTY_NOTICES.txt
 
 # ── 内置运行时（构建时由 scripts/fetch-runtimes.mjs 拉取，不进版本库）──
 # 只忽略二进制目录。whisper 的 Python sidecar 是源码，必须进版本库，
