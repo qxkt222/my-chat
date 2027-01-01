@@ -213,6 +213,7 @@ node scripts/gate.mjs rustfmt | rust-clippy
 - `bundle-budget`（`scripts/bundle-budget.mjs`）预算（1 MB = 1024×1024 B）：`dist` ≤20 MB、`resources` 合计 ≤300 MB（其中 `kernel/app` ≤130 MB、`kernel/node/node.exe` ≤100 MB、`llama+sdcpp+whisper` ≤75 MB）、release exe ≤45 MB、NSIS ≤130 MB、MSI ≤150 MB。
 - `size-budget`（`scripts/size-budget.mjs`）防代码量反弹；`perf-budget`（`scripts/perf-budget.mjs`）按 `scripts/perf-budget.json` 检查热缓存耗时；`secrets-scan` 扫描旧明文秘密模式。
 - 测试分层：前端 Vitest；Rust `cargo test`；内核插件单测 `plugin-unit`（`sidecar/plugins/kernel-*/test/*.test.mjs`）；装配后黑盒冒烟 `kernel-tests/run.mjs --require-assembled`（20 个测试文件 / 107 用例）；迁移集成 `node --test tests/migration/`（合成旧根 fixture，不碰真实数据）。
+- `npm run verify:clean`（`scripts/verify-clean-clone.mjs`）：在临时干净 clone（强制 `core.autocrlf=true`）里复跑 build / sidecar 依赖 / 内核装配 / 迁移 fixtures 与关于页测试，校验关键目录与本地工作树逐字节一致，并断言构建后 `git status` 干净——抓「本地门禁全绿、干净 checkout 挂」的问题（`.gitignore` 误伤、CRLF 归一化、未入库产物）。发布前或改动构建脚本 / `.gitignore` / `.gitattributes` / `sidecar/vendor` 后建议跑一次。
 - 当前规模（W9-fix 收尾基线，以 `scripts/gate.mjs` 的 `BASELINE` 为准）：前端 173 文件 / 2222 用例、Rust 278 用例（+1 ignored）、内核插件单测 548 用例、内核冒烟 107 用例。
 
 ---

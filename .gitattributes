@@ -2,6 +2,7 @@
 # 都按仓库里的 LF 字节计算。Windows 上 core.autocrlf=true 会在 checkout 时转成 CRLF，导致
 # assemble-kernel 的完整性校验在干净 clone / CI 里全部失败——以下路径禁止行尾转换。
 sidecar/vendor/** -text
+sidecar/vendor-manifest.json -text
 sidecar/plugins/dsh-kernel-bundle/cordis.patch.yml -text
 # 第三方许可全文：assemble-kernel 原样读入 sidecar 版再拼附录生成 kernel 版；转 CRLF 会让两份大小漂移
 sidecar/THIRD_PARTY_NOTICES.txt -text

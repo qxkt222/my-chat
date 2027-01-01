@@ -20,7 +20,8 @@
     "assemble:kernel": "node scripts/assemble-kernel.mjs",
     "build:sidecar": "node sidecar/build.mjs",
     "test:kernel": "node kernel-tests/run.mjs",
-    "secrets:scan": "node scripts/secret-scan.mjs"
+    "secrets:scan": "node scripts/secret-scan.mjs",
+    "verify:clean": "node scripts/verify-clean-clone.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
