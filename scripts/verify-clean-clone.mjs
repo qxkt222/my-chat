@@ -47,8 +47,35 @@ function log(message) {
   console.log(`[verify-clean] ${message}`)
 }
 
+/** Git Bash / npm run 下 PATH 可能是 POSIX 冒号格式（/d/...:/usr/bin），cmd.exe 读不懂；转成 Windows 格式。 */
+function windowsPathFromPosix(envPath) {
+  return envPath
+    .split(':')
+    .map(entry => {
+      const m = /^\/(?:cygdrive\/)?([a-zA-Z])(?:\/(.*))?$/.exec(entry)
+      return m ? `${m[1].toUpperCase()}:\\${(m[2] ?? '').replace(/\//g, '\\')}` : entry
+    })
+    .join(';')
+}
+
+/**
+ * Windows 下 `shell: true` 起的是 cmd.exe。npm run 启动本脚本时 PATH 是 POSIX 冒号格式，
+ * 直接传给 cmd 会找不到 npm/node；需要转成 Windows 格式。进程 env 里可能同时存在
+ * `Path` 与 `PATH` 两种大小写（npm 会再加一个），必须全部删掉再设唯一的 PATH。
+ */
+function shellEnv() {
+  if (!IS_WIN) return undefined
+  const current = process.env.PATH ?? process.env.Path ?? ''
+  if (current.includes(';')) return undefined // 已是原生 Windows 格式，不覆盖
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) if (key.toLowerCase() === 'path') delete env[key]
+  env.PATH = windowsPathFromPosix(current)
+  return env
+}
+
 function run(cmd, args, { cwd = ROOT, shell = false } = {}) {
-  const res = spawnSync(cmd, args, { cwd, encoding: 'utf8', shell, maxBuffer: 64 * 1024 * 1024 })
+  const env = shell ? shellEnv() : undefined
+  const res = spawnSync(cmd, args, { cwd, encoding: 'utf8', shell, env, maxBuffer: 64 * 1024 * 1024 })
   if (res.error) throw new Error(`无法执行 ${cmd} ${args.join(' ')}: ${res.error.message}`)
   if (res.status !== 0) {
     const tail = `${res.stdout ?? ''}\n${res.stderr ?? ''}`.trim().split(/\r?\n/).slice(-30).join('\n')
@@ -149,13 +176,17 @@ async function main() {
 
   checkParity(clone)
 
-  log('npm ci（根）...')
-  run('npm', ['ci'], { cwd: clone, shell: IS_WIN })
+  // 根包唯一需要 install 脚本的是 tesseract.js 的 opencollective 捐赠提示（`opencollective-postinstall || true`，
+  // Windows cmd 下 `true` 不可用会失败），与构建无关；fsevents 是 macOS optional。用 --ignore-scripts 跳过。
+  log('npm ci（根，--ignore-scripts）...')
+  run('npm', ['ci', '--ignore-scripts'], { cwd: clone, shell: IS_WIN })
   log('npm run build ...')
   run('npm', ['run', 'build'], { cwd: clone, shell: IS_WIN })
 
-  log('npm ci（sidecar）...')
-  run('npm', ['ci'], { cwd: path.join(clone, 'sidecar'), shell: IS_WIN })
+  // sidecar 的 esbuild 走 optionalDependencies（@esbuild/win32-x64 自带二进制），postinstall 只做校验；
+  // 同样用 --ignore-scripts，避免 npm 生命周期子 cmd 对 PATH 的依赖。
+  log('npm ci（sidecar，--ignore-scripts）...')
+  run('npm', ['ci', '--ignore-scripts'], { cwd: path.join(clone, 'sidecar'), shell: IS_WIN })
 
   if (await prepareNodePin(clone)) {
     log('fetch-runtimes --node ...')
