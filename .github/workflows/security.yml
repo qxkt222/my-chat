@@ -1,0 +1,48 @@
+name: Security
+
+# 供应链扫描（与 CI 分开；CI 里已有 secrets-scan / secret-scan.mjs）：
+# - OSV-Scanner：根 package-lock / sidecar/package-lock / src-tauri/Cargo.lock 对 osv.dev 漏洞库，
+#   SARIF 结果上传 Security → Code scanning。
+# - 生产依赖审计：npm audit --omit=dev（根包；devDependencies 只由 OSV 扫描报告）。
+# 当前依赖树有存量漏洞（根包全在 dev 依赖；sidecar 生产依赖 domutils 等；Cargo.lock 若干 RUSTSEC），
+# 所以 OSV 任务先只报告不阻断（fail-on-vuln: false）。清完存量后改成 true 即成为阻断门禁。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osv-scan:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.1
+    with:
+      scan-args: |-
+        --lockfile=package-lock.json
+        --lockfile=sidecar/package-lock.json
+        --lockfile=src-tauri/Cargo.lock
+      fail-on-vuln: false
+
+  npm-audit-prod:
+    name: 生产依赖审计（npm audit --omit=dev，根包）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: 安装（不跑脚本、不重复审计）
+        run: npm ci --no-audit --ignore-scripts
+      - name: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=high
