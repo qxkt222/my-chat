@@ -588,7 +588,11 @@ test('tool.call, notes.create/append, todo.add/complete, rss.digest, script.run 
     assert.equal(h.calls.notesCreate[0].folder, 'auto')
     assert.equal(run.steps[1].output, 'note-1')
     assert.equal(h.calls.notesAppend[0].target, 'Daily')
-    assert.equal(h.calls.notesAppend[0].text, 'Appended 2027-01-01')
+    // `{{date}}` = 本地日期（core.ts 用 getFullYear/getMonth/getDate），不能写死某一天；
+    // 写死会按开发者/runner 时区与日期翻车（2027-01-02 本地 +0800 实测）。
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    assert.equal(h.calls.notesAppend[0].text, `Appended ${today}`)
     assert.equal(h.calls.notesAppend[0].options.create, true)
     assert.equal(run.steps[2].refs.created, true)
     assert.equal(h.calls.todoCreate[0].title, 'Task abc')
