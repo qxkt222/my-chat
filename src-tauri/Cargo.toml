@@ -56,8 +56,8 @@ base64 = "0.22"
 rfd = "0.15"
 # PDF 文本提取（知识库文档解析）
 pdf-extract = "0.12"
-# docx 解包（word/document.xml 文本提取）
-zip = "2"
+# docx 解包（word/document.xml 文本提取）；zip 9 修复解析器/符号链接/权限等 9 条 advisory
+zip = "9"
 # T-072：非 UTF-8 文本（Windows 记事本 GBK/GB18030）回退解码
 encoding_rs = "0.8"
 tauri-plugin-opener = "2.5.5"

@@ -965,7 +965,11 @@ fn extract_zip_entries<R: Read + Seek>(
         let mut entry = archive
             .by_index(i)
             .map_err(|e| format!("读取压缩包条目失败: {e}"))?;
-        let raw_name = entry.name().to_string();
+        // zip 9：`name()` 返回 `Result<Cow<str>, ZipError>`（非 UTF-8 条目名报错而不是静默替换）。
+        let raw_name = entry
+            .name()
+            .map_err(|e| format!("读取压缩包条目名失败: {e}"))?
+            .into_owned();
         let trimmed = raw_name.trim_end_matches('/');
         if !is_safe_rel_path(trimmed) {
             return Err(format!("压缩包条目路径非法（疑似 zip-slip）: {raw_name}"));

@@ -6485,7 +6485,7 @@ resources/kernel/app/node_modules/@mychat/node_modules/ by scripts/assemble-kern
   dom-serializer@3.2.0 — MIT
   domelementtype@3.0.0 — BSD-2-Clause
   domhandler@6.0.1 — BSD-2-Clause
-  domutils@4.1.2 — BSD-2-Clause
+  domutils@4.2.0 — BSD-2-Clause
   entities@9.0.0 — BSD-2-Clause
   fast-xml-builder@1.3.4 — MIT
   fast-xml-parser@5.12.2 — MIT
@@ -6622,7 +6622,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ================================================================================
-SIDECAR TEXT 007 — applies to 7 package(s): css-select@7.0.0, css-what@8.1.0, domelementtype@3.0.0, domhandler@6.0.1, domutils@4.1.2, entities@9.0.0, nth-check@3.0.1
+SIDECAR TEXT 007 — applies to 7 package(s): css-select@7.0.0, css-what@8.1.0, domelementtype@3.0.0, domhandler@6.0.1, domutils@4.2.0, entities@9.0.0, nth-check@3.0.1
 ================================================================================
 
 Copyright (c) Felix Böhm
