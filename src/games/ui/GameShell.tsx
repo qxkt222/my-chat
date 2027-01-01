@@ -1,65 +1,73 @@
-// games/ui/GameShell.tsx — 游戏外壳（契约 docs/games-contract.md §8.3）
+// games/ui/GameShell.tsx — 游戏外壳（契约 docs/games-contract.md §8.3；0.6.0 W7-B 适配）
 //
 // 顶部条：返回 / 标题 / 最高分 / 重开（key 自增重挂载）/ 键位映射开关。
 // 主体：内置游戏组件或 UserGameHost；键位编辑器为右上浮层，不卸载游戏。
-// 构造 GameApi：分数/存档走 useGamesStore；键位用 mergeKeymap 合并用户覆盖。
+// 0.6.0：不再 import 旧 `@/stores/useGamesStore` / `@/components/ui/Toast` / `@/lib/i18n`；
+//   分数/存档/键位/提示/文案全部经 `services`（`GameShellServices`，面板注入；生产 = games/store）。
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowLeft, Keyboard, RotateCcw } from "lucide-react";
 import { mergeKeymap, resolveAction } from "@/games/keymap";
 import type { GameApi, GameEntry } from "@/games/types";
-import { useGamesStore } from "@/stores/useGamesStore";
-import { Button } from "@/components/ui/Button";
-import { showToast } from "@/components/ui/Toast";
-import { useT } from "@/lib/i18n";
+import { Button } from "@/ui/legacy-compat";
 import { KeymapEditor } from "./KeymapEditor";
+import type { GameShellServices } from "./services";
 import { UserGameHost } from "./UserGameHost";
 
 export interface GameShellProps {
   entry: GameEntry;
   onExit: () => void;
   standalone?: boolean;
+  /** 面板注入的服务面（分数/存档/键位/提示/文案/用户游戏模块载入）。 */
+  services: GameShellServices;
 }
 
-export function GameShell({ entry, onExit, standalone = false }: GameShellProps) {
-  const t = useT();
+export function GameShell({ entry, onExit, standalone = false, services }: GameShellProps) {
   const meta = entry.meta;
   const id = meta.id;
   const [runId, setRunId] = useState(0);
   const [keymapOpen, setKeymapOpen] = useState(false);
-  const scores = useGamesStore((s) => s.scores);
-  const best = scores[id]?.best ?? 0;
+  const best = useSyncExternalStore(
+    services.subscribe,
+    () => services.getBest(id),
+    () => services.getBest(id)
+  );
   const Component = entry.Component;
   const controls = meta.controls;
   const editorRef = useRef<HTMLDivElement | null>(null);
-  // onExit / t 放 ref 里：父组件传内联 onExit 或 i18n 函数换引用（如测试/语言切换）时
-  // api 保持同一引用，避免 UserGameHost 销毁重挂载（契约 §8.3：浮层与计分不卸载游戏）。
+  // onExit / services 放 ref 里：父组件传内联 onExit 或换 services 引用时 api 保持同一引用，
+  // 避免 UserGameHost 销毁重挂载（契约 §8.3：浮层与计分不卸载游戏）。
   const onExitRef = useRef(onExit);
-  const tRef = useRef(t);
+  const servicesRef = useRef(services);
   useEffect(() => {
     onExitRef.current = onExit;
-    tRef.current = t;
-  }, [onExit, t]);
+    servicesRef.current = services;
+  }, [onExit, services]);
+
+  const t = services.t;
 
   const api = useMemo<GameApi>(() => {
-    // 键位在调用时实时读 store：改键（KeymapEditor）不再重建 api → 用户游戏不重挂载。
+    // 键位在调用时实时读（KeymapEditor 改键不再重建 api → 用户游戏不重挂载）。
     const mergedKeys = (): Record<string, string[]> =>
-      mergeKeymap(controls, useGamesStore.getState().keybinds[id]);
+      mergeKeymap(controls, servicesRef.current.getKeybinds(id));
     return {
       recordScore: (score: number): boolean => {
-        const isNew = useGamesStore.getState().recordScore(id, score);
+        const isNew = servicesRef.current.recordScore(id, score);
         if (isNew) {
-          showToast("success", tRef.current("games.newRecord", { score: Math.round(score) }));
+          servicesRef.current.toast(
+            "success",
+            servicesRef.current.t("games.newRecord", { score: Math.round(score) })
+          );
         }
         return isNew;
       },
       saveState: (state: unknown): void => {
-        useGamesStore.getState().saveState(id, state);
+        servicesRef.current.saveState(id, state);
       },
-      loadState: <T,>(): T | null => useGamesStore.getState().loadState(id) as T | null,
+      loadState: <T,>(): T | null => servicesRef.current.loadState(id) as T | null,
       clearSave: (): void => {
-        useGamesStore.getState().clearSave(id);
+        servicesRef.current.clearSave(id);
       },
       actionOf: (key: string): string | null => resolveAction(mergedKeys(), key),
       keyList: (action: string): string[] => mergedKeys()[action] ?? [],
@@ -133,7 +141,7 @@ export function GameShell({ entry, onExit, standalone = false }: GameShellProps)
         {Component !== undefined ? (
           <Component key={runId} api={api} best={best} />
         ) : entry.user !== undefined ? (
-          <UserGameHost key={runId} entry={entry.user} api={api} />
+          <UserGameHost key={runId} entry={entry.user} api={api} services={services} />
         ) : null}
         {keymapOpen && (
           <div
@@ -142,7 +150,12 @@ export function GameShell({ entry, onExit, standalone = false }: GameShellProps)
             className="absolute right-sp-3 top-sp-3 z-10 w-[280px] rounded-[var(--radius-md)] border border-line bg-surface p-sp-3 shadow-[var(--shadow-pop)]"
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <KeymapEditor meta={meta} gameId={id} onClose={() => setKeymapOpen(false)} />
+            <KeymapEditor
+              meta={meta}
+              gameId={id}
+              services={services}
+              onClose={() => setKeymapOpen(false)}
+            />
           </div>
         )}
       </div>

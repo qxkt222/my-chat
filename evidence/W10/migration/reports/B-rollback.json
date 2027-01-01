@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "ms": 49,
+  "result": {
+    "phase": "rolled_back",
+    "rolledBackTo": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-B-FOWpPD\\com.my-chat\\v6.rolledback-1798806716023"
+  },
+  "v6ExistsAfter": false,
+  "rolledBackToExists": true,
+  "rolledBackDirName": "v6.rolledback-1798806716023",
+  "rolledBackNamePatternOk": true,
+  "rolledBackInsideOldRoot": true,
+  "statePhaseInRenamedDir": "rolled_back",
+  "v6Marker": [
+    "v6.rolledback-1798806716023"
+  ],
+  "oldRootUnchanged": true,
+  "oldRootRawHashIncludingRolledBack": "99061f819fd08dddf56ca7b5fc9ed90409805429a4b25bda3f9a6fdad9281cda"
+}

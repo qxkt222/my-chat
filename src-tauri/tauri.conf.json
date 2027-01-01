@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicedoc/schemas/master/json/tauri-v2.config.json",
   "productName": "My Chat",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "identifier": "com.my-chat.app",
   "build": {
     "frontendDist": "../dist",
@@ -12,19 +12,19 @@
   "app": {
     "windows": [
       {
-        "title": "My AI Chat",
-        "width": 1200,
-        "height": 800,
-        "minWidth": 800,
-        "minHeight": 600,
+        "title": "My Chat",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 1024,
+        "minHeight": 720,
         "resizable": true,
         "fullscreen": false,
         "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob:; connect-src 'self' ipc: http://ipc.localhost http://localhost:* http://127.0.0.1:* https: http://asset.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
-      "devCsp": "default-src 'self'; script-src 'self' blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:* http://127.0.0.1:* https: http://asset.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+      "csp": "default-src 'self'; script-src 'self' blob: mcplugin: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: mcmedia: http://mcmedia.localhost; media-src 'self' mcmedia: http://mcmedia.localhost blob:; connect-src 'self' ipc: http://ipc.localhost http://localhost:* ws://127.0.0.1:* http://127.0.0.1:* https: http://asset.localhost http://mcmedia.localhost; frame-src 'self' mcplugin: http://mcplugin.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+      "devCsp": "default-src 'self'; script-src 'self' blob: mcplugin: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: mcmedia: http://mcmedia.localhost; media-src 'self' mcmedia: http://mcmedia.localhost blob:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 ws://127.0.0.1:* http://localhost:* http://127.0.0.1:* https: http://asset.localhost http://mcmedia.localhost; frame-src 'self' mcplugin: http://mcplugin.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
       "assetProtocol": {
         "enable": true,
         "scope": [
@@ -33,7 +33,9 @@
           "$HOME/AppData/Roaming/com.my-chat/characters/avatars/**",
           "$HOME/AppData/Roaming/com.my-chat/generated/**",
           "$DATA/com.my-chat/components/tessdata/**",
-          "$HOME/AppData/Roaming/com.my-chat/components/tessdata/**"
+          "$HOME/AppData/Roaming/com.my-chat/components/tessdata/**",
+          "$DATA/com.my-chat/v6/files/**",
+          "$HOME/AppData/Roaming/com.my-chat/v6/files/**"
         ]
       }
     }
@@ -43,7 +45,8 @@
     "resources": [
       "resources/llama/**/*",
       "resources/sdcpp/**/*",
-      "resources/whisper/**/*"
+      "resources/whisper/**/*",
+      "resources/kernel/**/*"
     ],
     "icon": [
       "icons/32x32.png",

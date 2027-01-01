@@ -1,0 +1,43 @@
+{
+  "name": "@mychat/kernel-prefs",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-prefs` — Remote namespace `prefs`: owns `mychat_shell` (new-shell prefs), one-shot legacy import from `mychat_prefs` (R17) and the legacy pref compat layer.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "prefs"
+      ],
+      "stub": false,
+      "owner": "W5-E",
+      "wave": "W5-E",
+      "implemented": true
+    }
+  }
+}

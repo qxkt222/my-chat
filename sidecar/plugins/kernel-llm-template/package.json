@@ -1,0 +1,40 @@
+{
+  "name": "@mychat/kernel-llm-template",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-llm-template` — mychat-llm-template LlmAdapter bridge (03 §7.1, RUN Q3): serves legacy ApiTemplate adapters (mychat_models.legacy_adapters) as provider route `mychat-llm-template` (model ids tpl/<adapter>/<model>) with the 0.5.0 template renderer + SSE parser; api key via ctx.credentials (MYCHAT_TPL_*).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./internal": {
+      "default": "./lib/internal.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/internal.ts"
+      ]
+    },
+    "kernel": {
+      "stub": false,
+      "owner": "W5-A",
+      "wave": "W5-A",
+      "implemented": true
+    }
+  }
+}

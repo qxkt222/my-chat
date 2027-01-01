@@ -134,8 +134,7 @@ fn dir_total_size(dir: &Path) -> u64 {
 
 /// 用户选择的档位；设置缺失/非法时回退 small（任务书默认档位）。
 fn selected_size() -> String {
-    crate::db::settings::get_setting(MODEL_SIZE_SETTING)
-        .ok()
+    crate::compat_store::get(MODEL_SIZE_SETTING)
         .map(|v| v.trim().to_ascii_lowercase())
         .filter(|v| ALLOWED_SIZES.contains(&v.as_str()))
         .unwrap_or_else(|| DEFAULT_SIZE.to_string())
@@ -318,8 +317,8 @@ pub async fn whisper_download_model(app: AppHandle, size: String) -> Result<(), 
 
     // 下载即选中：否则用户下载了 tiny、但设置里仍是默认 small，status 会一直
     // 报「small 缺失」。失败不影响本次下载（下次 status 仍回退默认档位）。
-    if let Err(e) = crate::db::settings::save_setting(MODEL_SIZE_SETTING, &size) {
-        crate::commands::chat::log_chat_error(&format!(
+    if let Err(e) = crate::compat_store::set(MODEL_SIZE_SETTING, &size) {
+        crate::logging::log_error(&format!(
             "WHISPER: 保存模型档位 {size} 失败（不影响本次下载）: {e}"
         ));
     }
@@ -341,7 +340,7 @@ async fn download_ggml(app: &AppHandle, size: &str) -> Result<(), String> {
     let tmp_path = dir.join(format!(".ggml-{size}.bin.part"));
     let _ = std::fs::remove_file(&tmp_path);
 
-    let client = crate::net::upload_client();
+    let client = crate::http::upload_client();
     let mut resp = client
         .get(&url)
         .send()

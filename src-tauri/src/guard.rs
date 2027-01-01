@@ -5,14 +5,7 @@ use std::path::{Path, PathBuf};
 
 // ── App data dir ──────────────────────────────────────────
 pub(crate) fn app_data_dir() -> PathBuf {
-    let base = std::env::var("APPDATA").map_or_else(
-        |_| {
-            let home = std::env::var("USERPROFILE").unwrap_or_default();
-            PathBuf::from(home).join("AppData").join("Roaming")
-        },
-        PathBuf::from,
-    );
-    base.join("com.my-chat")
+    crate::paths::env_old_root()
 }
 
 /// 守卫：把前端传来的路径限制在应用数据目录内。
@@ -28,7 +21,7 @@ pub(crate) fn guard_path(raw: &str) -> Result<PathBuf, String> {
     match guard_path_within(&app_data_dir(), raw) {
         Ok(p) => Ok(p),
         Err(msg) => {
-            crate::commands::chat::log_chat_error(&msg);
+            crate::logging::log_error(&msg);
             Err(msg)
         }
     }
@@ -114,7 +107,7 @@ pub(crate) fn verify_write_inside_app_dir(p: &Path) -> Result<(), String> {
     let _ = std::fs::remove_file(&actual);
     let _ = std::fs::remove_file(p);
     let msg = format!("写入目标越界，已删除: {}", p.display());
-    crate::commands::chat::log_chat_error(&msg);
+    crate::logging::log_error(&msg);
     Err(msg)
 }
 

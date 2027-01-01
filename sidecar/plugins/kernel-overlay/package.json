@@ -1,0 +1,48 @@
+{
+  "name": "@mychat/kernel-overlay",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-overlay` — pre-start overlay compiler CLI (00-FREEZE R19/§3.1): reads mychat_models.{routes,defaults,auxiliary,runtime} + mychat_mcp.servers + plugins-overlay/*.yml and atomically writes $DSH_HOME/cordis.patch.yml. Row `kernel-overlay` is a no-op plugin.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./cli": {
+      "default": "./lib/cli.js"
+    },
+    "./internal": {
+      "default": "./lib/internal.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "bin": {
+    "mychat-overlay": "lib/cli.js"
+  },
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/cli.ts",
+        "src/internal.ts"
+      ]
+    },
+    "kernel": {
+      "stub": false,
+      "owner": "W5-A",
+      "wave": "W5-A",
+      "cli": "lib/cli.js",
+      "implemented": true
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "takenAt": "2027-01-01T12:58:57.820Z",
+  "targets": {
+    "appdata_com_my_chat": {
+      "name": "appdata_com_my_chat",
+      "path": "C:\\Users\\1\\AppData\\Roaming\\com.my-chat",
+      "mode": "full",
+      "exists": true,
+      "rootMtimeMs": 1798739720009,
+      "rootCtimeMs": 1798739720009,
+      "fileCount": 76,
+      "dirCount": 41,
+      "totalBytes": 4967775,
+      "metaDigest": "4ffc83f9ae6c31ac3d11c391b3ae56de9f282837722bebd05797a8aa53b60963",
+      "errors": [],
+      "contentDigest": "8c7ad62c3e2ee874904e13a2fecf78eada622424e5355de39c2139d09f6b1d42",
+      "contentHashedFiles": 76,
+      "contentHashedBytes": 4967775,
+      "hashErrors": [],
+      "hashErrorCount": 0
+    },
+    "appdata_com_my_chat_app": {
+      "name": "appdata_com_my_chat_app",
+      "path": "C:\\Users\\1\\AppData\\Roaming\\com.my-chat.app",
+      "mode": "full",
+      "exists": false
+    },
+    "localappdata_com_my_chat": {
+      "name": "localappdata_com_my_chat",
+      "path": "C:\\Users\\1\\AppData\\Local\\com.my-chat",
+      "mode": "full",
+      "exists": false
+    },
+    "localappdata_com_my_chat_app": {
+      "name": "localappdata_com_my_chat_app",
+      "path": "C:\\Users\\1\\AppData\\Local\\com.my-chat.app",
+      "mode": "meta+small",
+      "exists": true,
+      "rootMtimeMs": 1784553045692,
+      "rootCtimeMs": 1787053386126,
+      "fileCount": 6245,
+      "dirCount": 87,
+      "totalBytes": 464839331,
+      "metaDigest": "da42b9aed282d8f8e9bb51feb6d69cb5b1b2e2227a35be134607e65804cc8076",
+      "errors": [],
+      "contentDigest": "4be721b7a1ff4645c490a50317201776ffc20349b396d649555c8a7b28fd43b2",
+      "contentHashedFiles": 6199,
+      "contentHashedBytes": 273624394,
+      "hashErrors": [],
+      "hashErrorCount": 0
+    },
+    "localappdata_My_Chat": {
+      "name": "localappdata_My_Chat",
+      "path": "C:\\Users\\1\\AppData\\Local\\My Chat",
+      "mode": "existence",
+      "exists": false
+    },
+    "dot_dsh": {
+      "name": "dot_dsh",
+      "path": "C:\\Users\\1\\.dsh",
+      "mode": "meta+root",
+      "exists": true,
+      "rootMtimeMs": 1798707440559,
+      "rootCtimeMs": 1798707440559,
+      "fileCount": 15555,
+      "dirCount": 2983,
+      "totalBytes": 4781922925,
+      "metaDigest": "ca877a7bc96d658ddcfec4c92be77f71ca272a490b789024b0ce5e3c63775b0c",
+      "errors": [],
+      "contentDigest": "e8f7a846d4be156bfa48ee0618e3a66871a1d742b808229879931846563f7919",
+      "contentHashedFiles": 13,
+      "contentHashedBytes": 45031,
+      "hashErrors": [
+        "skills:EISDIR"
+      ],
+      "hashErrorCount": 1
+    },
+    "dot_agents": {
+      "name": "dot_agents",
+      "path": "C:\\Users\\1\\.agents",
+      "mode": "meta+root",
+      "exists": true,
+      "rootMtimeMs": 1787053324094,
+      "rootCtimeMs": 1787053336109,
+      "fileCount": 104,
+      "dirCount": 59,
+      "totalBytes": 281500,
+      "metaDigest": "0a3611e4cc12c94e8fde0f7acedcd06a5ca1be22c35abbf57ba1b95646e35943",
+      "errors": [],
+      "contentDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "contentHashedFiles": 0,
+      "contentHashedBytes": 0,
+      "hashErrors": [
+        "skills/claude-handoff:EISDIR",
+        "skills/code-mate-deepseek-harness:EISDIR",
+        "skills/find-skills:EISDIR",
+        "skills/git-guardrails-claude-code:EISDIR",
+        "skills/idea-station:EISDIR",
+        "skills/implement-spec:EISDIR",
+        "skills/local-llm-perf:EISDIR",
+        "skills/loop-me:EISDIR",
+        "skills/migrate-to-shoehorn:EISDIR",
+        "skills/office-transform:EISDIR",
+        "skills/pr:EISDIR",
+        "skills/publish-guard:EISDIR",
+        "skills/retro:EISDIR",
+        "skills/scaffold-exercises:EISDIR",
+        "skills/setup-pre-commit:EISDIR",
+        "skills/setup-ts-deep-modules:EISDIR",
+        "skills/skill-creator:EISDIR",
+        "skills/swarm-lead:EISDIR",
+        "skills/tool-map:EISDIR",
+        "skills/writing:EISDIR",
+        "skills/writing-beats:EISDIR",
+        "skills/writing-fragments:EISDIR",
+        "skills/writing-shape:EISDIR"
+      ],
+      "hashErrorCount": 23
+    }
+  }
+}

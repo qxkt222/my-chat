@@ -1,0 +1,1 @@
+{"name":"港口世界书","description":"港口城市设定","scan_depth":4,"token_budget":1024,"entries":[{"keys":["港口","码头"],"content":"港口终年起雾，夜里能听见钟声。","enabled":true,"insertion_order":100,"position":"before_char"},{"keys":["钟楼"],"keyssecondary":["午夜"],"content":"钟楼在午夜会多敲一下。","constant":false,"selective":true,"insertion_order":90,"enabled":true,"comment":"传说条目"}]}

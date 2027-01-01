@@ -1,21 +1,13 @@
-// games/user-games.ts — 用户游戏：manifest 校验、目录扫描、zip 导入、ESM 加载（契约 §6）
+// games/user-games.ts — 用户游戏：manifest 校验、目录扫描、zip 导入导出、ESM 加载（契约 §6；0.6.0 宿主适配）
 //
-// 目录：<app_data>/games/<id>/manifest.json + 入口 js + 任意资源。
-// - 不依赖 builtin 游戏模块（builtinIds 由调用方注入，避免把 34 个游戏拉进
-//   非面板 chunk / 单测）。
+// 0.6.0 适配点（W7-B）：不再 import 已删除的 `@/lib/ipc/fs`；所有文件操作改走注入的 `GameFs`
+// （= `PanelHostApi["fs"]` 的结构子集，指向 `v6\files\games` 子树，即 `host:fs:appdata/games`）：
+//   · 目录 = `<filesRoot>/games/<id>/manifest.json` + 入口 js + 任意资源（由调用方传 gamesDir）；
+//   · zip 导入/导出沿用 `lib/zip`（限额 ≤5MB / ≤100 条 / 单文件 ≤2MB）；
+//   · 不依赖 builtin 游戏模块（builtinIds 由调用方注入，避免把 34 个游戏拉进非面板 chunk / 单测）。
 // - 每个失败项都有中文原因；单个用户游戏坏掉不中断扫描。
-// - importGameZip 在 import 层校验路径与大小，写盘失败会 deleteItem(gameDir) 兜底。
+// - importGameZip 在 import 层校验路径与大小，写盘失败会 remove(gameDir) 兜底。
 
-import {
-  createDir,
-  deleteItem,
-  getAppDir,
-  listDir,
-  readFile,
-  readFileBytes,
-  writeFile,
-  writeFileBytes,
-} from "@/lib/ipc/fs";
 import { unzip, zipFiles } from "@/lib/zip";
 import { normalizeKeys } from "@/games/keymap";
 import {
@@ -32,6 +24,13 @@ export const GAMES_DIR_NAME = "games";
 /** 用户游戏入口文件大小上限（字节） */
 export const MAX_ENTRY_BYTES = 512 * 1024;
 
+/** `.mychat-game` 包限额（契约 §6 / FC-05：≤5MB / ≤100 条 / 单文件 ≤2MB）。 */
+export const GAME_ZIP_LIMITS = {
+  maxFiles: 100,
+  maxFileBytes: 2 * 1024 * 1024,
+  maxTotalBytes: 5 * 1024 * 1024,
+} as const;
+
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const ENTRY_RE = /^[A-Za-z0-9._-]+(\.js|\.mjs)$/;
 const SAFE_FILE_RE = /^[A-Za-z0-9._/-]+$/;
@@ -39,6 +38,17 @@ const MAX_NAME_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 300;
 const MAX_KEYS_PER_ACTION = 4;
 const USER_GAME_ORDER = 1000;
+
+/** 用户游戏文件系统面（`HostFsApi` 的结构子集；测试可注入内存实现）。 */
+export interface GameFs {
+  list(path: string): Promise<string[]>;
+  readText(path: string): Promise<string>;
+  readBytes(path: string): Promise<Uint8Array>;
+  writeText(path: string, content: string): Promise<void>;
+  writeBytes(path: string, data: Uint8Array): Promise<void>;
+  mkdir(path: string): Promise<void>;
+  remove(path: string): Promise<void>;
+}
 
 export type ManifestValidation =
   { ok: true; manifest: UserGameManifest } | { ok: false; error: string };
@@ -55,10 +65,19 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** `<app_data>/games` 目录路径。 */
-export function gamesDirOf(appDir: string): string {
-  const base = appDir.replace(/[\\/]+$/, "");
-  return `${base}/${GAMES_DIR_NAME}`;
+function trimTrailingSeparators(path: string): string {
+  return path.replace(/[\\/]+$/, "");
+}
+
+/** `<root>/games` 目录路径（root = 文件库根 `<v6>/files`，或旧契约里的 appDir）。 */
+export function gamesDirOf(root: string): string {
+  return `${trimTrailingSeparators(root)}/${GAMES_DIR_NAME}`;
+}
+
+function joinPath(dir: string, rel: string): string {
+  const base = trimTrailingSeparators(dir);
+  const tail = rel.replace(/^\/+/, "");
+  return tail === "" ? base : `${base}/${tail}`;
 }
 
 // ── manifest 校验 ────────────────────────────────────────
@@ -177,7 +196,7 @@ export function validateUserGameManifest(
 
 /** 归一化 manifest + 目录 → 列表项（meta.order 固定 1000、宽高 0、source "user"）。 */
 export function userEntryFromManifest(dir: string, manifest: UserGameManifest): UserGameEntry {
-  const cleanDir = dir.replace(/[\\/]+$/, "");
+  const cleanDir = trimTrailingSeparators(dir);
   const entry = manifest.entry || "game.js";
   const meta: GameMeta = {
     id: manifest.id,
@@ -198,28 +217,23 @@ export function userEntryFromManifest(dir: string, manifest: UserGameManifest): 
 // ── 目录扫描 ─────────────────────────────────────────────
 
 /**
- * 扫描 `<app_data>/games/` 下所有用户游戏。
- * 目录不存在时先 createDir 再列；单个游戏失败只进 errors，不中断。
+ * 扫描 `<gamesDir>/` 下所有用户游戏。
+ * 目录不存在时先 mkdir 再列；单个游戏失败只进 errors，不中断。
  */
-export async function scanUserGames(opts?: {
-  builtinIds?: readonly string[];
-}): Promise<{ games: UserGameEntry[]; errors: string[] }> {
+export async function scanUserGames(
+  fs: Pick<GameFs, "list" | "readText" | "mkdir">,
+  gamesDir: string,
+  opts?: { builtinIds?: readonly string[] }
+): Promise<{ games: UserGameEntry[]; errors: string[] }> {
   const builtinIds = opts?.builtinIds ?? [];
-  let appDir: string;
-  try {
-    appDir = await getAppDir();
-  } catch (err) {
-    return { games: [], errors: [errorMessage(err)] };
-  }
-  const gamesDir = gamesDirOf(appDir);
 
   let names: string[];
   try {
-    names = await listDir(gamesDir);
+    names = await fs.list(gamesDir);
   } catch {
     try {
-      await createDir(gamesDir);
-      names = await listDir(gamesDir);
+      await fs.mkdir(gamesDir);
+      names = await fs.list(gamesDir);
     } catch (err) {
       return { games: [], errors: [errorMessage(err)] };
     }
@@ -229,9 +243,9 @@ export async function scanUserGames(opts?: {
   const errors: string[] = [];
   const sortedNames = [...names].sort();
   for (const name of sortedNames) {
-    const dir = `${gamesDir}/${name}`;
+    const dir = joinPath(gamesDir, name);
     try {
-      const manifestText = await readFile(`${dir}/manifest.json`);
+      const manifestText = await fs.readText(joinPath(dir, "manifest.json"));
       let raw: unknown;
       try {
         raw = JSON.parse(manifestText);
@@ -241,7 +255,7 @@ export async function scanUserGames(opts?: {
       const validation = validateUserGameManifest(raw, { builtinIds });
       if (!validation.ok) throw new Error(validation.error);
       const manifest = validation.manifest;
-      const code = await readFile(`${dir}/${manifest.entry}`);
+      const code = await fs.readText(joinPath(dir, manifest.entry));
       if (code.length === 0) throw new Error(`入口文件为空：${manifest.entry}`);
       if (code.length > MAX_ENTRY_BYTES) {
         throw new Error(`入口文件超过 ${MAX_ENTRY_BYTES / 1024}KB：${manifest.entry}`);
@@ -278,10 +292,11 @@ function extractMount(mod: unknown): UserGameModule["mount"] | null {
  * `loadModule` 可注入，仅测试使用；默认走真实动态 import。
  */
 export async function loadUserGameModule(
+  fs: Pick<GameFs, "readText">,
   entryPath: string,
   loadModule: ModuleLoader = defaultModuleLoader
 ): Promise<UserGameModule> {
-  const code = await readFile(entryPath);
+  const code = await fs.readText(entryPath);
   if (!code || code.length === 0) throw new Error("入口文件为空");
   if (code.length > MAX_ENTRY_BYTES) {
     throw new Error(`入口文件超过 ${MAX_ENTRY_BYTES / 1024}KB`);
@@ -304,25 +319,8 @@ export async function loadUserGameModule(
 
 // ── zip 导入 ─────────────────────────────────────────────
 
-function decodeBase64(base64: string): Uint8Array {
-  const clean = base64.replace(/\s+/g, "");
-  const binary = atob(clean);
-  const out = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    out[i] = binary.charCodeAt(i) & 0xff;
-  }
-  return out;
-}
-
-function encodeBase64(data: Uint8Array): string {
-  const CHUNK = 0x8000;
-  let binary = "";
-  for (let i = 0; i < data.length; i += CHUNK) {
-    const slice = data.subarray(i, i + CHUNK);
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
-}
+const textDecoder = new TextDecoder();
+const textEncoder = new TextEncoder();
 
 /** 根定位：根层有 manifest.json 直接用；否则若所有条目共享单一顶层目录则剥前缀。 */
 function normalizeZipRoot(files: Map<string, Uint8Array>): Map<string, Uint8Array> | null {
@@ -355,17 +353,18 @@ function isAllowedZipFile(name: string, manifest: UserGameManifest): boolean {
 }
 
 /**
- * 导入 `.mychat-game` 单文件 zip 到 `<app_data>/games/<id>/`。
+ * 导入 `.mychat-game` 单文件 zip 到 `<gamesDir>/<id>/`。
  * 五步：读字节 → 解压 → 找根 manifest → 校验 → 落盘；失败不留半成品。
+ * 源路径由 `host.dialog.openFile` 选取（字节经 `fs.readBytes` 注入）。
  */
 export async function importGameZip(
+  fs: GameFs,
   sourcePath: string,
-  opts?: { builtinIds?: readonly string[] }
+  opts: { builtinIds?: readonly string[]; gamesDir: string }
 ): Promise<ImportGameZipResult> {
   try {
-    const base64 = await readFileBytes(sourcePath);
-    const bytes = decodeBase64(base64);
-    const rawFiles = await unzip(bytes);
+    const bytes = await fs.readBytes(sourcePath);
+    const rawFiles = await unzip(bytes, GAME_ZIP_LIMITS);
     const files = normalizeZipRoot(rawFiles);
     if (!files) return { ok: false, error: "压缩包缺少 manifest.json" };
 
@@ -373,13 +372,13 @@ export async function importGameZip(
     if (!manifestBytes) return { ok: false, error: "压缩包缺少 manifest.json" };
     let rawManifest: unknown;
     try {
-      rawManifest = JSON.parse(new TextDecoder().decode(manifestBytes));
+      rawManifest = JSON.parse(textDecoder.decode(manifestBytes));
     } catch {
       return { ok: false, error: "manifest.json 不是合法 JSON" };
     }
 
     const validation = validateUserGameManifest(rawManifest, {
-      builtinIds: opts?.builtinIds ?? [],
+      builtinIds: opts.builtinIds ?? [],
     });
     if (!validation.ok) return { ok: false, error: validation.error };
     const manifest = validation.manifest;
@@ -399,15 +398,14 @@ export async function importGameZip(
     }
     entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 
-    const appDir = await getAppDir();
-    const gamesDir = gamesDirOf(appDir);
-    const gameDir = `${gamesDir}/${manifest.id}`;
+    const gamesDir = trimTrailingSeparators(opts.gamesDir);
+    const gameDir = joinPath(gamesDir, manifest.id);
 
     let existing: string[];
     try {
-      existing = await listDir(gamesDir);
+      existing = await fs.list(gamesDir);
     } catch {
-      await createDir(gamesDir);
+      await fs.mkdir(gamesDir);
       existing = [];
     }
     if (existing.includes(manifest.id)) {
@@ -416,23 +414,22 @@ export async function importGameZip(
 
     let dirCreated = false;
     try {
-      await createDir(gameDir);
+      await fs.mkdir(gameDir);
       dirCreated = true;
-      await writeFile(`${gameDir}/manifest.json`, JSON.stringify(manifest, null, 2));
-      const decoder = new TextDecoder();
+      await fs.writeText(joinPath(gameDir, "manifest.json"), JSON.stringify(manifest, null, 2));
       for (const [name, data] of entries) {
-        const path = `${gameDir}/${name}`;
+        const path = joinPath(gameDir, name);
         if (name === manifest.entry) {
-          await writeFile(path, decoder.decode(data));
+          await fs.writeText(path, textDecoder.decode(data));
         } else {
-          await writeFileBytes(path, encodeBase64(data));
+          await fs.writeBytes(path, data);
         }
       }
       return { ok: true, id: manifest.id };
     } catch (err) {
       if (dirCreated) {
         try {
-          await deleteItem(gameDir);
+          await fs.remove(gameDir);
         } catch {
           // 兜底清理失败忽略
         }
@@ -457,8 +454,9 @@ interface ExportCollectState {
   total: number;
 }
 
-/** 递归读目录：listDir 成功视为子目录继续下钻；失败视为文件 → readFileBytes。 */
+/** 递归读目录：list 成功视为子目录继续下钻；失败视为文件 → readBytes。 */
 async function collectGameFiles(
+  fs: Pick<GameFs, "list" | "readBytes">,
   dir: string,
   rel: string,
   depth: number,
@@ -468,25 +466,25 @@ async function collectGameFiles(
   if (depth > EXPORT_MAX_DEPTH) {
     throw new Error(`游戏目录层级过深（最多 ${EXPORT_MAX_DEPTH} 层）`);
   }
-  const names = await listDir(dir);
+  const names = await fs.list(dir);
   const sorted = [...names].sort();
   for (const name of sorted) {
     const childRel = rel === "" ? name : `${rel}/${name}`;
-    const childAbs = `${dir}/${name}`;
+    const childAbs = joinPath(dir, name);
     let sub: string[] | null = null;
     try {
-      sub = await listDir(childAbs);
+      sub = await fs.list(childAbs);
     } catch {
       sub = null;
     }
     if (sub !== null) {
-      await collectGameFiles(childAbs, childRel, depth + 1, out, state);
+      await collectGameFiles(fs, childAbs, childRel, depth + 1, out, state);
       continue;
     }
     if (state.count >= EXPORT_MAX_FILES) {
       throw new Error(`游戏文件数超过上限（最多 ${EXPORT_MAX_FILES} 个）`);
     }
-    const data = decodeBase64(await readFileBytes(childAbs));
+    const data = await fs.readBytes(childAbs);
     state.total += data.length;
     if (state.total > EXPORT_MAX_TOTAL_BYTES) {
       throw new Error(`游戏总大小超过上限（最多 ${EXPORT_MAX_TOTAL_BYTES / 1024 / 1024}MB）`);
@@ -497,32 +495,40 @@ async function collectGameFiles(
 }
 
 /**
- * 导出用户游戏为 `<app_data>/exports/<id>.mychat-game`。
+ * 导出用户游戏为 `<filesRoot>/exports/<id>.mychat-game`（v6\files\exports，与迁移落位一致）。
  * id 先做正则校验；游戏目录不存在返回「游戏不存在」。
  */
-export async function exportGameArchive(id: string): Promise<ExportGameResult> {
+export async function exportGameArchive(
+  fs: GameFs,
+  filesRoot: string,
+  id: string
+): Promise<ExportGameResult> {
   if (!ID_RE.test(id)) return { ok: false, error: "游戏 id 非法" };
   try {
-    const appDir = (await getAppDir()).replace(/[\\/]+$/, "");
-    const gameDir = `${gamesDirOf(appDir)}/${id}`;
+    const root = trimTrailingSeparators(filesRoot);
+    const gameDir = joinPath(gamesDirOf(root), id);
     try {
-      await listDir(gameDir);
+      await fs.list(gameDir);
     } catch {
       return { ok: false, error: "游戏不存在" };
     }
     const files: Array<{ name: string; data: Uint8Array }> = [];
-    await collectGameFiles(gameDir, "", 0, files, { count: 0, total: 0 });
+    await collectGameFiles(fs, gameDir, "", 0, files, { count: 0, total: 0 });
     const bytes = await zipFiles(files, { deflate: true });
-    const base64 = encodeBase64(bytes);
     try {
-      await createDir(`${appDir}/exports`);
+      await fs.mkdir(joinPath(root, "exports"));
     } catch {
       // 目录可能已存在；写文件失败会在下面捕获
     }
-    const path = `${appDir}/exports/${id}.mychat-game`;
-    await writeFileBytes(path, base64);
+    const path = joinPath(root, "exports") + `/${id}.mychat-game`;
+    await fs.writeBytes(path, bytes);
     return { ok: true, path };
   } catch (err) {
     return { ok: false, error: errorMessage(err) };
   }
+}
+
+/** 文本 → UTF-8 字节（供测试/调用方构造 zip 条目）。 */
+export function textBytes(text: string): Uint8Array {
+  return textEncoder.encode(text);
 }

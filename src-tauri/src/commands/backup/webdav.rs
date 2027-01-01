@@ -1,19 +1,20 @@
 //! `WebDAV` 上传 / 远端列表 / 下载恢复：安全校验、目录扫描与流式传输。
+//!
+//! 0.6.0 适配（W3-B）：备份对象改为 v3（v6 数据根拷贝）；`webdav_download` 下载到
+//! `v6\backups\webdav-staging\my-chat-backup-webdav-<ms>` 后**同步**执行恢复（停内核 →
+//! 保护快照 → 覆盖 v6 → 重启内核），不再写旧根的 `restore_pending.txt` 等下次启动。
+//! HTTP 客户端来自 `crate::http`（原 `crate::net`）。
 
-use super::common::{
-    app_data_dir, unix_millis, BACKUP_PREFIX, MAX_SINGLE_FILE_BYTES, MAX_UPLOAD_BYTES,
+use super::{
+    apply_restore_now, unix_millis, validate_backup_dir, BACKUP_PREFIX, MAX_SINGLE_FILE_BYTES,
+    MAX_UPLOAD_BYTES, PRE_RESTORE_KEEP,
 };
-use super::restore::schedule_restore_at;
-use super::validate::validate_backup_dir;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use tokio::io::AsyncWriteExt;
 
-/// 校验 `WebDAV` 端点（RS-18）。
-///
-/// Basic 认证会把用户名/密码以 base64 明文随每个请求发出去；只有 HTTPS 才能
-/// 保证这段凭据不被同网段的人抓包。因此非 `https://` 一律拒绝，**不做**
-/// “http 也能用”的兼容。返回去掉尾部 `/` 的基址。
+/// 校验 `WebDAV` 端点：Basic 认证会随每个请求发出 base64 凭据，只允许 https。
+/// 返回去掉尾部 `/` 的基址。
 fn validate_webdav_url(url: &str) -> Result<String, String> {
     let trimmed = url.trim();
     if !trimmed.to_ascii_lowercase().starts_with("https://") {
@@ -26,7 +27,7 @@ fn validate_webdav_url(url: &str) -> Result<String, String> {
     Ok(trimmed.trim_end_matches('/').to_string())
 }
 
-/// 上传前总量校验（RS-18）：超过 2 GiB 直接中止，避免把整盘数据灌进云端。
+/// 上传前总量校验：>2 GiB 中止。
 fn check_upload_size(total: u64) -> Result<(), String> {
     if total > MAX_UPLOAD_BYTES {
         return Err(format!(
@@ -37,7 +38,7 @@ fn check_upload_size(total: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// 单文件上限（T-049）：与总量上限分别限制。
+/// 单文件上限（1 GiB）。
 fn check_single_file_size(size: u64, name: &str) -> Result<(), String> {
     if size > MAX_SINGLE_FILE_BYTES {
         return Err(format!(
@@ -48,18 +49,12 @@ fn check_single_file_size(size: u64, name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// 上传目标必须是本应用生成的备份目录（T-048）。
-///
-/// 复用恢复校验：目录名必须 `my-chat-backup-` 开头且含数据库标记。否则用户
-/// 可能把 `%APPDATA%/com.my-chat`、`~/.ssh` 等任意目录整个推到云端。
-fn validate_upload_root(root: &Path, app_data: &Path) -> Result<PathBuf, String> {
-    validate_backup_dir(root, app_data).map_err(|e| format!("拒绝上传：{e}"))
+/// 上传目标必须是本应用生成的 v3 备份目录。
+fn validate_upload_root(root: &Path, v6_root: &Path) -> Result<PathBuf, String> {
+    validate_backup_dir(root, v6_root).map_err(|e| format!("拒绝上传：{e}"))
 }
 
-/// 把 `rel`（`/` 分隔）按路径段做 percent-encode，保留段间 `/`。
-///
-/// 文件名里的 `?`、`#`、空格、非 ASCII 不编码会被 URL 解析成 query/fragment
-/// 或产生非法请求行，PUT 会落到错误路径（T-048）。
+/// 把 `rel`（`/` 分隔）按路径段 percent-encode，保留段间 `/`。
 fn encode_rel_path(rel: &str) -> String {
     rel.split('/')
         .map(|segment| {
@@ -83,11 +78,7 @@ fn encode_rel_path(rel: &str) -> String {
         .join("/")
 }
 
-/// 构造流式上传 body（T-049）。
-///
-/// 旧实现 `std::fs::read` 把整份文件读进内存再交给 reqwest：2 GiB 上限下
-/// 单文件就可能吃掉 2 GiB RAM。这里返回按 64 KiB 块读取的流，峰值内存与文件
-/// 大小无关。同时给出真实文件长度，供单文件上限校验。
+/// 构造流式上传 body（64 KiB 分块，峰值内存与文件大小无关）。
 fn stream_file_body(path: &Path) -> Result<(reqwest::Body, u64), String> {
     use tokio::io::AsyncReadExt;
 
@@ -111,21 +102,10 @@ fn stream_file_body(path: &Path) -> Result<(reqwest::Body, u64), String> {
     Ok((reqwest::Body::wrap_stream(stream), len))
 }
 
-/// Upload a backup (directory) to a `WebDAV` server: each file inside is PUT to
-/// `url/<relative-path>` with basic auth. Files in a folder root are put at the
-/// URL root; subdirectories are created implicitly by many servers, but if the
-/// server requires them we create them via MKCOL first (best-effort).
+/// 把一个备份目录整体 PUT 到 `WebDAV`：每个文件 PUT 到 `url/<relative-path>`（basic auth）。
 ///
-/// 安全与并发约束（RS-16 / RS-18 / T-048 / T-049）：
-/// - 只允许 https（Basic 认证不落明文）；
-/// - 上传目录必须是本应用生成的备份（`my-chat-backup-` + 数据库标记），
-///   `.ssh`、应用数据目录等任意目录一律拒绝；
-/// - 相对路径按段 percent-encode，文件名含 `?`/`#`/空格时仍 PUT 到正确路径；
-/// - 递归列目录 / stat 是同步 IO，全部放进 `spawn_blocking`，不阻塞 runtime；
-/// - 总字节数 > 2 GiB 中止，单文件 > 1 GiB 中止；
-/// - 文件内容用流式 body 发送，峰值内存与文件大小无关；
-/// - 使用 `crate::net::upload_client()`（10s 建连 / **无总超时** / 不跟随重定向）：
-///   2 GiB 单文件 PUT 可能超过 120s，不能被 `client()` 的总超时切断。
+/// 安全约束：只允许 https；上传目录必须是本应用生成的 v3 备份；相对路径按段 percent-encode；
+/// 扫描放 `spawn_blocking`；总量 ≤2 GiB、单文件 ≤1 GiB；流式 body。
 #[tauri::command]
 pub async fn webdav_upload(
     url: String,
@@ -134,12 +114,10 @@ pub async fn webdav_upload(
     file_path: String,
 ) -> Result<(), String> {
     let base = validate_webdav_url(&url)?;
-    // 只接受本应用生成的备份目录：这是内容物（API key、聊天记录）离开本机前的
-    // 最后一道闸门。
-    let root = validate_upload_root(&PathBuf::from(&file_path), &app_data_dir())?;
-    let client = crate::net::upload_client();
+    let paths = crate::paths::default_paths();
+    let root = validate_upload_root(&PathBuf::from(&file_path), &paths.v6_root)?;
+    let client = crate::http::upload_client();
 
-    // 递归列目录 + stat 是同步 IO，挪出 async 线程（RS-16）。
     let (files, total) = tauri::async_runtime::spawn_blocking(move || {
         let mut files: Vec<(PathBuf, String)> = Vec::new();
         let total = collect_files(&root, &root, &mut files)?;
@@ -153,7 +131,7 @@ pub async fn webdav_upload(
     }
     check_upload_size(total)?;
 
-    // Ensure the base directory exists (MKCOL is idempotent-ish; ignore 405/existing)
+    // 确保基目录存在（MKCOL 幂等近似；忽略「已存在」类错误）
     let _ = client
         .request(
             reqwest::Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?,
@@ -164,7 +142,6 @@ pub async fn webdav_upload(
         .await;
 
     for (abs, rel) in files {
-        // 流式 body：不在内存里拼整份文件（T-049）。
         let (body, len) = stream_file_body(&abs)?;
         check_single_file_size(len, &rel)?;
         let target = format!("{base}/{}", encode_rel_path(&rel));
@@ -179,17 +156,16 @@ pub async fn webdav_upload(
         if !resp.status().is_success() {
             let status = resp.status().as_u16();
             let text = resp.text().await.unwrap_or_default();
-            return Err(format!("上传 {rel} 失败 HTTP {status}: {text}"));
+            return Err(format!(
+                "上传 {rel} 失败 HTTP {status}: {}",
+                crate::http::truncate_for_error(&text)
+            ));
         }
     }
     Ok(())
 }
 
-/// 递归收集普通文件，返回 `(相对路径, 大小)` 并累计总字节数。
-///
-/// 用 `DirEntry::file_type()` 而不是 `Path::is_dir()`：后者会跟随符号链接 /
-/// 目录联接，备份目录里一旦有指回上层的联接就会无限递归。非普通文件
-/// （符号链接、设备文件）直接跳过。
+/// 递归收集普通文件（不跟随符号链接/目录联接），累计总字节数并做单文件上限校验。
 fn collect_files(dir: &Path, root: &Path, out: &mut Vec<(PathBuf, String)>) -> Result<u64, String> {
     let mut total = 0u64;
     for entry in std::fs::read_dir(dir).map_err(|e| format!("扫描 {} 失败: {e}", dir.display()))?
@@ -211,8 +187,6 @@ fn collect_files(dir: &Path, root: &Path, out: &mut Vec<(PathBuf, String)>) -> R
                 .map_err(|e| format!("计算相对路径失败: {e}"))?
                 .to_string_lossy()
                 .replace('\\', "/");
-            // 单文件与总量分别限制（T-049）：超大文件在扫描阶段就拒绝，
-            // 不等到 PUT 开始。
             check_single_file_size(size, &rel)?;
             total += size;
             out.push((p, rel));
@@ -225,27 +199,26 @@ fn collect_files(dir: &Path, root: &Path, out: &mut Vec<(PathBuf, String)>) -> R
 // 远端列表与下载恢复
 // ══════════════════════════════════════════════════════════
 //
-// 契约（冻结）：
-//   webdav_list() -> Vec<{name, size, modified}>
-//   webdav_download(name) -> ()
+// 契约（保留旧名）：
+//   webdav_list(url?, username?, password?) -> Vec<{name, size, modified}>
+//   webdav_download(name, url?, username?, password?) -> ()
 //
-// 两个命令都不收配置参数，所以地址/账号/密码从设置里读：
-//   webdav_url / webdav_username / webdav_password
-// `webdav_password` 以 `_password` 结尾，db::settings 会自动走 DPAPI 加密落库。
+// 两个命令都支持「显式传连接信息」或「回退到设置键 webdav_url / webdav_username /
+// webdav_password」。0.6.0 里设置键由过渡期 [`crate::compat_store`]（DPAPI 加密的
+// `v6\settings\ui-kv.json`）读取，W4/W5 接入 `mychat_settings` 域后改走域。
 //
-// 恢复语义：现有 `webdav_upload` 把**备份目录里的文件平铺**到 WebDAV 根目录。
-// 因此：
-//   · 点一个普通文件 → 说明整份备份就在该目录，拉取同级全部文件拼成一份备份；
-//   · 点一个目录（别的工具/手工上传的备份文件夹）→ 递归拉取该目录。
-// 下载到应用数据目录的**父目录**（`my-chat-backup-webdav-<ms>`），校验备份
-// 结构后按现有恢复流程写 marker，下次启动完成覆盖。半成品下载会被删除，
-// 不会让用户把一份缺数据库的目录当成备份恢复。
+// 恢复语义：`webdav_upload` 把备份目录里的文件平铺到 WebDAV 根目录（v3 备份含
+// `backup_format.txt` 与 `v6/...`）。因此：
+//   · 点一个普通文件 → 整份备份就在该目录，拉取同级全部文件；
+//   · 点一个目录 → 递归拉取该目录。
+// 下载到 `v6\backups\webdav-staging\my-chat-backup-webdav-<ms>`，校验 v3 后按
+// `restore_backup` 同一路径同步恢复（停内核 → 保护快照 → 覆盖 v6 → 重启内核）。
 
 /// 设置键：WebDAV 服务地址（必须 https）。
 const SETTING_WEBDAV_URL: &str = "webdav_url";
 /// 设置键：Basic 认证用户名。
 const SETTING_WEBDAV_USERNAME: &str = "webdav_username";
-/// 设置键：Basic 认证密码（`db::settings` 按敏感键加密）。
+/// 设置键：Basic 认证密码。
 const SETTING_WEBDAV_PASSWORD: &str = "webdav_password";
 
 /// PROPFIND 请求体：只要列出恢复所需的最小字段。
@@ -259,8 +232,7 @@ const PROPFIND_BODY: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </d:prop>
 </d:propfind>"#;
 
-/// 单次恢复最多下载多少个文件 / 多深的目录。正常备份远低于这两个上限，
-/// 它们只用来给异常远端（恶意或配置错）兜底。
+/// 单次恢复最多下载多少个文件 / 多深的目录。
 const MAX_REMOTE_FILES: usize = 5_000;
 const MAX_REMOTE_DEPTH: usize = 16;
 
@@ -272,8 +244,7 @@ pub struct WebdavEntry {
     pub modified: String,
 }
 
-/// 解析中间态：比 [`WebdavEntry`] 多带 `is_dir` 与服务器相对路径，
-/// 供下载时判断「拉整个目录」还是「拉同级文件拼备份」。
+/// 解析中间态：比 [`WebdavEntry`] 多带 `is_dir` 与服务器相对路径。
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ParsedEntry {
     name: String,
@@ -289,21 +260,15 @@ struct WebdavConfig {
     password: String,
 }
 
-/// 取一个配置项：调用方显式传了就用（哪怕是空串，语义由调用方负责），
-/// 没传就退回设置里持久化的值。
+/// 取一个配置项：调用方显式传了就用，没传就回退 `compat_store`。
 fn pick(given: Option<String>, setting_key: &str) -> String {
     match given {
         Some(value) => value,
-        None => crate::db::settings::get_setting(setting_key).unwrap_or_default(),
+        None => crate::compat_store::get(setting_key).unwrap_or_default(),
     }
 }
 
-/// 解析连接配置。
-///
-/// 契约里的命令是 `webdav_list()` / `webdav_download(name)`，连接信息本应从
-/// 设置里读；但当前设置页把账号密码做成「仅会话内保留」，于是前端 wrapper
-/// 会把 url/username/password 作为**可选**参数一并传进来。这里同时支持两种
-/// 调用方式：传了就优先用传入值，没传就回退到设置键。零参调用完全兼容。
+/// 解析连接配置（显式参数优先，缺失回退设置键）。
 fn resolve_config(
     url: Option<String>,
     username: Option<String>,
@@ -340,7 +305,7 @@ pub async fn webdav_list(
     Ok(entries.into_iter().map(WebdavEntry::from).collect())
 }
 
-/// 下载远端条目并安排恢复（重启后生效，与 `restore_backup` 语义一致）。
+/// 下载远端条目到暂存目录并同步恢复（停内核 → 保护快照 → 覆盖 v6 → 重启内核）。
 #[tauri::command]
 pub async fn webdav_download(
     name: String,
@@ -353,8 +318,6 @@ pub async fn webdav_download(
     let base_url = directory_url(&cfg.base);
     let base_path = url_path(&cfg.base);
 
-    // 先确认真实存在，同时拿到 is_dir：名字来自前端点击，但仍按服务端
-    // 返回的 href 决定行为，避免伪造 `name` 把下载引到别的路径。
     let xml = propfind(&cfg, &base_url, "1").await?;
     let entries = parse_propfind(&xml, &base_path)?;
     let target = entries
@@ -362,11 +325,11 @@ pub async fn webdav_download(
         .find(|e| e.name == name)
         .ok_or_else(|| format!("远端目录中找不到「{name}」"))?;
 
-    let app_data = app_data_dir();
-    let parent = app_data
-        .parent()
-        .ok_or_else(|| format!("应用数据目录没有父目录: {}", app_data.display()))?;
-    let staging = unique_staging_dir(parent);
+    let paths = crate::paths::default_paths();
+    let staging_parent = paths.backups_dir().join("webdav-staging");
+    std::fs::create_dir_all(&staging_parent)
+        .map_err(|e| format!("创建 WebDAV 暂存目录失败: {e}"))?;
+    let staging = unique_staging_dir(&staging_parent);
     std::fs::create_dir(&staging).map_err(|e| {
         format!(
             "创建下载暂存目录失败（可能已有同名目录）: {} ({e})",
@@ -382,8 +345,6 @@ pub async fn webdav_download(
             depth: 0,
         }
     } else {
-        // 上传把备份内容平铺在根目录：单个文件只是其中一件，恢复必须
-        // 把同目录的所有文件一起拉下来。
         RemoteDir {
             url: base_url,
             path: base_path,
@@ -396,15 +357,26 @@ pub async fn webdav_download(
         let _ = std::fs::remove_dir_all(&staging);
         return Err(e);
     }
-    match validate_backup_dir(&staging, &app_data) {
-        Ok(_) => schedule_restore_at(&app_data, &staging).map(|_message| ()),
-        Err(e) => {
-            let _ = std::fs::remove_dir_all(&staging);
-            Err(format!(
-                "远端内容不是可恢复的备份（缺数据库导出/备份标记）：{e}"
-            ))
-        }
+    if let Err(e) = validate_backup_dir(&staging, &paths.v6_root) {
+        let _ = std::fs::remove_dir_all(&staging);
+        return Err(format!("远端内容不是可恢复的 v3 备份: {e}"));
     }
+
+    let gw = crate::gateway::global();
+    if let Some(g) = &gw {
+        g.stop_for_restore().await;
+    }
+    let result = apply_restore_now(
+        &paths.v6_root,
+        &staging,
+        &paths.backups_dir().join("pre-restore"),
+        PRE_RESTORE_KEEP,
+    );
+    if let Some(g) = &gw {
+        g.resume_after_restore();
+    }
+    let _ = std::fs::remove_dir_all(&staging);
+    result.map(|_| ())
 }
 
 impl From<ParsedEntry> for WebdavEntry {
@@ -449,7 +421,7 @@ fn join_dir_url(dir_url: &str, rel: &str) -> String {
 async fn propfind(cfg: &WebdavConfig, url: &str, depth: &str) -> Result<String, String> {
     let method = reqwest::Method::from_bytes(b"PROPFIND")
         .map_err(|e| format!("PROPFIND 方法构造失败: {e}"))?;
-    let resp = crate::net::long_client()
+    let resp = crate::http::long_client()
         .request(method, url)
         .basic_auth(&cfg.username, Some(&cfg.password))
         .header("Depth", depth)
@@ -464,7 +436,7 @@ async fn propfind(cfg: &WebdavConfig, url: &str, depth: &str) -> Result<String, 
         return Err(format!(
             "WebDAV 返回 HTTP {}（{url}）: {}",
             status.as_u16(),
-            crate::net::truncate_for_error(&text)
+            crate::http::truncate_for_error(&text)
         ));
     }
     resp.text()
@@ -560,7 +532,7 @@ async fn download_file(
     budget: &mut DownloadBudget,
 ) -> Result<(), String> {
     budget.start_file()?;
-    let mut resp = crate::net::long_client()
+    let mut resp = crate::http::long_client()
         .get(url)
         .basic_auth(&cfg.username, Some(&cfg.password))
         .send()
@@ -572,7 +544,7 @@ async fn download_file(
         return Err(format!(
             "下载 {url} 失败 HTTP {}: {}",
             status.as_u16(),
-            crate::net::truncate_for_error(&text)
+            crate::http::truncate_for_error(&text)
         ));
     }
     if let Some(len) = resp.content_length() {
@@ -841,8 +813,33 @@ fn parse_entry(block: &str, base_path: &str) -> Option<ParsedEntry> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::backup::common::SLED_EXPORT_FILE;
-    use crate::commands::backup::test_util::*;
+
+    /// 最小临时目录（RAII；不碰真实用户目录）。
+    struct TempDir(PathBuf);
+    impl TempDir {
+        fn new(tag: &str) -> Self {
+            let p = std::env::temp_dir().join(format!(
+                "my-chat-webdav-{tag}-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_nanos())
+            ));
+            std::fs::create_dir_all(&p).expect("建临时目录");
+            Self(p)
+        }
+        fn child(&self, rel: &str) -> PathBuf {
+            self.0.join(rel)
+        }
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
     #[test]
     fn webdav_url_must_be_https() {
         assert!(validate_webdav_url("http://dav.example.com/backup").is_err());
@@ -872,27 +869,31 @@ mod tests {
         assert!(check_upload_size(MAX_UPLOAD_BYTES + 1).is_err());
     }
 
-    /// T-048：非备份目录（`.ssh`、应用数据目录）不得上传。
+    /// T-048（0.6.0 适配）：非备份目录（`.ssh`、v6 根、旧根）不得上传；合法 v3 备份才允许。
     #[test]
     fn webdav_upload_only_accepts_backup_dirs() {
         let tmp = TempDir::new("upload-root");
         let app_data = tmp.child("com.my-chat");
-        std::fs::create_dir_all(app_data.join("adapters")).expect("建 app data");
+        let v6 = app_data.join("v6");
+        std::fs::create_dir_all(v6.join("files")).expect("建 v6");
         let ssh = tmp.child(".ssh");
         std::fs::create_dir_all(&ssh).expect("建 .ssh");
         std::fs::write(ssh.join("id_rsa"), b"secret").expect("写密钥");
 
-        let err = validate_upload_root(&ssh, &app_data).expect_err(".ssh 必须拒绝上传");
+        let err = validate_upload_root(&ssh, &v6).expect_err(".ssh 必须拒绝上传");
         assert!(err.contains("拒绝上传"), "错误应说明拒绝上传: {err}");
-        let err =
-            validate_upload_root(&app_data, &app_data).expect_err("应用数据目录自身必须拒绝上传");
+        let err = validate_upload_root(&v6, &v6).expect_err("v6 根自身必须拒绝上传");
+        assert!(err.contains("拒绝上传"), "错误应说明拒绝上传: {err}");
+        let err = validate_upload_root(&app_data, &v6).expect_err("旧根自身必须拒绝上传");
         assert!(err.contains("拒绝上传"), "错误应说明拒绝上传: {err}");
 
-        let backup = make_backup(tmp.path(), "my-chat-backup-20", Some(SLED_EXPORT_FILE));
-        std::fs::write(backup.join(SLED_EXPORT_FILE), b"[]").expect("写导出");
+        // 合法 v3 备份：backup_format.txt=3 + v6/ 载荷
+        let backup = tmp.child("my-chat-backup-20");
+        std::fs::create_dir_all(backup.join("v6").join("files")).expect("建备份");
+        std::fs::write(backup.join("backup_format.txt"), "3").expect("写格式");
         assert!(
-            validate_upload_root(&backup, &app_data).is_ok(),
-            "合法备份目录应允许上传"
+            validate_upload_root(&backup, &v6).is_ok(),
+            "合法 v3 备份目录应允许上传"
         );
     }
 

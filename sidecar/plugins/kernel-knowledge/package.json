@@ -1,0 +1,49 @@
+{
+  "name": "@mychat/kernel-knowledge",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-knowledge` — Remote namespace `knowledge` (00-FREEZE R9/C7/FR-AGENT-3): keyword_embed (Rust-parity 256-dim), BM25 + cosine + RRF retrieval over the mychat_knowledge domain (bases/documents/chunks), keyword/openai-compatible embeddings, `knowledge_search` tool and agent/pre-step knowledge injection (<=8 KiB).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./internal": {
+      "default": "./lib/internal.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-store": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/internal.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "knowledge"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W5-B",
+      "wave": "W5-B"
+    }
+  }
+}

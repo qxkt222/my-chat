@@ -1,0 +1,2 @@
+NO_RESIDUAL_PROCESSES (my-chat.exe / node.exe / msedgewebview2.exe under D:\AgentSandbox\w10b-install = 0)
+RESIDUAL_COUNT=0

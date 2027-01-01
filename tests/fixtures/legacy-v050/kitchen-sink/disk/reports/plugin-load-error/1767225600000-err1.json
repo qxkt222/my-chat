@@ -1,0 +1,1 @@
+{"time":1767225600000,"category":"plugin-load-error","pluginId":"broken-plugin","phase":"cold","stage":"import","message":"导入失败：语法错误","stack":"SyntaxError: Unexpected token"}

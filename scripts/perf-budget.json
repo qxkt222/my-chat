@@ -1,19 +1,20 @@
 {
-  "note": "耗时预算（墙钟，含 node 启动与结果落盘 I/O）。阈值按本机实测约 2x 留余量设定；阈值与机器强相关——换机/CI 请按实测放宽阈值，或加 --warn-only（或环境变量 PERF_BUDGET_WARN_ONLY=1，或本文件 \"warnOnly\": true）让耗时超限仅告警；命令本身非 0 退出在仅告警模式下仍算失败。子进程输出末尾在失败时会被截取打印。",
-  "measuredAt": "2026-12-26",
+  "note": "耗时预算（墙钟，含 node 启动与结果落盘 I/O）。0.6.0 规则（00-FREEZE §10.2）：thresholds = 实测 × 2。W3 收尾在合并后主工作区实测两次取较慢值：tsc 1.80s / eslint 1.44s / viteBuild 4.82s / vitest 7.64s（热缓存；AMD Ryzen 7 5800H · Windows 11 Pro · Node v22.23.5）→ 阈值 3.6 / 2.9 / 9.7 / 15.3（向上取到 0.1s）。W10 复测重设。W4/W5/W6 收尾复核均为「四项在阈值内 → 阈值不重设」（W4/W5/W6 未触动 src/** 被测代码）。W7 收尾复核并重设（2027-01-01，见 lastCheckedAt）：W7 首次大规模扩充 src/** 被测代码（src/panels +25,493 行、src/shell +3,467、src/ui +3,086、src/lib +1,829、src/test +935；vitest 从 38 文件/437 用例 → 107 文件/1116 用例）→ `vitest run` 实测 14.97–30.15s，稳定超 W3 阈值 15.3s（6 次实测：20.68 / 30.15 / 20.75 / 19.44 / 14.97 / 15.84s；其余三项同轮：tsc 2.43/2.80/2.71/2.91/2.89/2.31s、eslint 1.52/1.76/1.78/1.68/1.71/1.57s、viteBuild 5.12/5.52/5.87/5.39/5.07/5.19s）。按「实测取较慢值 × 2、向上取到 0.1s」重设：tsc 2.91×2=5.82→5.9s；eslint 1.78×2=3.56→3.6s；viteBuild 5.87×2=11.74→11.8s；vitest 30.15×2=60.3s（30.15 为六次中最慢一次，其余五次 14.97–20.75s；若按次慢值 20.75×2 则为 41.5s，六次实测全部低于 41.5s——此处按 W3「取较慢值」口径取 60.3s）。W10 复测重设。阈值与机器强相关——换机/CI 请按实测放宽阈值，或加 --warn-only（或环境变量 PERF_BUDGET_WARN_ONLY=1，或本文件 \"warnOnly\": true）让耗时超限仅告警；命令本身非 0 退出在仅告警模式下仍算失败。子进程输出末尾在失败时会被截取打印。 W10-F 冻结（2027-01-01，W10-F gate-owner；HEAD 99e1ced，W10-fix 合并后 + assemble-kernel 重装配）：按 §10.2「W10 复测」重设——热缓存实测 tsc 3.43 / eslint 1.71 / viteBuild 6.74 / vitest 32.99s（一次测量，见 evidence/W10/freeze/perf-budget-1.log；确认跑 perf-budget-2.log 同口径全过）→ 阈值 6.9 / 3.5 / 13.5 / 66.0s（向上取到 0.1s）。 W10-F 确认跑（perf-budget-2.log）：tsc 3.45 / eslint 1.68 / viteBuild 6.45 / vitest 33.23s，全在新阈值内 → 通过。",
+  "measuredAt": "2027-01-01（W10-F 冻结实测重设：HEAD 99e1ced（W10-fix 合并后）+ assemble-kernel 重装配；`node scripts/perf-budget.mjs` 热缓存实测 tsc 3.43 / eslint 1.71 / viteBuild 6.74 / vitest 32.99s → 阈值 = 实测×2 向上取到 0.1s = 6.9 / 3.5 / 13.5 / 66.0s）",
+  "lastCheckedAt": "2027-01-01（W8 收尾复核：阈值不重设——W8 新增 12 面板/测试后仍全在阈值内。热缓存干净实测两次：第一次 tsc 2.87 / eslint 1.50 / viteBuild 5.17 / vitest 23.95s，第二次 tsc 2.94 / eslint 1.55 / viteBuild 5.12 / vitest 23.43s；另注：W8 改 eslint.config.js（为 tests/** 增块）后首跑 eslint 因缓存失效为冷启动 24.60s（非热缓存口径，次跑起回到 1.5s 级）；第三次 vitest 出现 1 例并行负载 waitFor 抖动（GamesPanel.test.tsx:570，单文件重跑 3/3 通过、随后全量通过），第四次干净通过。阈值维持 W7 的 5.9/3.6/11.8/60.3s）；W8 收尾终跑（W8-A useChat refs 修复 + W8-H tests lint 清理 + W8-flake-games 合并后，vitest 1752 用例）：tsc 3.09 / eslint 1.60 / viteBuild 5.18 / vitest 34.44s，全在阈值内 → 阈值仍不重设（维持 5.9 / 3.6 / 11.8 / 60.3s）；W9 收尾复核（2027-01-01，W9-A..E 8 面板 + nowplaying + i18n 分片合并后，vitest 2167 用例）：热缓存 tsc 3.28 / eslint 1.58 / viteBuild 5.35 / vitest 33.86s，全在阈值内 → 阈值不重设（维持 5.9 / 3.6 / 11.8 / 60.3s）；W9-I 收尾复核（2027-01-01，W9-I e2e 48 用例 + W9-close2 P2 深链修复合并后，vitest 2219 用例）：热缓存 tsc 3.33 / eslint 1.59 / viteBuild 5.67 / vitest 35.17s，全在阈值内 → 阈值不重设（维持 5.9 / 3.6 / 11.8 / 60.3s）；注：新增文件后首次 eslint 缓存失效冷跑 7.77s（非热缓存口径，预热后 1.59s）；W10-F 冻结复核（2027-01-01，HEAD 99e1ced，assemble-kernel 重装配后，vitest 2223 用例）：热缓存实测 tsc 3.43 / eslint 1.71 / viteBuild 6.74 / vitest 32.99s → 按 00-FREEZE §10.2「阈值 = 实测×2」重设阈值 tsc 3.43×2=6.86→6.9 / eslint 1.71×2=3.42→3.5 / viteBuild 6.74×2=13.48→13.5 / vitest 32.99×2=65.98→66.0s（W7 的 5.9/3.6/11.8/60.3 作废）；W10-F 确认跑（perf-budget-2.log，新阈值下）：热缓存 tsc 3.45 / eslint 1.68 / viteBuild 6.45 / vitest 33.23s，全在 6.9 / 3.5 / 13.5 / 66.0s 内 → 通过（exit 0）",
   "machine": "AMD Ryzen 7 5800H with Radeon Graphics · Windows 11 Pro · Node v22.23.5（本机实测，热缓存）",
   "warnOnly": false,
   "timeoutSeconds": 900,
   "measuredSeconds": {
-    "tsc": 2.28,
-    "eslint": 1.51,
-    "viteBuild": 1.65,
-    "vitest": 24.83
+    "tsc": 3.43,
+    "eslint": 1.71,
+    "viteBuild": 6.74,
+    "vitest": 32.99
   },
   "thresholdsSeconds": {
-    "tsc": 6,
-    "eslint": 4,
-    "viteBuild": 5,
-    "vitest": 50
+    "tsc": 6.9,
+    "eslint": 3.5,
+    "viteBuild": 13.5,
+    "vitest": 66
   }
 }

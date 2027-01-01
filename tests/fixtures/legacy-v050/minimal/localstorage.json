@@ -1,0 +1,14 @@
+{
+  "theme": "dark",
+  "accentHue": "262",
+  "fontSize": "medium",
+  "locale": "zh",
+  "nav_panel": "dashboard",
+  "sidebar_collapsed": "0",
+  "chat_convlist_collapsed": "0",
+  "category_shell_v1": "{\"top\":\"work\"}",
+  "fav_convs": "[\"conv-min-1\"]",
+  "arc_convs": "[]",
+  "conv_active_work": "conv-min-1",
+  "work_sub_mode": "work"
+}

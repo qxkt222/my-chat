@@ -1,0 +1,47 @@
+{
+  "name": "@mychat/kernel-media",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-media` — Remote namespaces `media` (image generate/probe/progress; sd-local|sdwebui|comfyui|openai-images) and `runtimes` (host.call proxies: components.*, llama.status, sd.status, voice.transcribe, tts.speak). No audio transcription in media (FC-11) (owner W5-F).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./pure": {
+      "default": "./lib/pure.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "media",
+        "runtimes"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W5-F",
+      "wave": "W5-F"
+    }
+  }
+}

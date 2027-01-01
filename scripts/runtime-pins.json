@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "note": "Pinned built-in runtime binaries. Values are verified by scripts/fetch-runtimes.mjs (--node) and scripts/assemble-kernel.mjs. Node comes from the local DSH 0.4.0-rc.2 desktop install (resources/runtime/primary-runtime/dependencies/node/bin/node.exe); no download URL is invented.",
+  "runtimes": {
+    "node": {
+      "version": "24.22.3",
+      "platform": "win32-x64",
+      "cacheDir": "node-24.22.3-win32-x64",
+      "file": "node.exe",
+      "sizeBytes": 93944648,
+      "sha256": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+      "source": "DSH 0.4.0-rc.2 install: resources/runtime/primary-runtime/dependencies/node/bin/node.exe",
+      "measuredAt": "2027-01-01",
+      "measuredBy": "W3-A kernel-build"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "msi": "D:\\AgentSandbox\\w10b-install\\setup\\my-chat-0.6.0.msi",
+  "imageDir": "D:\\AgentSandbox\\w10b-install\\msi-image",
+  "startedAt": "2027-01-01T12:57:38.724Z",
+  "command": "msiexec.exe /a D:\\AgentSandbox\\w10b-install\\setup\\my-chat-0.6.0.msi /qn TARGETDIR=D:\\AgentSandbox\\w10b-install\\msi-image /L*v logs/msi-extract.log",
+  "exitCode": 0,
+  "elapsedMs": 55590,
+  "error": null,
+  "imageTop": [
+    "PFiles",
+    "my-chat-0.6.0.msi"
+  ],
+  "myChatExe": [
+    {
+      "path": "PFiles\\My Chat\\my-chat.exe",
+      "bytes": 21480960
+    }
+  ],
+  "notices": [
+    {
+      "path": "PFiles\\My Chat\\resources\\kernel\\THIRD_PARTY_NOTICES.txt",
+      "bytes": 407975
+    }
+  ],
+  "nodeExe": [
+    {
+      "path": "PFiles\\My Chat\\resources\\kernel\\node\\node.exe",
+      "bytes": 93944648
+    }
+  ],
+  "kernelAppDir": [
+    "PFiles\\My Chat\\resources\\kernel\\app\\package.json"
+  ],
+  "mychatPackages": 36,
+  "ok": true
+}

@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"user-snake","name":"贪吃蛇 Pro","description":"用户导入的贪吃蛇","category":"casual","controls":{"move":["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"],"pause":["p"]},"hasScore":true,"hasSave":true,"entry":"game.js"}

@@ -1,160 +1,102 @@
-// games/window.test.ts — 独立游戏窗口打开/聚焦/关闭（契约 §8.4）
-import { beforeEach, describe, it, expect, vi } from "vitest";
+// games/window.test.ts — 独立游戏窗口打开/关闭（契约 §8.4；0.6.0 W7-B：经宿主桥 host.window.openSecondary / closeSelf）
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => {
-  const constructed: Array<{ label: string; options: Record<string, unknown> }> = [];
-  const getByLabel = vi.fn<(label: string) => Promise<unknown>>();
-  const windowEvent = { emit: "created" as "created" | "error", errorPayload: "window boom" };
-  class MockWebviewWindow {
-    static getByLabel = getByLabel;
-    once = vi.fn((event: string, handler: (e: unknown) => void) => {
-      if (windowEvent.emit === "created" && event === "tauri://created") {
-        queueMicrotask(() => handler({ event, payload: null }));
-      } else if (windowEvent.emit === "error" && event === "tauri://error") {
-        queueMicrotask(() => handler({ event, payload: windowEvent.errorPayload }));
-      }
-      return Promise.resolve(() => undefined);
-    });
-    constructor(label: string, options: Record<string, unknown>) {
-      constructed.push({ label, options });
-    }
-  }
-  const close = vi.fn<() => Promise<void>>();
-  const getCurrentWindow = vi.fn(() => ({ close }));
-  const logDiag = vi.fn<(message: string) => void>();
-  const showToast = vi.fn<(type: string, message: string) => void>();
-  const t = vi.fn(
+const mocks = vi.hoisted(() => ({
+  showToast: vi.fn<(type: string, message: string) => void>(),
+  t: vi.fn(
     (key: string, vars?: Record<string, string | number>) => `${key}|${JSON.stringify(vars ?? {})}`
-  );
-  return {
-    constructed,
-    getByLabel,
-    MockWebviewWindow,
-    windowEvent,
-    close,
-    getCurrentWindow,
-    logDiag,
-    showToast,
-    t,
-  };
-});
+  ),
+}));
 
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: mocks.MockWebviewWindow }));
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: mocks.getCurrentWindow }));
-vi.mock("@/lib/tauri", () => ({ logDiag: mocks.logDiag }));
-vi.mock("@/components/ui/Toast", () => ({ showToast: mocks.showToast }));
+vi.mock("@/ui/legacy-compat", () => ({ showToast: mocks.showToast }));
 vi.mock("@/lib/i18n", () => ({ t: mocks.t }));
 
-import { closeCurrentGameWindow, openGameWindow } from "./window";
+import { closeCurrentGameWindow, gameWindowHash, gameWindowLabel, openGameWindow } from "./window";
+import type { OpenSecondaryOptions } from "@/host/types";
+
+function makeHost() {
+  const openSecondary = vi.fn<(opts: OpenSecondaryOptions) => Promise<void>>(() =>
+    Promise.resolve()
+  );
+  const closeSelf = vi.fn<() => Promise<void>>(() => Promise.resolve());
+  return { openSecondary, closeSelf };
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.constructed.length = 0;
-  mocks.windowEvent.emit = "created";
-  mocks.windowEvent.errorPayload = "window boom";
-  mocks.getByLabel.mockResolvedValue(null);
-  mocks.close.mockResolvedValue(undefined);
-  mocks.getCurrentWindow.mockImplementation(() => ({ close: mocks.close }));
+});
+
+describe("gameWindowHash / gameWindowLabel", () => {
+  it("hash 为 #/games?play=<id>&standalone=1，label 为 game-<id>", () => {
+    expect(gameWindowHash("snake")).toBe("#/games?play=snake&standalone=1");
+    expect(gameWindowLabel("snake")).toBe("game-snake");
+    expect(gameWindowHash("a b")).toBe("#/games?play=a%20b&standalone=1");
+  });
 });
 
 describe("openGameWindow", () => {
-  it("同 label 窗口不存在时新建 WebviewWindow，参数符合契约", async () => {
-    await openGameWindow("snake", "贪吃蛇");
+  it("经 host.window.openSecondary 打开 game-<id> 窗口，参数符合契约，不 toast", async () => {
+    const host = makeHost();
+    await openGameWindow(host, "snake", "贪吃蛇");
 
-    expect(mocks.getByLabel).toHaveBeenCalledWith("game-snake");
-    expect(mocks.constructed).toHaveLength(1);
-    expect(mocks.constructed[0]).toEqual({
+    expect(host.openSecondary).toHaveBeenCalledTimes(1);
+    expect(host.openSecondary).toHaveBeenCalledWith({
       label: "game-snake",
-      options: {
-        url: "/#/games?play=snake&standalone=1",
-        title: "贪吃蛇 · My Chat",
-        width: 960,
-        height: 720,
-        minWidth: 480,
-        minHeight: 360,
-        resizable: true,
-        center: true,
-      },
+      hash: "#/games?play=snake&standalone=1",
+      width: 960,
+      height: 720,
+      title: "贪吃蛇 · My Chat",
     });
     expect(mocks.showToast).not.toHaveBeenCalled();
-    expect(mocks.logDiag).not.toHaveBeenCalled();
   });
 
-  it("窗口已存在时只 setFocus，不再新建", async () => {
-    const setFocus = vi.fn().mockResolvedValue(undefined);
-    mocks.getByLabel.mockResolvedValue({ setFocus });
-
-    await openGameWindow("g2048", "2048");
-
-    expect(mocks.getByLabel).toHaveBeenCalledWith("game-g2048");
-    expect(setFocus).toHaveBeenCalledTimes(1);
-    expect(mocks.constructed).toHaveLength(0);
-    expect(mocks.showToast).not.toHaveBeenCalled();
+  it("非法 gameId（大写/路径字符/空）被拒：不调用宿主，toast 错误文案，不抛", async () => {
+    for (const bad of ["", "Snake", "../x", "a/b", "a b", "-lead"]) {
+      const host = makeHost();
+      await expect(openGameWindow(host, bad, "T")).resolves.toBeUndefined();
+      expect(host.openSecondary).not.toHaveBeenCalled();
+      expect(mocks.showToast).toHaveBeenCalledWith(
+        "error",
+        expect.stringContaining("games.openWindowFailed")
+      );
+      mocks.showToast.mockClear();
+    }
   });
 
-  it("非法 gameId（路径字符/大写）被拒：不新建窗口，toast + logDiag", async () => {
-    await openGameWindow("../evil", "Evil");
+  it("32 字符 id 合法；超出 32 字符被拒", async () => {
+    const okHost = makeHost();
+    await openGameWindow(okHost, "a".repeat(32), "T");
+    expect(okHost.openSecondary).toHaveBeenCalledTimes(1);
 
-    expect(mocks.getByLabel).not.toHaveBeenCalled();
-    expect(mocks.constructed).toHaveLength(0);
-    expect(mocks.logDiag).toHaveBeenCalledWith(expect.stringContaining("openGameWindow failed:"));
-    expect(mocks.showToast).toHaveBeenCalledWith(
-      "error",
-      expect.stringContaining("invalid game id")
-    );
-    expect(mocks.t).toHaveBeenCalledWith("games.openWindowFailed", {
-      error: expect.stringContaining("invalid game id"),
-    });
+    const badHost = makeHost();
+    await openGameWindow(badHost, "a".repeat(33), "T");
+    expect(badHost.openSecondary).not.toHaveBeenCalled();
+    expect(mocks.showToast).toHaveBeenCalledTimes(1);
   });
 
-  it("getByLabel 失败时 toast 错误文案并 logDiag，不抛", async () => {
-    mocks.getByLabel.mockRejectedValue(new Error("ipc down"));
-
-    await expect(openGameWindow("snake", "贪吃蛇")).resolves.toBeUndefined();
-
-    expect(mocks.constructed).toHaveLength(0);
-    expect(mocks.logDiag).toHaveBeenCalledWith("openGameWindow failed: ipc down");
-    expect(mocks.showToast).toHaveBeenCalledWith(
-      "error",
-      'games.openWindowFailed|{"error":"ipc down"}'
-    );
-  });
-
-  it("新建窗口触发 tauri://error 事件时 toast 错误文案并 logDiag，不抛", async () => {
-    mocks.windowEvent.emit = "error";
-    mocks.windowEvent.errorPayload = "webview create denied";
-
-    await expect(openGameWindow("snake", "贪吃蛇")).resolves.toBeUndefined();
-
-    expect(mocks.constructed).toHaveLength(1);
-    expect(mocks.logDiag).toHaveBeenCalledWith("openGameWindow failed: webview create denied");
-    expect(mocks.showToast).toHaveBeenCalledWith(
-      "error",
-      'games.openWindowFailed|{"error":"webview create denied"}'
-    );
-  });
-
-  it("标题含 · 以外的字符也按「标题 · My Chat」拼接，gameId 做 URL 编码", async () => {
-    await openGameWindow("g-1", "My Game");
-    expect(mocks.constructed[0]?.label).toBe("game-g-1");
-    expect(mocks.constructed[0]?.options["url"]).toBe("/#/games?play=g-1&standalone=1");
-    expect(mocks.constructed[0]?.options["title"]).toBe("My Game · My Chat");
+  it("宿主 openSecondary 失败：toast 错误文案（含原因），不抛", async () => {
+    const host = makeHost();
+    host.openSecondary.mockRejectedValue(new Error("window boom"));
+    await expect(openGameWindow(host, "snake", "贪吃蛇")).resolves.toBeUndefined();
+    expect(mocks.showToast).toHaveBeenCalledTimes(1);
+    const [kind, message] = mocks.showToast.mock.calls[0] as [string, string];
+    expect(kind).toBe("error");
+    expect(message).toContain("games.openWindowFailed");
+    expect(message).toContain("window boom");
   });
 });
 
 describe("closeCurrentGameWindow", () => {
-  it("调用 getCurrentWindow().close()", async () => {
-    await closeCurrentGameWindow();
-    expect(mocks.getCurrentWindow).toHaveBeenCalledTimes(1);
-    expect(mocks.close).toHaveBeenCalledTimes(1);
-    expect(mocks.logDiag).not.toHaveBeenCalled();
-    expect(mocks.showToast).not.toHaveBeenCalled();
+  it("调用 host.closeSelf()", async () => {
+    const host = makeHost();
+    await closeCurrentGameWindow(host);
+    expect(host.closeSelf).toHaveBeenCalledTimes(1);
   });
 
-  it("关闭失败只 logDiag，不 toast、不抛", async () => {
-    mocks.close.mockRejectedValue(new Error("close boom"));
-    await expect(closeCurrentGameWindow()).resolves.toBeUndefined();
-    expect(mocks.logDiag).toHaveBeenCalledWith("closeCurrentGameWindow failed: close boom");
+  it("关闭失败静默：不 toast、不抛", async () => {
+    const host = makeHost();
+    host.closeSelf.mockRejectedValue(new Error("gone"));
+    await expect(closeCurrentGameWindow(host)).resolves.toBeUndefined();
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,23 @@
+{
+  "name": "@mychat/sidecar",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "my-chat 0.6.0 kernel sidecar: my-chat DSH kernel plugins (sidecar/plugins/*). Built with esbuild; DSH packages stay external and resolve from the assembled app/node_modules (@deepseek-ai/*, third-party) at runtime.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "anser": "^2.4.0",
+    "diff": "^10.0.1",
+    "fast-xml-parser": "^5.12.2",
+    "linkedom": "^0.18.15",
+    "music-metadata": "^13.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

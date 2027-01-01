@@ -1,0 +1,2549 @@
+{
+  "tool": "W10-C migration-rehearsal",
+  "startedAt": "2027-01-01T12:31:24.956Z",
+  "host": {
+    "platform": "win32",
+    "node": "v22.23.5",
+    "cpus": 16,
+    "totalMemMB": 32155,
+    "freeMemMBAtStart": 13674
+  },
+  "harness": {
+    "exe": "D:\\1233344\\二\\my-chat\\src-tauri\\target\\debug\\deps\\my_chat_lib-45bb72d040a7ac93.exe",
+    "exeMtime": "2027-01-01T12:30:17.606Z",
+    "exeSha256": "cf68e9e57b8e2f39a73cad65829420791edc0e50e250005a9bd809210497c691"
+  },
+  "kernelPinned": {
+    "dir": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-stage-kTrCN1\\kernel-pinned",
+    "nodeSource": "D:\\1233344\\二\\my-chat\\src-tauri\\resources\\kernel\\node\\node.exe",
+    "cliSource": "src-tauri\\resources\\kernel\\app\\node_modules\\@mychat\\kernel-migrate",
+    "nodeSha256": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+    "cliSha256": "4114e31cbe52f66f12c9c6ee51cb0dfb9f0306670d5aa319dc752f835e9059d1",
+    "cliMtime": "2027-01-01T11:36:43.711Z",
+    "sidecarCliSha256": "4114e31cbe52f66f12c9c6ee51cb0dfb9f0306670d5aa319dc752f835e9059d1",
+    "kernelAppFiles": 9641,
+    "kernelAppDirsTop": 36
+  },
+  "wsA": {
+    "tmp": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV",
+    "oldRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat",
+    "newRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat\\v6",
+    "fixture": "kitchen-sink",
+    "seed": {
+      "ok": true
+    },
+    "probes": 17
+  },
+  "A": {
+    "steps": [
+      {
+        "step": "v6_preflight (harness: preflight)",
+        "ok": true,
+        "ms": 101
+      },
+      {
+        "step": "v6_dump_sled (harness: dump_sled)",
+        "ok": true,
+        "ms": 378,
+        "phaseAfter": "dumped",
+        "resultSummary": {
+          "keys": [
+            "counts",
+            "inventoryOk",
+            "path",
+            "redacted",
+            "secrets",
+            "total",
+            "unknownTrees",
+            "warnings"
+          ],
+          "path": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat\\v6\\migration\\staging\\sled",
+          "total": 322
+        }
+      },
+      {
+        "step": "v6_collect_files (harness: collect_files)",
+        "ok": true,
+        "ms": 261,
+        "phaseAfter": "collected",
+        "resultSummary": {
+          "keys": [
+            "counts",
+            "dropped",
+            "entries",
+            "generatedAt",
+            "oldRoot",
+            "stats",
+            "totals",
+            "v",
+            "warnings"
+          ]
+        }
+      },
+      {
+        "step": "v6_register_ls (harness: register_ls)",
+        "ok": true,
+        "ms": 145,
+        "phaseAfter": "collected",
+        "resultSummary": {
+          "keys": [
+            "count"
+          ],
+          "count": 49
+        }
+      },
+      {
+        "step": "v6_run (harness: run)",
+        "ok": true,
+        "ms": 5167,
+        "phaseAfter": "converted",
+        "resultSummary": {
+          "status": "converted",
+          "phase": "converted",
+          "runId": "0f3d3244-3b7f-43f9-a2d3-2583b3c0d348"
+        }
+      },
+      {
+        "step": "v6_verify (harness: verify)",
+        "ok": true,
+        "ms": 820,
+        "phaseAfter": "complete"
+      }
+    ],
+    "phases": [
+      {
+        "after": "v6_dump_sled",
+        "phase": "dumped"
+      },
+      {
+        "after": "v6_collect_files",
+        "phase": "collected"
+      },
+      {
+        "after": "v6_register_ls",
+        "phase": "collected"
+      },
+      {
+        "after": "v6_run",
+        "phase": "converted"
+      },
+      {
+        "after": "v6_verify",
+        "phase": "complete"
+      }
+    ],
+    "digests": [
+      {
+        "label": "baseline (after seed_sled)",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after preflight",
+        "note": "read-only",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "recheck",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_dump_sled",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_collect_files",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_register_ls",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_run",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_verify",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after rollback refusal (WS-A)",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after idempotent re-run (WS-A)",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after idempotent re-verify (WS-A)",
+        "note": "",
+        "oldRoot": {
+          "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      }
+    ],
+    "baseline": {
+      "sha256": "7c087bbaa5138e1b8dab5b98f11000bdd8d87b4c7189c3db7d9c854e2be6ff6d",
+      "files": 65,
+      "bytes": 261270
+    },
+    "preflight": {
+      "appMode": "plugin",
+      "checks": [
+        {
+          "id": "old-root-exists",
+          "ok": true
+        },
+        {
+          "id": "sled-exists",
+          "ok": true
+        },
+        {
+          "detail": null,
+          "id": "sled-opens",
+          "ok": true
+        },
+        {
+          "detail": "free=Some(42611736576) required=33867762",
+          "id": "space",
+          "ok": true
+        }
+      ],
+      "dropped": {
+        "bookkeeping": {
+          "files": 2
+        },
+        "components": {
+          "bytes": 56,
+          "excluded": true,
+          "files": 2
+        },
+        "updates": {
+          "bytes": 23,
+          "files": 1
+        }
+      },
+      "files": {
+        "counts": {
+          "adapters": {
+            "bytes": 2619,
+            "files": 5
+          },
+          "app_mode": {
+            "bytes": 8,
+            "files": 2
+          },
+          "characters": {
+            "bytes": 2590,
+            "files": 7
+          },
+          "exports": {
+            "bytes": 318,
+            "files": 4
+          },
+          "games": {
+            "bytes": 568,
+            "files": 5
+          },
+          "generated": {
+            "bytes": 148,
+            "files": 2
+          },
+          "knowledge": {
+            "bytes": 177,
+            "files": 3
+          },
+          "lorebooks": {
+            "bytes": 597,
+            "files": 3
+          },
+          "misc": {
+            "bytes": 132,
+            "files": 1
+          },
+          "plugin_mode": {
+            "bytes": 338,
+            "files": 3
+          },
+          "plugins": {
+            "bytes": 895,
+            "files": 6
+          },
+          "presets": {
+            "bytes": 566,
+            "files": 3
+          },
+          "protection": {
+            "bytes": 340,
+            "files": 2
+          },
+          "reports": {
+            "bytes": 621,
+            "files": 5
+          },
+          "simulation": {
+            "bytes": 3130,
+            "files": 3
+          },
+          "tavern": {
+            "bytes": 4500,
+            "files": 4
+          }
+        },
+        "totalBytes": 17547,
+        "totalFiles": 58
+      },
+      "freeBytes": 42611736576,
+      "newRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat\\v6",
+      "ok": true,
+      "oldRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat",
+      "oldRootExists": true,
+      "requiredBytes": 33867762,
+      "schemaVersion": 3,
+      "sled": {
+        "bytes": 243562,
+        "exists": true,
+        "openError": null,
+        "schemaVersion": 3,
+        "schemaVersionFile": 3,
+        "totalKeys": 322,
+        "trees": {
+          "conversations": 4,
+          "db_meta": 1,
+          "draw_history": 4,
+          "knowledge_bases": 4,
+          "knowledge_chunks": 213,
+          "knowledge_files": 6,
+          "mcp_audit": 3,
+          "mcp_grants": 3,
+          "mcp_lite_tools": 3,
+          "mcp_permissions": 5,
+          "mcp_servers": 3,
+          "memories": 5,
+          "messages": 18,
+          "models": 5,
+          "plugins": 3,
+          "settings": 29,
+          "skills": 4,
+          "team_messages": 5,
+          "teams": 2,
+          "zzz_unknown": 2
+        },
+        "unknownTrees": [
+          "zzz_unknown"
+        ]
+      },
+      "spaceOk": true,
+      "v": 1,
+      "v6": {
+        "exists": false,
+        "phase": null,
+        "runId": null
+      },
+      "warnings": [
+        {
+          "code": "unknown-trees",
+          "detail": "zzz_unknown"
+        },
+        {
+          "code": "legacy-plugin-mode",
+          "detail": "旧版处于 plugin 双模式；新壳不恢复该行为"
+        }
+      ]
+    },
+    "preflightReadOnly": {
+      "v6Created": false,
+      "oldRootUnchanged": true
+    },
+    "run1": {
+      "status": "converted",
+      "phase": "converted",
+      "runId": "0f3d3244-3b7f-43f9-a2d3-2583b3c0d348",
+      "keys": [
+        "exitCode",
+        "phase",
+        "runId",
+        "status"
+      ]
+    },
+    "state": {
+      "v": 1,
+      "runId": "0f3d3244-3b7f-43f9-a2d3-2583b3c0d348",
+      "phase": "complete",
+      "startedAt": "2027-01-01T12:31:41.526Z",
+      "updatedAt": "2027-01-01T12:31:47.992Z",
+      "inputFingerprint": "7ef78a933b243b2d8a4afebf6ec24016f7a1422b7d761ade08c538d0845d40e4",
+      "cursor": {}
+    },
+    "reportStatus": "complete",
+    "verifyNode": {
+      "status": "ok",
+      "checks": {
+        "d2": {
+          "ok": true,
+          "checked": 845,
+          "failed": 0
+        },
+        "d4": {
+          "ok": true,
+          "sessions": 9,
+          "failed": 0
+        }
+      }
+    },
+    "ledgerLines": {
+      "domains.jsonl": 761,
+      "files.jsonl": 27,
+      "secrets.jsonl": 18,
+      "sessions.jsonl": 9
+    },
+    "targetHashAfterVerify": "3bb2725edf3bbaa8ba5f28e3316e304f31bdec7f6237f94e7123355b2c6b03c5",
+    "dChecks": {
+      "d1": {
+        "entities": 32,
+        "ok": true,
+        "overAccounted": 0,
+        "unaccounted": 0
+      },
+      "d2": {
+        "checked": 845,
+        "failed": 0,
+        "ok": true
+      },
+      "d3": {
+        "copied": 25,
+        "mismatches": 0,
+        "ok": true,
+        "okCount": 27,
+        "rewritten": 2
+      },
+      "d4": {
+        "failed": 0,
+        "ok": true,
+        "sessions": 9
+      },
+      "d5": {
+        "checked": 18,
+        "entries": 16,
+        "leaks": 0,
+        "locked": 2,
+        "mismatches": 0,
+        "ok": true,
+        "patternHits": 0,
+        "plaintextHits": 0
+      },
+      "d6": {
+        "ok": true
+      }
+    },
+    "spot": {
+      "d1": {
+        "rows": 32,
+        "src": 873,
+        "dst": 845,
+        "raw": 28,
+        "dropped": 0,
+        "unaccounted": 0,
+        "nonzeroUnaccounted": [],
+        "overAccounted": [],
+        "entities": [
+          {
+            "entity": "raw",
+            "src": 399,
+            "dst": 399,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "settings",
+            "src": 29,
+            "dst": 29,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "models",
+            "src": 5,
+            "dst": 4,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "adapters",
+            "src": 5,
+            "dst": 4,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "skills",
+            "src": 4,
+            "dst": 3,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "memories",
+            "src": 5,
+            "dst": 4,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "knowledge_bases",
+            "src": 5,
+            "dst": 4,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "knowledge_files",
+            "src": 6,
+            "dst": 5,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "knowledge_disk",
+            "src": 3,
+            "dst": 3,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "knowledge_chunks",
+            "src": 213,
+            "dst": 212,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "mcp_servers",
+            "src": 3,
+            "dst": 2,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "mcp_permissions",
+            "src": 5,
+            "dst": 4,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "mcp_grants",
+            "src": 3,
+            "dst": 3,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "mcp_audit",
+            "src": 3,
+            "dst": 3,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "mcp_lite_tools",
+            "src": 3,
+            "dst": 3,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "teams",
+            "src": 2,
+            "dst": 2,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "team_messages",
+            "src": 5,
+            "dst": 3,
+            "raw": 2,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "draw_history",
+            "src": 4,
+            "dst": 3,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "games",
+            "src": 6,
+            "dst": 5,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "plugins",
+            "src": 3,
+            "dst": 2,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "plugins_legacy_v1",
+            "src": 11,
+            "dst": 10,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "plugins_kv",
+            "src": 4,
+            "dst": 4,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "prefs",
+            "src": 20,
+            "dst": 20,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "personas",
+            "src": 2,
+            "dst": 2,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "tavern",
+            "src": 4,
+            "dst": 3,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "tavern_messages",
+            "src": 12,
+            "dst": 12,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "simulation",
+            "src": 3,
+            "dst": 2,
+            "raw": 1,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "sim_messages",
+            "src": 8,
+            "dst": 8,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "conversations",
+            "src": 4,
+            "dst": 4,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "messages",
+            "src": 18,
+            "dst": 16,
+            "raw": 2,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "files",
+            "src": 27,
+            "dst": 27,
+            "raw": 0,
+            "dropped": 0,
+            "unaccounted": 0
+          },
+          {
+            "entity": "localstorage",
+            "src": 49,
+            "dst": 40,
+            "raw": 9,
+            "dropped": 0,
+            "unaccounted": 0
+          }
+        ]
+      },
+      "d2": {
+        "check": {
+          "checked": 845,
+          "failed": 0,
+          "ok": true
+        },
+        "roundtripOk": 845,
+        "roundtripFail": 0,
+        "entitiesWithRoundtrip": 32,
+        "badEntities": []
+      },
+      "d3": {
+        "check": {
+          "copied": 25,
+          "mismatches": 0,
+          "ok": true,
+          "okCount": 27,
+          "rewritten": 2
+        },
+        "files": {
+          "copied": 25,
+          "manifestEntries": 58,
+          "mismatches": 0,
+          "rewritten": 2,
+          "verified": 27
+        }
+      },
+      "d4": {
+        "check": {
+          "failed": 0,
+          "ok": true,
+          "sessions": 9
+        },
+        "sessionsFiles": 9,
+        "expectedDir": "sessions/--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/…",
+        "underNoCwd": 0,
+        "sampleLogs": [
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-sim-sim-1/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 28,
+            "headerVersion": 4,
+            "sessionId": "mc-sim-sim-1",
+            "agentPreset": "mychat-sim",
+            "cwdMatchesWorkspace": true,
+            "evCount": 27,
+            "turnStarts": 2,
+            "userMsgs": 2,
+            "assistantMsgs": 3,
+            "metaEvents": 6,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-sim-sim-2-legacy/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 11,
+            "headerVersion": 4,
+            "sessionId": "mc-sim-sim-2-legacy",
+            "agentPreset": "mychat-sim",
+            "cwdMatchesWorkspace": true,
+            "evCount": 10,
+            "turnStarts": 1,
+            "userMsgs": 1,
+            "assistantMsgs": 1,
+            "metaEvents": 2,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-tavern-tav-1/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 32,
+            "headerVersion": 4,
+            "sessionId": "mc-tavern-tav-1",
+            "agentPreset": "mychat-tavern",
+            "cwdMatchesWorkspace": true,
+            "evCount": 31,
+            "turnStarts": 2,
+            "userMsgs": 2,
+            "assistantMsgs": 4,
+            "metaEvents": 7,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-tavern-tav-2-simple/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 11,
+            "headerVersion": 4,
+            "sessionId": "mc-tavern-tav-2-simple",
+            "agentPreset": "mychat-tavern",
+            "cwdMatchesWorkspace": true,
+            "evCount": 10,
+            "turnStarts": 1,
+            "userMsgs": 1,
+            "assistantMsgs": 1,
+            "metaEvents": 2,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-tavern-~9152~9986~4F1A~8BDD-~4E09/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 16,
+            "headerVersion": 4,
+            "sessionId": "mc-tavern-酒馆会话-三",
+            "agentPreset": "mychat-tavern",
+            "cwdMatchesWorkspace": true,
+            "evCount": 15,
+            "turnStarts": 1,
+            "userMsgs": 1,
+            "assistantMsgs": 2,
+            "metaEvents": 3,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-alpha/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 32,
+            "headerVersion": 4,
+            "sessionId": "mc-work-conv-alpha",
+            "agentPreset": "mychat-work",
+            "cwdMatchesWorkspace": true,
+            "evCount": 31,
+            "turnStarts": 2,
+            "userMsgs": 2,
+            "assistantMsgs": 5,
+            "metaEvents": 7,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-beta/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 17,
+            "headerVersion": 4,
+            "sessionId": "mc-work-conv-beta",
+            "agentPreset": "mychat-work",
+            "cwdMatchesWorkspace": true,
+            "evCount": 16,
+            "turnStarts": 2,
+            "userMsgs": 1,
+            "assistantMsgs": 2,
+            "metaEvents": 3,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-gamma/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 30,
+            "headerVersion": 4,
+            "sessionId": "mc-work-conv-gamma",
+            "agentPreset": "mychat-work",
+            "cwdMatchesWorkspace": true,
+            "evCount": 29,
+            "turnStarts": 3,
+            "userMsgs": 3,
+            "assistantMsgs": 2,
+            "metaEvents": 6,
+            "invalidEnvelope": 0
+          },
+          {
+            "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-~7A7A~4F1A~8BDD/session.v4.jsonl.zstd",
+            "framesOk": true,
+            "recordCount": 8,
+            "headerVersion": 4,
+            "sessionId": "mc-work-conv-空会话",
+            "agentPreset": "mychat-work",
+            "cwdMatchesWorkspace": true,
+            "evCount": 7,
+            "turnStarts": 1,
+            "userMsgs": 0,
+            "assistantMsgs": 0,
+            "metaEvents": 0,
+            "invalidEnvelope": 0
+          }
+        ]
+      },
+      "d5": {
+        "check": {
+          "checked": 18,
+          "entries": 16,
+          "leaks": 0,
+          "locked": 2,
+          "mismatches": 0,
+          "ok": true,
+          "patternHits": 0,
+          "plaintextHits": 0
+        },
+        "reportSecrets": {
+          "entries": 16,
+          "locked": [
+            {
+              "ref": "MYCHAT_MODEL_MC_LOCKED_KEY_MODEL_E01A50",
+              "src": "models:m:Locked Key Model"
+            },
+            {
+              "ref": "MYCHAT_SETTING_LEGACY_CLOUD_SECRET",
+              "src": "settings:s:legacy_cloud_secret"
+            }
+          ],
+          "plaintextLeaks": 0
+        },
+        "vault": {
+          "exists": true,
+          "v": 1,
+          "scope": "dpapi-user",
+          "entries": 16,
+          "byKind": {
+            "mcp-env": 4,
+            "model-key": 2,
+            "setting": 7,
+            "template-key": 3
+          },
+          "records": 0
+        },
+        "secretsIndex": {
+          "entries": 18,
+          "ok": 16,
+          "locked": [
+            "MYCHAT_MODEL_MC_LOCKED_KEY_MODEL_E01A50",
+            "MYCHAT_SETTING_LEGACY_CLOUD_SECRET"
+          ]
+        },
+        "lockedNotInVault": true,
+        "okAllInVault": true,
+        "refRegexOk": true,
+        "probesScanned": 17,
+        "probeHitsInV6": 0,
+        "probeHitSample": [],
+        "stagingForbiddenHits": 0,
+        "ledgerForbiddenHits": 0,
+        "migrationDirForbiddenHits": 0,
+        "credentialsYamlFilesUnderDshHome": [],
+        "oldCipherPrefixInDomains": [],
+        "vaultHasPlaintext": false
+      },
+      "d6": {
+        "check": {
+          "ok": true
+        },
+        "verifyNodeChecks": {
+          "d2": {
+            "ok": true,
+            "checked": 845,
+            "failed": 0
+          },
+          "d4": {
+            "ok": true,
+            "sessions": 9,
+            "failed": 0
+          }
+        },
+        "domains": {
+          "mychat_chat_conversations": 4,
+          "mychat_chat_global": 5,
+          "mychat_knowledge_bases": 4,
+          "mychat_knowledge_documents": 7,
+          "mychat_knowledge_chunks": 212,
+          "mychat_memory_memories": 4,
+          "mychat_tavern_conversations": 3,
+          "mychat_sim_conversations": 2,
+          "mychat_legacy_records": 404,
+          "mychat_settings_single": true,
+          "mychat_settings_tables": [
+            "settings"
+          ],
+          "mychat_models_single": true,
+          "mychat_models_tables": [
+            "models",
+            "legacy_adapters",
+            "routes",
+            "defaults",
+            "auxiliary",
+            "runtime"
+          ],
+          "mychat_meta_present": true
+        },
+        "attachments": {
+          "files": 14,
+          "sample": [
+            "v1/file-objects/28/2879212e1380302a4fb333c5e33088ad607e5acfc57c0bd3d1dd6392b4741530",
+            "v1/file-objects/52/52de835fe23d32a393982891bfc1c04eb6485214d0bed576a0e0fe5585ecef41",
+            "v1/file-objects/6d/6d545c82ed7fca9b642ec2d92b1ff533a1bec341fbc142719f5c2db0bb058bb6",
+            "v1/file-objects/87/8794d9cd9f2e0731ff453d11530f8c5e74b38018aa0fd1a8a26823c5d3e512c8",
+            "v1/file-objects/ca/cab574367c3cc034bc1699e5f34027c4a058168314e6a96d9892bbf60d8bcde0"
+          ]
+        },
+        "filesRoot": {
+          "files": 27,
+          "sample": [
+            "characters/avatars/char-card-1.png",
+            "characters/avatars/char-card-2-legacy.png",
+            "characters/avatars/emotions/char-card-1/happy.png",
+            "characters/avatars/emotions/char-card-1/sad.png",
+            "characters/avatars/persona-persona-1.png",
+            "characters/char-card-1.json",
+            "characters/char-card-2-legacy.json",
+            "exports/char-card-1.png"
+          ]
+        },
+        "convSample": [
+          {
+            "key": "mc-work-conv-_7A7A_4F1A_8BDD",
+            "hasRecord": true,
+            "titleChars": 8,
+            "fields": 18
+          },
+          {
+            "key": "mc-work-conv-alpha",
+            "hasRecord": true,
+            "titleChars": 61,
+            "fields": 18
+          },
+          {
+            "key": "mc-work-conv-beta",
+            "hasRecord": true,
+            "titleChars": 22,
+            "fields": 18
+          },
+          {
+            "key": "mc-work-conv-gamma",
+            "hasRecord": true,
+            "titleChars": 14,
+            "fields": 18
+          }
+        ],
+        "chunkSample": [
+          {
+            "key": "bigdoc_002Etxt_00230",
+            "hasRecord": true,
+            "embEncoding": null,
+            "embDim": null
+          },
+          {
+            "key": "bigdoc_002Etxt_00231",
+            "hasRecord": true,
+            "embEncoding": null,
+            "embDim": null
+          }
+        ]
+      }
+    },
+    "assertReportComplete": {
+      "pass": true,
+      "summary": {
+        "srcCount": 873,
+        "dstCount": 845,
+        "rawArchived": 28,
+        "dropped": 0,
+        "unaccounted": 0
+      }
+    },
+    "assertVerifyNode": {
+      "pass": true
+    },
+    "rollbackAtComplete": {
+      "ok": false,
+      "error": "迁移已完成（complete），不自动回滚；旧根从未被修改，回退旧版即可",
+      "ms": 33,
+      "refused": true,
+      "v6StillExists": true,
+      "targetHashUnchanged": true,
+      "oldRootUnchanged": true
+    },
+    "rerun": {
+      "ok": true,
+      "ms": 106,
+      "result": {
+        "status": "complete",
+        "alreadyComplete": true,
+        "skipped": true,
+        "skippedTotal": 873,
+        "srcTotal": 873,
+        "phase": "complete",
+        "runId": "0f3d3244-3b7f-43f9-a2d3-2583b3c0d348"
+      },
+      "targetHashUnchanged": true,
+      "oldRootUnchanged": true
+    },
+    "reverify": {
+      "ok": true,
+      "ms": 778,
+      "reportStatus": "complete",
+      "checks": {
+        "d1": {
+          "entities": 32,
+          "ok": true,
+          "overAccounted": 0,
+          "unaccounted": 0
+        },
+        "d2": {
+          "checked": 845,
+          "failed": 0,
+          "ok": true
+        },
+        "d3": {
+          "copied": 25,
+          "mismatches": 0,
+          "ok": true,
+          "okCount": 27,
+          "rewritten": 2
+        },
+        "d4": {
+          "failed": 0,
+          "ok": true,
+          "sessions": 9
+        },
+        "d5": {
+          "checked": 18,
+          "entries": 16,
+          "leaks": 0,
+          "locked": 2,
+          "mismatches": 0,
+          "ok": true,
+          "patternHits": 0,
+          "plaintextHits": 0
+        },
+        "d6": {
+          "ok": true
+        }
+      },
+      "targetHashUnchanged": true,
+      "oldRootUnchanged": true
+    }
+  },
+  "reportsDir": "D:\\1233344\\二\\my-chat\\evidence\\W10\\migration\\reports",
+  "B": {
+    "tmp": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-B-FOWpPD",
+    "oldRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-B-FOWpPD\\com.my-chat",
+    "newRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-B-FOWpPD\\com.my-chat\\v6",
+    "fixture": "kitchen-sink",
+    "seed": {
+      "ok": true
+    },
+    "probes": 17,
+    "steps": [
+      {
+        "step": "v6_dump_sled (harness: dump_sled)",
+        "ok": true,
+        "ms": 374,
+        "phaseAfter": "dumped"
+      },
+      {
+        "step": "v6_collect_files (harness: collect_files)",
+        "ok": true,
+        "ms": 282,
+        "phaseAfter": "collected"
+      },
+      {
+        "step": "v6_register_ls (harness: register_ls)",
+        "ok": true,
+        "ms": 139,
+        "phaseAfter": "collected"
+      },
+      {
+        "step": "v6_run (harness: run)",
+        "ok": true,
+        "ms": 4878,
+        "phaseAfter": "converted"
+      }
+    ],
+    "phases": [
+      {
+        "after": "v6_preflight",
+        "phase": null
+      },
+      {
+        "after": "v6_dump_sled",
+        "phase": "dumped"
+      },
+      {
+        "after": "v6_collect_files",
+        "phase": "collected"
+      },
+      {
+        "after": "v6_register_ls",
+        "phase": "collected"
+      },
+      {
+        "after": "v6_run",
+        "phase": "converted"
+      }
+    ],
+    "digests": [
+      {
+        "label": "baseline (after seed_sled)",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_preflight",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_dump_sled",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_collect_files",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_register_ls",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after v6_run",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "after rollback",
+        "note": "excluding v6.rolledback-*",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "re-migrate: after v6_preflight",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "re-migrate: after v6_dump_sled",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "re-migrate: after v6_collect_files",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "re-migrate: after v6_register_ls",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "re-migrate: after v6_run",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "re-migrate: after v6_verify",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "B after idempotent re-run",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      },
+      {
+        "label": "B after idempotent re-verify",
+        "note": "",
+        "oldRoot": {
+          "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+          "files": 65,
+          "bytes": 261270
+        },
+        "equalsBaseline": true
+      }
+    ],
+    "baseline": {
+      "sha256": "d836ed01f0438362c8d9b9b398d7178b6ec8e65b6b8f7d99f9ce5baa8c8769d4",
+      "files": 65,
+      "bytes": 261270
+    },
+    "preflight": {
+      "ok": true,
+      "ms": 98,
+      "inventory": {
+        "ok": true,
+        "sled": {
+          "bytes": 243562,
+          "exists": true,
+          "openError": null,
+          "schemaVersion": 3,
+          "schemaVersionFile": 3,
+          "totalKeys": 322,
+          "trees": {
+            "conversations": 4,
+            "db_meta": 1,
+            "draw_history": 4,
+            "knowledge_bases": 4,
+            "knowledge_chunks": 213,
+            "knowledge_files": 6,
+            "mcp_audit": 3,
+            "mcp_grants": 3,
+            "mcp_lite_tools": 3,
+            "mcp_permissions": 5,
+            "mcp_servers": 3,
+            "memories": 5,
+            "messages": 18,
+            "models": 5,
+            "plugins": 3,
+            "settings": 29,
+            "skills": 4,
+            "team_messages": 5,
+            "teams": 2,
+            "zzz_unknown": 2
+          },
+          "unknownTrees": [
+            "zzz_unknown"
+          ]
+        },
+        "files": {
+          "adapters": {
+            "bytes": 2619,
+            "files": 5
+          },
+          "app_mode": {
+            "bytes": 8,
+            "files": 2
+          },
+          "characters": {
+            "bytes": 2590,
+            "files": 7
+          },
+          "exports": {
+            "bytes": 318,
+            "files": 4
+          },
+          "games": {
+            "bytes": 568,
+            "files": 5
+          },
+          "generated": {
+            "bytes": 148,
+            "files": 2
+          },
+          "knowledge": {
+            "bytes": 177,
+            "files": 3
+          },
+          "lorebooks": {
+            "bytes": 597,
+            "files": 3
+          },
+          "misc": {
+            "bytes": 132,
+            "files": 1
+          },
+          "plugin_mode": {
+            "bytes": 338,
+            "files": 3
+          },
+          "plugins": {
+            "bytes": 895,
+            "files": 6
+          },
+          "presets": {
+            "bytes": 566,
+            "files": 3
+          },
+          "protection": {
+            "bytes": 340,
+            "files": 2
+          },
+          "reports": {
+            "bytes": 621,
+            "files": 5
+          },
+          "simulation": {
+            "bytes": 3130,
+            "files": 3
+          },
+          "tavern": {
+            "bytes": 4500,
+            "files": 4
+          }
+        },
+        "freeBytes": 42608885760,
+        "requiredBytes": 33867762,
+        "spaceOk": true,
+        "v6": {
+          "exists": false,
+          "phase": null,
+          "runId": null
+        },
+        "warnings": [
+          {
+            "code": "unknown-trees",
+            "detail": "zzz_unknown"
+          },
+          {
+            "code": "legacy-plugin-mode",
+            "detail": "旧版处于 plugin 双模式；新壳不恢复该行为"
+          }
+        ]
+      }
+    },
+    "beforeRollback": {
+      "phase": "converted",
+      "runId": "41580f33-a1ea-4e0a-8ca8-927e24f0d162",
+      "v6Exists": true,
+      "targetHash": "96f0634042fc2c567f39f4374718e78f76cee5d2bc85862966c7f312aeb74371"
+    },
+    "rollback": {
+      "ok": true,
+      "ms": 49,
+      "result": {
+        "phase": "rolled_back",
+        "rolledBackTo": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-B-FOWpPD\\com.my-chat\\v6.rolledback-1798806716023"
+      },
+      "v6ExistsAfter": false,
+      "rolledBackToExists": true,
+      "rolledBackDirName": "v6.rolledback-1798806716023",
+      "rolledBackNamePatternOk": true,
+      "rolledBackInsideOldRoot": true,
+      "statePhaseInRenamedDir": "rolled_back",
+      "v6Marker": [
+        "v6.rolledback-1798806716023"
+      ],
+      "oldRootUnchanged": true,
+      "oldRootRawHashIncludingRolledBack": "99061f819fd08dddf56ca7b5fc9ed90409805429a4b25bda3f9a6fdad9281cda"
+    },
+    "remigrate": {
+      "steps": [
+        {
+          "step": "v6_dump_sled (harness: dump_sled)",
+          "ok": true,
+          "ms": 354,
+          "phaseAfter": "dumped",
+          "resultSummary": {
+            "total": 322
+          }
+        },
+        {
+          "step": "v6_collect_files (harness: collect_files)",
+          "ok": true,
+          "ms": 234,
+          "phaseAfter": "collected",
+          "resultSummary": {}
+        },
+        {
+          "step": "v6_register_ls (harness: register_ls)",
+          "ok": true,
+          "ms": 126,
+          "phaseAfter": "collected",
+          "resultSummary": {}
+        },
+        {
+          "step": "v6_run (harness: run)",
+          "ok": true,
+          "ms": 4897,
+          "phaseAfter": "converted",
+          "resultSummary": {
+            "status": "converted"
+          }
+        },
+        {
+          "step": "v6_verify (harness: verify)",
+          "ok": true,
+          "ms": 808,
+          "phaseAfter": "complete"
+        }
+      ],
+      "phases": [
+        {
+          "after": "v6_preflight",
+          "phase": null
+        },
+        {
+          "after": "v6_dump_sled",
+          "phase": "dumped"
+        },
+        {
+          "after": "v6_collect_files",
+          "phase": "collected"
+        },
+        {
+          "after": "v6_register_ls",
+          "phase": "collected"
+        },
+        {
+          "after": "v6_run",
+          "phase": "converted"
+        },
+        {
+          "after": "v6_verify",
+          "phase": "complete"
+        }
+      ],
+      "preflight": {
+        "ok": true,
+        "ms": 100,
+        "inventory": {
+          "ok": true,
+          "sled": {
+            "bytes": 243562,
+            "exists": true,
+            "openError": null,
+            "schemaVersion": 3,
+            "schemaVersionFile": 3,
+            "totalKeys": 322,
+            "trees": {
+              "conversations": 4,
+              "db_meta": 1,
+              "draw_history": 4,
+              "knowledge_bases": 4,
+              "knowledge_chunks": 213,
+              "knowledge_files": 6,
+              "mcp_audit": 3,
+              "mcp_grants": 3,
+              "mcp_lite_tools": 3,
+              "mcp_permissions": 5,
+              "mcp_servers": 3,
+              "memories": 5,
+              "messages": 18,
+              "models": 5,
+              "plugins": 3,
+              "settings": 29,
+              "skills": 4,
+              "team_messages": 5,
+              "teams": 2,
+              "zzz_unknown": 2
+            },
+            "unknownTrees": [
+              "zzz_unknown"
+            ]
+          },
+          "files": {
+            "adapters": {
+              "bytes": 2619,
+              "files": 5
+            },
+            "app_mode": {
+              "bytes": 8,
+              "files": 2
+            },
+            "characters": {
+              "bytes": 2590,
+              "files": 7
+            },
+            "exports": {
+              "bytes": 318,
+              "files": 4
+            },
+            "games": {
+              "bytes": 568,
+              "files": 5
+            },
+            "generated": {
+              "bytes": 148,
+              "files": 2
+            },
+            "knowledge": {
+              "bytes": 177,
+              "files": 3
+            },
+            "lorebooks": {
+              "bytes": 597,
+              "files": 3
+            },
+            "misc": {
+              "bytes": 132,
+              "files": 1
+            },
+            "plugin_mode": {
+              "bytes": 338,
+              "files": 3
+            },
+            "plugins": {
+              "bytes": 895,
+              "files": 6
+            },
+            "presets": {
+              "bytes": 566,
+              "files": 3
+            },
+            "protection": {
+              "bytes": 340,
+              "files": 2
+            },
+            "reports": {
+              "bytes": 621,
+              "files": 5
+            },
+            "simulation": {
+              "bytes": 3130,
+              "files": 3
+            },
+            "tavern": {
+              "bytes": 4500,
+              "files": 4
+            }
+          },
+          "v6": {
+            "exists": false,
+            "phase": null,
+            "runId": null
+          },
+          "warnings": [
+            {
+              "code": "unknown-trees",
+              "detail": "zzz_unknown"
+            },
+            {
+              "code": "legacy-plugin-mode",
+              "detail": "旧版处于 plugin 双模式；新壳不恢复该行为"
+            }
+          ]
+        }
+      },
+      "state": {
+        "v": 1,
+        "runId": "458db52f-b0e2-4e9f-856f-3e609425368c",
+        "phase": "complete",
+        "startedAt": "2027-01-01T12:31:56.692Z",
+        "updatedAt": "2027-01-01T12:32:02.864Z",
+        "inputFingerprint": "e9a06a757f2451628747b9eca49fbd94d8046b00f21d5f5394ef8d4f0943171d",
+        "cursor": {}
+      },
+      "reportStatus": "complete",
+      "dChecks": {
+        "d1": {
+          "entities": 32,
+          "ok": true,
+          "overAccounted": 0,
+          "unaccounted": 0
+        },
+        "d2": {
+          "checked": 845,
+          "failed": 0,
+          "ok": true
+        },
+        "d3": {
+          "copied": 25,
+          "mismatches": 0,
+          "ok": true,
+          "okCount": 27,
+          "rewritten": 2
+        },
+        "d4": {
+          "failed": 0,
+          "ok": true,
+          "sessions": 9
+        },
+        "d5": {
+          "checked": 18,
+          "entries": 16,
+          "leaks": 0,
+          "locked": 2,
+          "mismatches": 0,
+          "ok": true,
+          "patternHits": 0,
+          "plaintextHits": 0
+        },
+        "d6": {
+          "ok": true
+        }
+      },
+      "spot": {
+        "d1": {
+          "rows": 32,
+          "src": 873,
+          "dst": 845,
+          "raw": 28,
+          "dropped": 0,
+          "unaccounted": 0,
+          "nonzeroUnaccounted": [],
+          "overAccounted": [],
+          "entities": [
+            {
+              "entity": "raw",
+              "src": 399,
+              "dst": 399,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "settings",
+              "src": 29,
+              "dst": 29,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "models",
+              "src": 5,
+              "dst": 4,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "adapters",
+              "src": 5,
+              "dst": 4,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "skills",
+              "src": 4,
+              "dst": 3,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "memories",
+              "src": 5,
+              "dst": 4,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "knowledge_bases",
+              "src": 5,
+              "dst": 4,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "knowledge_files",
+              "src": 6,
+              "dst": 5,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "knowledge_disk",
+              "src": 3,
+              "dst": 3,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "knowledge_chunks",
+              "src": 213,
+              "dst": 212,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "mcp_servers",
+              "src": 3,
+              "dst": 2,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "mcp_permissions",
+              "src": 5,
+              "dst": 4,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "mcp_grants",
+              "src": 3,
+              "dst": 3,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "mcp_audit",
+              "src": 3,
+              "dst": 3,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "mcp_lite_tools",
+              "src": 3,
+              "dst": 3,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "teams",
+              "src": 2,
+              "dst": 2,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "team_messages",
+              "src": 5,
+              "dst": 3,
+              "raw": 2,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "draw_history",
+              "src": 4,
+              "dst": 3,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "games",
+              "src": 6,
+              "dst": 5,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "plugins",
+              "src": 3,
+              "dst": 2,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "plugins_legacy_v1",
+              "src": 11,
+              "dst": 10,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "plugins_kv",
+              "src": 4,
+              "dst": 4,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "prefs",
+              "src": 20,
+              "dst": 20,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "personas",
+              "src": 2,
+              "dst": 2,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "tavern",
+              "src": 4,
+              "dst": 3,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "tavern_messages",
+              "src": 12,
+              "dst": 12,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "simulation",
+              "src": 3,
+              "dst": 2,
+              "raw": 1,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "sim_messages",
+              "src": 8,
+              "dst": 8,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "conversations",
+              "src": 4,
+              "dst": 4,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "messages",
+              "src": 18,
+              "dst": 16,
+              "raw": 2,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "files",
+              "src": 27,
+              "dst": 27,
+              "raw": 0,
+              "dropped": 0,
+              "unaccounted": 0
+            },
+            {
+              "entity": "localstorage",
+              "src": 49,
+              "dst": 40,
+              "raw": 9,
+              "dropped": 0,
+              "unaccounted": 0
+            }
+          ]
+        },
+        "d2": {
+          "check": {
+            "checked": 845,
+            "failed": 0,
+            "ok": true
+          },
+          "roundtripOk": 845,
+          "roundtripFail": 0,
+          "entitiesWithRoundtrip": 32,
+          "badEntities": []
+        },
+        "d3": {
+          "check": {
+            "copied": 25,
+            "mismatches": 0,
+            "ok": true,
+            "okCount": 27,
+            "rewritten": 2
+          },
+          "files": {
+            "copied": 25,
+            "manifestEntries": 58,
+            "mismatches": 0,
+            "rewritten": 2,
+            "verified": 27
+          }
+        },
+        "d4": {
+          "check": {
+            "failed": 0,
+            "ok": true,
+            "sessions": 9
+          },
+          "sessionsFiles": 9,
+          "expectedDir": "sessions/--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/…",
+          "underNoCwd": 0,
+          "sampleLogs": [
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-sim-sim-1/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 28,
+              "headerVersion": 4,
+              "sessionId": "mc-sim-sim-1",
+              "agentPreset": "mychat-sim",
+              "cwdMatchesWorkspace": true,
+              "evCount": 27,
+              "turnStarts": 2,
+              "userMsgs": 2,
+              "assistantMsgs": 3,
+              "metaEvents": 6,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-sim-sim-2-legacy/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 11,
+              "headerVersion": 4,
+              "sessionId": "mc-sim-sim-2-legacy",
+              "agentPreset": "mychat-sim",
+              "cwdMatchesWorkspace": true,
+              "evCount": 10,
+              "turnStarts": 1,
+              "userMsgs": 1,
+              "assistantMsgs": 1,
+              "metaEvents": 2,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-tavern-tav-1/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 32,
+              "headerVersion": 4,
+              "sessionId": "mc-tavern-tav-1",
+              "agentPreset": "mychat-tavern",
+              "cwdMatchesWorkspace": true,
+              "evCount": 31,
+              "turnStarts": 2,
+              "userMsgs": 2,
+              "assistantMsgs": 4,
+              "metaEvents": 7,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-tavern-tav-2-simple/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 11,
+              "headerVersion": 4,
+              "sessionId": "mc-tavern-tav-2-simple",
+              "agentPreset": "mychat-tavern",
+              "cwdMatchesWorkspace": true,
+              "evCount": 10,
+              "turnStarts": 1,
+              "userMsgs": 1,
+              "assistantMsgs": 1,
+              "metaEvents": 2,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-tavern-~9152~9986~4F1A~8BDD-~4E09/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 16,
+              "headerVersion": 4,
+              "sessionId": "mc-tavern-酒馆会话-三",
+              "agentPreset": "mychat-tavern",
+              "cwdMatchesWorkspace": true,
+              "evCount": 15,
+              "turnStarts": 1,
+              "userMsgs": 1,
+              "assistantMsgs": 2,
+              "metaEvents": 3,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-work-conv-alpha/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 32,
+              "headerVersion": 4,
+              "sessionId": "mc-work-conv-alpha",
+              "agentPreset": "mychat-work",
+              "cwdMatchesWorkspace": true,
+              "evCount": 31,
+              "turnStarts": 2,
+              "userMsgs": 2,
+              "assistantMsgs": 5,
+              "metaEvents": 7,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-work-conv-beta/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 17,
+              "headerVersion": 4,
+              "sessionId": "mc-work-conv-beta",
+              "agentPreset": "mychat-work",
+              "cwdMatchesWorkspace": true,
+              "evCount": 16,
+              "turnStarts": 2,
+              "userMsgs": 1,
+              "assistantMsgs": 2,
+              "metaEvents": 3,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-work-conv-gamma/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 30,
+              "headerVersion": 4,
+              "sessionId": "mc-work-conv-gamma",
+              "agentPreset": "mychat-work",
+              "cwdMatchesWorkspace": true,
+              "evCount": 29,
+              "turnStarts": 3,
+              "userMsgs": 3,
+              "assistantMsgs": 2,
+              "metaEvents": 6,
+              "invalidEnvelope": 0
+            },
+            {
+              "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-B-FOWpPD-com.my-chat-v6-workspace--/mc-work-conv-~7A7A~4F1A~8BDD/session.v4.jsonl.zstd",
+              "framesOk": true,
+              "recordCount": 8,
+              "headerVersion": 4,
+              "sessionId": "mc-work-conv-空会话",
+              "agentPreset": "mychat-work",
+              "cwdMatchesWorkspace": true,
+              "evCount": 7,
+              "turnStarts": 1,
+              "userMsgs": 0,
+              "assistantMsgs": 0,
+              "metaEvents": 0,
+              "invalidEnvelope": 0
+            }
+          ]
+        },
+        "d5": {
+          "check": {
+            "checked": 18,
+            "entries": 16,
+            "leaks": 0,
+            "locked": 2,
+            "mismatches": 0,
+            "ok": true,
+            "patternHits": 0,
+            "plaintextHits": 0
+          },
+          "reportSecrets": {
+            "entries": 16,
+            "locked": [
+              {
+                "ref": "MYCHAT_MODEL_MC_LOCKED_KEY_MODEL_E01A50",
+                "src": "models:m:Locked Key Model"
+              },
+              {
+                "ref": "MYCHAT_SETTING_LEGACY_CLOUD_SECRET",
+                "src": "settings:s:legacy_cloud_secret"
+              }
+            ],
+            "plaintextLeaks": 0
+          },
+          "vault": {
+            "exists": true,
+            "v": 1,
+            "scope": "dpapi-user",
+            "entries": 16,
+            "byKind": {
+              "mcp-env": 4,
+              "model-key": 2,
+              "setting": 7,
+              "template-key": 3
+            },
+            "records": 0
+          },
+          "secretsIndex": {
+            "entries": 18,
+            "ok": 16,
+            "locked": [
+              "MYCHAT_MODEL_MC_LOCKED_KEY_MODEL_E01A50",
+              "MYCHAT_SETTING_LEGACY_CLOUD_SECRET"
+            ]
+          },
+          "lockedNotInVault": true,
+          "okAllInVault": true,
+          "refRegexOk": true,
+          "probesScanned": 17,
+          "probeHitsInV6": 0,
+          "probeHitSample": [],
+          "stagingForbiddenHits": 0,
+          "ledgerForbiddenHits": 0,
+          "migrationDirForbiddenHits": 0,
+          "credentialsYamlFilesUnderDshHome": [],
+          "oldCipherPrefixInDomains": [],
+          "vaultHasPlaintext": false
+        },
+        "d6": {
+          "check": {
+            "ok": true
+          },
+          "verifyNodeChecks": {
+            "d2": {
+              "ok": true,
+              "checked": 845,
+              "failed": 0
+            },
+            "d4": {
+              "ok": true,
+              "sessions": 9,
+              "failed": 0
+            }
+          },
+          "domains": {
+            "mychat_chat_conversations": 4,
+            "mychat_chat_global": 5,
+            "mychat_knowledge_bases": 4,
+            "mychat_knowledge_documents": 7,
+            "mychat_knowledge_chunks": 212,
+            "mychat_memory_memories": 4,
+            "mychat_tavern_conversations": 3,
+            "mychat_sim_conversations": 2,
+            "mychat_legacy_records": 404,
+            "mychat_settings_single": true,
+            "mychat_settings_tables": [
+              "settings"
+            ],
+            "mychat_models_single": true,
+            "mychat_models_tables": [
+              "models",
+              "legacy_adapters",
+              "routes",
+              "defaults",
+              "auxiliary",
+              "runtime"
+            ],
+            "mychat_meta_present": true
+          },
+          "attachments": {
+            "files": 14,
+            "sample": [
+              "v1/file-objects/28/2879212e1380302a4fb333c5e33088ad607e5acfc57c0bd3d1dd6392b4741530",
+              "v1/file-objects/52/52de835fe23d32a393982891bfc1c04eb6485214d0bed576a0e0fe5585ecef41",
+              "v1/file-objects/6d/6d545c82ed7fca9b642ec2d92b1ff533a1bec341fbc142719f5c2db0bb058bb6",
+              "v1/file-objects/87/8794d9cd9f2e0731ff453d11530f8c5e74b38018aa0fd1a8a26823c5d3e512c8",
+              "v1/file-objects/ca/cab574367c3cc034bc1699e5f34027c4a058168314e6a96d9892bbf60d8bcde0"
+            ]
+          },
+          "filesRoot": {
+            "files": 27,
+            "sample": [
+              "characters/avatars/char-card-1.png",
+              "characters/avatars/char-card-2-legacy.png",
+              "characters/avatars/emotions/char-card-1/happy.png",
+              "characters/avatars/emotions/char-card-1/sad.png",
+              "characters/avatars/persona-persona-1.png",
+              "characters/char-card-1.json",
+              "characters/char-card-2-legacy.json",
+              "exports/char-card-1.png"
+            ]
+          },
+          "convSample": [
+            {
+              "key": "mc-work-conv-_7A7A_4F1A_8BDD",
+              "hasRecord": true,
+              "titleChars": 8,
+              "fields": 18
+            },
+            {
+              "key": "mc-work-conv-alpha",
+              "hasRecord": true,
+              "titleChars": 61,
+              "fields": 18
+            },
+            {
+              "key": "mc-work-conv-beta",
+              "hasRecord": true,
+              "titleChars": 22,
+              "fields": 18
+            },
+            {
+              "key": "mc-work-conv-gamma",
+              "hasRecord": true,
+              "titleChars": 14,
+              "fields": 18
+            }
+          ],
+          "chunkSample": [
+            {
+              "key": "bigdoc_002Etxt_00230",
+              "hasRecord": true,
+              "embEncoding": null,
+              "embDim": null
+            },
+            {
+              "key": "bigdoc_002Etxt_00231",
+              "hasRecord": true,
+              "embEncoding": null,
+              "embDim": null
+            }
+          ]
+        }
+      },
+      "targetHash": "566390f4840df6f81c14bb271e448df4d1c3b5678f1143df94c9419ca513864d",
+      "compareWithA": {
+        "entityCountDiffs": [],
+        "sessionsA": 9,
+        "sessionsB": 9,
+        "domainCountsA": {
+          "mychat_chat_conversations": 4,
+          "mychat_chat_global": 5,
+          "mychat_knowledge_bases": 4,
+          "mychat_knowledge_documents": 7,
+          "mychat_knowledge_chunks": 212,
+          "mychat_memory_memories": 4,
+          "mychat_tavern_conversations": 3,
+          "mychat_sim_conversations": 2,
+          "mychat_legacy_records": 404,
+          "mychat_settings_single": true,
+          "mychat_settings_tables": [
+            "settings"
+          ],
+          "mychat_models_single": true,
+          "mychat_models_tables": [
+            "models",
+            "legacy_adapters",
+            "routes",
+            "defaults",
+            "auxiliary",
+            "runtime"
+          ],
+          "mychat_meta_present": true
+        },
+        "domainCountsB": {
+          "mychat_chat_conversations": 4,
+          "mychat_chat_global": 5,
+          "mychat_knowledge_bases": 4,
+          "mychat_knowledge_documents": 7,
+          "mychat_knowledge_chunks": 212,
+          "mychat_memory_memories": 4,
+          "mychat_tavern_conversations": 3,
+          "mychat_sim_conversations": 2,
+          "mychat_legacy_records": 404,
+          "mychat_settings_single": true,
+          "mychat_settings_tables": [
+            "settings"
+          ],
+          "mychat_models_single": true,
+          "mychat_models_tables": [
+            "models",
+            "legacy_adapters",
+            "routes",
+            "defaults",
+            "auxiliary",
+            "runtime"
+          ],
+          "mychat_meta_present": true
+        },
+        "domainsEqual": true,
+        "attachmentsA": 14,
+        "attachmentsB": 14,
+        "vaultByKindA": {
+          "mcp-env": 4,
+          "model-key": 2,
+          "setting": 7,
+          "template-key": 3
+        },
+        "vaultByKindB": {
+          "mcp-env": 4,
+          "model-key": 2,
+          "setting": 7,
+          "template-key": 3
+        }
+      },
+      "rerun": {
+        "ok": true,
+        "ms": 117,
+        "result": {
+          "status": "complete",
+          "alreadyComplete": true,
+          "skipped": true,
+          "skippedTotal": 873,
+          "srcTotal": 873,
+          "phase": "complete"
+        },
+        "targetHashUnchanged": true,
+        "oldRootUnchanged": true
+      },
+      "reverify": {
+        "ok": true,
+        "ms": 845,
+        "reportStatus": "complete",
+        "checks": {
+          "d1": {
+            "entities": 32,
+            "ok": true,
+            "overAccounted": 0,
+            "unaccounted": 0
+          },
+          "d2": {
+            "checked": 845,
+            "failed": 0,
+            "ok": true
+          },
+          "d3": {
+            "copied": 25,
+            "mismatches": 0,
+            "ok": true,
+            "okCount": 27,
+            "rewritten": 2
+          },
+          "d4": {
+            "failed": 0,
+            "ok": true,
+            "sessions": 9
+          },
+          "d5": {
+            "checked": 18,
+            "entries": 16,
+            "leaks": 0,
+            "locked": 2,
+            "mismatches": 0,
+            "ok": true,
+            "patternHits": 0,
+            "plaintextHits": 0
+          },
+          "d6": {
+            "ok": true
+          }
+        },
+        "targetHashUnchanged": true,
+        "oldRootUnchanged": true
+      }
+    }
+  },
+  "verdict": {
+    "wsA_complete": true,
+    "wsA_D1_D6_all_ok": true,
+    "wsA_oldRootUnchangedAllSteps": true,
+    "wsA_spot_clean": true,
+    "wsA_rollbackRefusedAtComplete": true,
+    "wsA_idempotentRerun": true,
+    "wsB_rollback": true,
+    "wsB_remigrate_complete": true,
+    "wsB_remigrate_D1_D6_all_ok": true,
+    "wsB_noDuplicatesVsA": true,
+    "wsB_oldRootUnchangedAllSteps": true,
+    "wsB_idempotentRerun": true
+  },
+  "verdictAllPass": true,
+  "finishedAt": "2027-01-01T12:32:04.557Z",
+  "logLines": 31
+}

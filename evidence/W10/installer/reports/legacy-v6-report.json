@@ -1,0 +1,477 @@
+{
+  "checks": {
+    "d1": {
+      "entities": 32,
+      "ok": true,
+      "overAccounted": 0,
+      "unaccounted": 0
+    },
+    "d2": {
+      "checked": 23,
+      "failed": 0,
+      "ok": true
+    },
+    "d3": {
+      "copied": 0,
+      "mismatches": 0,
+      "ok": true,
+      "okCount": 0,
+      "rewritten": 0
+    },
+    "d4": {
+      "failed": 0,
+      "ok": true,
+      "sessions": 1
+    },
+    "d5": {
+      "checked": 0,
+      "entries": 0,
+      "leaks": 0,
+      "locked": 0,
+      "mismatches": 0,
+      "ok": true,
+      "patternHits": 0,
+      "plaintextHits": 0
+    },
+    "d6": {
+      "ok": true
+    }
+  },
+  "derived": {
+    "galleryAssets": 0
+  },
+  "dropped": [
+    {
+      "bytes": 0,
+      "count": 0,
+      "entity": "updates",
+      "reason": "re-downloadable"
+    },
+    {
+      "bytes": 0,
+      "count": 0,
+      "entity": "components",
+      "reason": "shared-binaries-not-migrated"
+    },
+    {
+      "count": 1,
+      "entity": "legacy-bookkeeping",
+      "reason": "engine-bookkeeping"
+    }
+  ],
+  "entities": [
+    {
+      "dropped": 0,
+      "dstCount": 9,
+      "entity": "raw",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 9,
+      "skipped": 0,
+      "srcCount": 9,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 2,
+      "entity": "settings",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 2,
+      "skipped": 0,
+      "srcCount": 2,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 1,
+      "entity": "models",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 1,
+      "skipped": 0,
+      "srcCount": 1,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "adapters",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "skills",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "memories",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "knowledge_bases",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "knowledge_files",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "knowledge_disk",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "knowledge_chunks",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "mcp_servers",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "mcp_permissions",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "mcp_grants",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "mcp_audit",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "mcp_lite_tools",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "teams",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "team_messages",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "draw_history",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "games",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "plugins",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 8,
+      "entity": "plugins_legacy_v1",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 8,
+      "skipped": 0,
+      "srcCount": 8,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "plugins_kv",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "prefs",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "personas",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "tavern",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "tavern_messages",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "simulation",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "sim_messages",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 1,
+      "entity": "conversations",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 1,
+      "skipped": 0,
+      "srcCount": 1,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 2,
+      "entity": "messages",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 2,
+      "skipped": 0,
+      "srcCount": 2,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "files",
+      "failures": [],
+      "rawArchived": 0,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 0,
+      "unaccounted": 0
+    },
+    {
+      "dropped": 0,
+      "dstCount": 0,
+      "entity": "localstorage",
+      "failures": [],
+      "rawArchived": 1,
+      "roundtripFail": 0,
+      "roundtripOk": 0,
+      "skipped": 0,
+      "srcCount": 1,
+      "unaccounted": 0
+    }
+  ],
+  "failures": [],
+  "files": {
+    "copied": 0,
+    "manifestEntries": 1,
+    "mismatches": 0,
+    "rewritten": 0,
+    "verified": 0
+  },
+  "finishedAt": "2027-01-01T12:55:01.634Z",
+  "runId": "df1bf187-57e7-44d9-8921-8b7decead04b",
+  "secrets": {
+    "entries": 0,
+    "locked": [],
+    "plaintextLeaks": 0
+  },
+  "source": {
+    "appMode": "normal",
+    "appVersion": "0.5.0",
+    "sledSchema": 3
+  },
+  "startedAt": "2027-01-01T12:55:00.452Z",
+  "status": "complete",
+  "v": 1,
+  "warnings": [
+    {
+      "code": "localstorage-unknown-keys",
+      "detail": "mc_shell_recent"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@deepseek-ai/dsh",
+  "version": "0.4.0-rc.2",
+  "description": "dsh CLI: profile launch, plugin management, and configuration inspection",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "dsh": "lib/bin.js"
+  },
+  "exports": {
+    "./profile-boot": {
+      "types": "./lib/types/profile-boot.d.ts",
+      "default": "./lib/profile-boot.js"
+    },
+    "./lib/*": "./lib/*",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-app-boot": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-official-bundles": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-launch-environment": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-http-proxy": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-cmdline": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-atomic-write": "0.4.0-rc.2",
+    "commander": "^15.0.0",
+    "js-yaml": "^4.3.2",
+    "node-addon-require-builtin": "^0.1.10",
+    "@mychat/dsh-kernel-bundle": "0.6.0"
+  },
+  "mychat": {
+    "vendored": true,
+    "note": "Entry package trimmed by scripts/vendor-kernel.mjs: lib/*.js + LICENSE + this manifest; dependencies rewritten to the minimal launcher runtime set (00-FREEZE F6)."
+  }
+}

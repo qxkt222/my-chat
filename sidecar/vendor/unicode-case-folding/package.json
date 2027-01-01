@@ -1,0 +1,27 @@
+{
+  "name": "unicode-case-folding",
+  "version": "2.1.0",
+  "description": "Unicode case folding utilities based on the official Unicode Character Database",
+  "license": "MIT",
+  "author": "Aviv Keller <me@aviv.sh>",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avivkeller/unicode-packages.git",
+    "directory": "packages/ucd/case-folding"
+  },
+  "homepage": "https://github.com/avivkeller/unicode-packages/tree/main/packages/ucd/case-folding#readme"
+}

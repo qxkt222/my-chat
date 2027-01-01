@@ -1,0 +1,44 @@
+{
+  "name": "@mychat/kernel-chat",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-chat` — Remote namespace `chat` (W5-D): mychat_chat conversation metadata (pinned/archived/projects/bookmarks/conv_kb/quick_replies/prompt_chains) + extension methods chat.tavern.* / chat.sim.* over mychat_tavern / mychat_sim.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./pure": {
+      "default": "./lib/pure.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "chat"
+      ],
+      "stub": false,
+      "owner": "W5-D",
+      "wave": "W5-D"
+    }
+  }
+}

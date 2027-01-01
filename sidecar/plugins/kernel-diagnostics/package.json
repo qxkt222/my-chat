@@ -1,0 +1,43 @@
+{
+  "name": "@mychat/kernel-diagnostics",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-diagnostics` — Remote namespace `diagnostics`: reports (v6/reports read + diag-* write), log tails (v6/logs), kernel status, and panel-error reporting backed by the `mychat_meta` global diagnostics slot.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/core.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "diagnostics"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-B",
+      "wave": "W6-B"
+    }
+  }
+}

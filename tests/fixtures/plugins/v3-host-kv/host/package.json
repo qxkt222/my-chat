@@ -1,0 +1,8 @@
+{
+  "name": "mychat-plugin-host-kv",
+  "version": "1.2.0",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "main": "lib/index.js",
+  "dsh": { "manifestVersion": 1, "bundle": { "patch": "./cordis.patch.yml" } }
+}

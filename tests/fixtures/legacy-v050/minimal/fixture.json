@@ -1,0 +1,100 @@
+{
+  "format": "mychat-legacy-v050-fixture@1",
+  "name": "minimal",
+  "description": "02 §11.2 minimal: 1 conversation / 2 messages / 1 model (empty key) / empty knowledge / default settings.",
+  "appVersion": "0.5.0",
+  "sledSchemaVersion": 3,
+  "appMode": "normal",
+  "emptyDirs": [
+    "conversations",
+    "skills",
+    "knowledge",
+    "adapters",
+    "characters",
+    "characters/avatars",
+    "presets",
+    "tavern",
+    "simulation",
+    "games",
+    "plugins"
+  ],
+  "localStorageFile": "localstorage.json",
+  "diskDir": "disk",
+  "secrets": {
+    "dpapi": {
+      "model_deepseek": "SYNTH_DPAPI_MODEL_DEEPSEEK_7f3a91c2",
+      "model_openai": "SYNTH_DPAPI_MODEL_OPENAI_92b4c0d1",
+      "setting_deepl": "SYNTH_DPAPI_SETTING_DEEPL_1a2b3c4d",
+      "setting_draw": "SYNTH_DPAPI_SETTING_DRAW_4d5e6f70",
+      "setting_tavily": "SYNTH_DPAPI_SETTING_TAVILY_778899aa",
+      "setting_searchengine": "SYNTH_DPAPI_SETTING_SEARCHENGINE_a1b2c3d4",
+      "setting_webdav": "SYNTH_DPAPI_SETTING_WEBDAV_d4e5f607",
+      "setting_connprofiles": "[{\"id\":\"cp-1\",\"name\":\"中转站\",\"api_url\":\"https://relay.example.invalid/v1\",\"api_key\":\"SYNTH_DPAPI_CONNPROFILE_APIKEY_0f1e2d3c\",\"model\":\"gpt-4o-mini\",\"created_at\":\"2026-01-05T00:00:00.000Z\"}]",
+      "mcp_token": "SYNTH_DPAPI_MCP_TOKEN_e1f2a3b4",
+      "mcp_apikey": "SYNTH_DPAPI_MCP_APIKEY_b4c5d6e7",
+      "mcp_loglevel": "SYNTH_DPAPI_MCP_LOGLEVEL_c9d0e1f2"
+    },
+    "plaintext": {
+      "translate_local_key": "SYNTH_PLAIN_SETTING_TRANSLATE_LOCAL_556677",
+      "mcp_env_apibase": "SYNTH_PLAIN_MCP_ENV_APIBASE_9a8b7c6d",
+      "adapter_simple_1": "SYNTH_PLAINTEXT_ADAPTER_KEY_SIMPLE_1_3c4d",
+      "adapter_adv_2": "SYNTH_PLAINTEXT_ADAPTER_KEY_ADVANCED_2_5e6f",
+      "adapter_cn_3": "SYNTH_PLAINTEXT_ADAPTER_KEY_CN_3_7a8b"
+    },
+    "probes": [
+      "SYNTH_DPAPI_MODEL_DEEPSEEK_7f3a91c2",
+      "SYNTH_DPAPI_MODEL_OPENAI_92b4c0d1",
+      "SYNTH_DPAPI_SETTING_DEEPL_1a2b3c4d",
+      "SYNTH_DPAPI_SETTING_DRAW_4d5e6f70",
+      "SYNTH_DPAPI_SETTING_TAVILY_778899aa",
+      "SYNTH_DPAPI_SETTING_SEARCHENGINE_a1b2c3d4",
+      "SYNTH_DPAPI_SETTING_WEBDAV_d4e5f607",
+      "[{\"id\":\"cp-1\",\"name\":\"中转站\",\"api_url\":\"https://relay.example.invalid/v1\",\"api_key\":\"SYNTH_DPAPI_CONNPROFILE_APIKEY_0f1e2d3c\",\"model\":\"gpt-4o-mini\",\"created_at\":\"2026-01-05T00:00:00.000Z\"}]",
+      "SYNTH_DPAPI_MCP_TOKEN_e1f2a3b4",
+      "SYNTH_DPAPI_MCP_APIKEY_b4c5d6e7",
+      "SYNTH_DPAPI_MCP_LOGLEVEL_c9d0e1f2",
+      "SYNTH_DPAPI_CONNPROFILE_APIKEY_0f1e2d3c",
+      "SYNTH_PLAIN_SETTING_TRANSLATE_LOCAL_556677",
+      "SYNTH_PLAIN_MCP_ENV_APIBASE_9a8b7c6d",
+      "SYNTH_PLAINTEXT_ADAPTER_KEY_SIMPLE_1_3c4d",
+      "SYNTH_PLAINTEXT_ADAPTER_KEY_ADVANCED_2_5e6f",
+      "SYNTH_PLAINTEXT_ADAPTER_KEY_CN_3_7a8b"
+    ]
+  },
+  "sled": {
+    "trees": {
+      "conversations": {
+        "c:conv-min-1": "{\"id\":\"conv-min-1\",\"title\":\"最小会话\",\"model_name\":\"Local Echo\",\"system_prompt\":\"你是一个简洁的助手。\",\"created_at\":\"2026-01-02T03:04:05.000Z\",\"updated_at\":\"2026-01-02T03:04:09.000Z\",\"character_id\":\"\",\"persona_id\":\"\",\"summary\":\"\",\"summary_msg_count\":0,\"work_mode\":\"work\"}"
+      },
+      "messages": {
+        "m:conv-min-1:msg-min-1": "{\"id\":\"msg-min-1\",\"conv_id\":\"conv-min-1\",\"role\":\"user\",\"content\":\"你好\",\"timestamp\":\"2026-01-02T03:04:05.100Z\",\"token_count\":2,\"model\":\"\",\"reasoning\":\"\",\"seq\":1,\"error\":\"\",\"error_kind\":\"\",\"bookmarked\":false}",
+        "m:conv-min-1:msg-min-2": "{\"id\":\"msg-min-2\",\"conv_id\":\"conv-min-1\",\"role\":\"assistant\",\"content\":\"你好！有什么可以帮你？\",\"timestamp\":\"2026-01-02T03:04:09.000Z\",\"token_count\":9,\"model\":\"Local Echo\",\"reasoning\":\"\",\"seq\":2,\"error\":\"\",\"error_kind\":\"\",\"bookmarked\":false}"
+      },
+      "models": {
+        "m:Local Echo": "{\"name\":\"Local Echo\",\"provider\":\"openai\",\"api_url\":\"http://127.0.0.1:8143/v1\",\"api_key_encrypted\":\"\",\"model\":\"echo-1\",\"params_json\":\"{\\\"temperature\\\":0.2,\\\"max_tokens\\\":512}\"}"
+      },
+      "settings": {
+        "s:active_model": "Local Echo",
+        "s:active_model#chat": "Local Echo"
+      },
+      "db_meta": {
+        "meta:version": "3"
+      }
+    }
+  },
+  "expectations": {
+    "conversations": 1,
+    "messages": 2,
+    "models": 1,
+    "settings": 2,
+    "lockedSecrets": 0,
+    "localStorageKeys": 12,
+    "trees": [
+      "conversations",
+      "messages",
+      "models",
+      "settings",
+      "db_meta"
+    ]
+  }
+}

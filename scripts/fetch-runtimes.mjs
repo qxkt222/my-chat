@@ -2,12 +2,17 @@
 /**
  * 构建前拉取内置运行时到 src-tauri/resources/。
  *
- *   node scripts/fetch-runtimes.mjs            // 缺什么补什么
+ *   node scripts/fetch-runtimes.mjs            // 缺什么补什么（llama/sdcpp/OCR + node，node 找不到本机 DSH 时仅警告）
  *   node scripts/fetch-runtimes.mjs --force    // 全部重下
+ *   node scripts/fetch-runtimes.mjs --node     // 只准备内核 sidecar 的 node.exe（不联网；缺失即失败）
+ *   node scripts/fetch-runtimes.mjs --node --node-from <node.exe 路径>
  *
  * 产物（都被 .gitignore 忽略，不进仓库）：
  *   src-tauri/resources/llama/   llama-server.exe 及依赖 DLL（CPU 版）
  *   src-tauri/resources/sdcpp/   sd-server.exe 及依赖 DLL（CPU 版）
+ *   .runtime-cache/node-24.22.3-win32-x64/node.exe  ← 内核 sidecar 的 Node 运行时（24.22.3，来自本机
+ *        DSH 安装 `resources/runtime/primary-runtime/dependencies/node/bin/node.exe`，按
+ *        scripts/runtime-pins.json 的 size + sha256 校验；assemble-kernel.mjs 再拷进 resources/kernel/node）
  *
  * 解压后按 PRUNE_LISTS 裁掉 CLI / bench / 示例脚本等非必需文件（只保留
  * llama-server / sd-server 与其 DLL），重拉不会把文件加回来。
@@ -19,7 +24,8 @@
  * 构建时不再下载到 src/public/tessdata。
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +33,86 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RES = path.join(ROOT, "src-tauri", "resources");
 const CACHE = path.join(ROOT, ".runtime-cache");
 const FORCE = process.argv.includes("--force");
+const NODE_ONLY = process.argv.includes("--node");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+
+/** Node runtime bundled with the DSH 0.4.0-rc.2 desktop install (see scripts/runtime-pins.json). */
+const NODE_VERSION = "24.22.3";
+const NODE_PLATFORM_DIR = `node-${NODE_VERSION}-win32-x64`;
+const NODE_CACHE = path.join(CACHE, NODE_PLATFORM_DIR, "node.exe");
+const NODE_PINS_PATH = path.join(ROOT, "scripts", "runtime-pins.json");
+/** 本机 DSH 安装自带的 Node（只读；不修改安装目录）。 */
+const NODE_SOURCE_DEFAULT = "C:/Users/1/AppData/Local/Programs/DeepSeek Harness/resources/runtime/primary-runtime/dependencies/node/bin/node.exe";
+
+function argValue(flag) {
+  const index = process.argv.indexOf(flag);
+  return index >= 0 && index + 1 < process.argv.length ? process.argv[index + 1] : undefined;
+}
+
+function sha256File(file) {
+  const hash = createHash("sha256");
+  hash.update(readFileSync(file));
+  return hash.digest("hex");
+}
+
+function readNodePin() {
+  if (!existsSync(NODE_PINS_PATH)) {
+    throw new Error(`缺少 ${path.relative(ROOT, NODE_PINS_PATH)}（node ${NODE_VERSION} 的 size/sha256 钉值）`);
+  }
+  const pins = JSON.parse(readFileSync(NODE_PINS_PATH, "utf8"));
+  const pin = pins?.runtimes?.node;
+  if (!pin || pin.version !== NODE_VERSION) {
+    throw new Error(`${path.relative(ROOT, NODE_PINS_PATH)} 没有 node ${NODE_VERSION} 的钉值`);
+  }
+  return pin;
+}
+
+function verifyNodeFile(file, pin) {
+  const size = statSync(file).size;
+  if (pin.sizeBytes !== undefined && size !== pin.sizeBytes) {
+    return `size ${size} != pinned ${pin.sizeBytes}`;
+  }
+  if (pin.sha256 !== undefined) {
+    const digest = sha256File(file);
+    if (digest !== pin.sha256) return `sha256 ${digest} != pinned ${pin.sha256}`;
+  }
+  return undefined;
+}
+
+/**
+ * 准备内核 sidecar 的 node.exe 到 .runtime-cache/node-24.22.3-win32-x64/（不联网）。
+ * required=false 时，本机没有 DSH 安装且缓存也缺失 → 只打印警告（兼容未装 DSH 的开发机）。
+ */
+export function ensureNode({ required = true } = {}) {
+  const pin = readNodePin();
+  if (existsSync(NODE_CACHE) && !FORCE) {
+    const problem = verifyNodeFile(NODE_CACHE, pin);
+    if (problem === undefined) {
+      log(`跳过 node ${NODE_VERSION}（缓存已存在且校验通过）: ${path.relative(ROOT, NODE_CACHE)}`);
+      return NODE_CACHE;
+    }
+    log(`缓存 node.exe 校验失败（${problem}），重新复制`);
+    rmSync(NODE_CACHE, { force: true });
+  }
+  const source = argValue("--node-from") ?? process.env.DSH_NODE_SOURCE ?? NODE_SOURCE_DEFAULT;
+  if (!existsSync(source)) {
+    const message = `找不到 node.exe 来源: ${source}（可用 --node-from <path> 指定本机 DSH 自带的 node.exe）`;
+    if (required) throw new Error(message);
+    log(`警告: ${message}；跳过 node ${NODE_VERSION}`);
+    return undefined;
+  }
+  ensureDir(path.dirname(NODE_CACHE));
+  const temp = `${NODE_CACHE}.tmp`;
+  copyFileSync(source, temp);
+  const problem = verifyNodeFile(temp, pin);
+  if (problem !== undefined) {
+    rmSync(temp, { force: true });
+    throw new Error(`node.exe 校验失败（${problem}）: ${source}；需要 DSH 自带的 Node ${NODE_VERSION}`);
+  }
+  renameSync(temp, NODE_CACHE);
+  log(`node ${NODE_VERSION} 就绪: ${path.relative(ROOT, NODE_CACHE)} (${(pin.sizeBytes / 1024 / 1024).toFixed(1)} MB, sha256 ${pin.sha256.slice(0, 12)}…)`);
+  return NODE_CACHE;
+}
 
 const SOURCES = {
   llama: "https://github.com/ggml-org/llama.cpp/releases/download/b12600/llama-b12600-bin-win-cpu-x64.zip",
@@ -223,7 +308,14 @@ async function prepareOcrAssets() {
 const t0 = Date.now();
 ensureDir(RES);
 ensureDir(CACHE);
-await fetchLlama();
-await fetchSdcpp();
-await prepareOcrAssets();
-log(`全部完成，用时 ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+if (NODE_ONLY) {
+  // --node：只准备内核 sidecar 的 Node 运行时（离线；失败即 exit 1）。
+  ensureNode({ required: true });
+  log(`完成（--node），用时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+} else {
+  await fetchLlama();
+  await fetchSdcpp();
+  await prepareOcrAssets();
+  ensureNode({ required: false });
+  log(`全部完成，用时 ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+}

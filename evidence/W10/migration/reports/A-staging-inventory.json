@@ -1,0 +1,164 @@
+{
+  "appMode": "plugin",
+  "checks": [
+    {
+      "id": "old-root-exists",
+      "ok": true
+    },
+    {
+      "id": "sled-exists",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "id": "sled-opens",
+      "ok": true
+    },
+    {
+      "detail": "free=Some(42611736576) required=33867762",
+      "id": "space",
+      "ok": true
+    }
+  ],
+  "dropped": {
+    "bookkeeping": {
+      "files": 2
+    },
+    "components": {
+      "bytes": 56,
+      "excluded": true,
+      "files": 2
+    },
+    "updates": {
+      "bytes": 23,
+      "files": 1
+    }
+  },
+  "files": {
+    "counts": {
+      "adapters": {
+        "bytes": 2619,
+        "files": 5
+      },
+      "app_mode": {
+        "bytes": 8,
+        "files": 2
+      },
+      "characters": {
+        "bytes": 2590,
+        "files": 7
+      },
+      "exports": {
+        "bytes": 318,
+        "files": 4
+      },
+      "games": {
+        "bytes": 568,
+        "files": 5
+      },
+      "generated": {
+        "bytes": 148,
+        "files": 2
+      },
+      "knowledge": {
+        "bytes": 177,
+        "files": 3
+      },
+      "lorebooks": {
+        "bytes": 597,
+        "files": 3
+      },
+      "misc": {
+        "bytes": 132,
+        "files": 1
+      },
+      "plugin_mode": {
+        "bytes": 338,
+        "files": 3
+      },
+      "plugins": {
+        "bytes": 895,
+        "files": 6
+      },
+      "presets": {
+        "bytes": 566,
+        "files": 3
+      },
+      "protection": {
+        "bytes": 340,
+        "files": 2
+      },
+      "reports": {
+        "bytes": 621,
+        "files": 5
+      },
+      "simulation": {
+        "bytes": 3130,
+        "files": 3
+      },
+      "tavern": {
+        "bytes": 4500,
+        "files": 4
+      }
+    },
+    "totalBytes": 17547,
+    "totalFiles": 58
+  },
+  "freeBytes": 42611736576,
+  "newRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat\\v6",
+  "ok": true,
+  "oldRoot": "C:\\Users\\1\\AppData\\Local\\Temp\\mychat-w10c-A-UMFwtV\\com.my-chat",
+  "oldRootExists": true,
+  "requiredBytes": 33867762,
+  "schemaVersion": 3,
+  "sled": {
+    "bytes": 243562,
+    "exists": true,
+    "openError": null,
+    "schemaVersion": 3,
+    "schemaVersionFile": 3,
+    "totalKeys": 322,
+    "trees": {
+      "conversations": 4,
+      "db_meta": 1,
+      "draw_history": 4,
+      "knowledge_bases": 4,
+      "knowledge_chunks": 213,
+      "knowledge_files": 6,
+      "mcp_audit": 3,
+      "mcp_grants": 3,
+      "mcp_lite_tools": 3,
+      "mcp_permissions": 5,
+      "mcp_servers": 3,
+      "memories": 5,
+      "messages": 18,
+      "models": 5,
+      "plugins": 3,
+      "settings": 29,
+      "skills": 4,
+      "team_messages": 5,
+      "teams": 2,
+      "zzz_unknown": 2
+    },
+    "unknownTrees": [
+      "zzz_unknown"
+    ]
+  },
+  "spaceOk": true,
+  "v": 1,
+  "v6": {
+    "exists": false,
+    "phase": null,
+    "runId": null
+  },
+  "warnings": [
+    {
+      "code": "unknown-trees",
+      "detail": "zzz_unknown"
+    },
+    {
+      "code": "legacy-plugin-mode",
+      "detail": "旧版处于 plugin 双模式；新壳不恢复该行为"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "installDir": "D:\\AgentSandbox\\w10b-install\\My Chat Test",
+  "startedAt": "2027-01-01T12:56:31.289Z",
+  "uninstaller": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\uninstall.exe",
+  "uninstallerExists": true,
+  "commandLine": "\"D:\\AgentSandbox\\w10b-install\\My Chat Test\\uninstall.exe\" /S",
+  "spawnError": null,
+  "stubExitCode": 0,
+  "stubElapsedMs": 465,
+  "uninstallElapsedMs": 9659,
+  "installDirGone": true,
+  "installDirLeft": [],
+  "registryAfter": {
+    "software": [
+      "HKEY_CURRENT_USER\\Software\\my-chat"
+    ],
+    "uninstall": []
+  },
+  "shortcutsAfter": {
+    "startMenu": [],
+    "desktop": []
+  },
+  "localAppDataMyChatExists": false,
+  "ok": false,
+  "finishedAt": "2027-01-01T12:56:43.028Z"
+}

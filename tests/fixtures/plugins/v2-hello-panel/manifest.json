@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "id": "com.example.hello-panel",
+  "name": "Hello Panel",
+  "version": "1.0.0",
+  "description": "合成 v2 .mychat-plugin 夹具：面板 + storage/settings/notify 权限",
+  "author": "W8-H fixtures",
+  "icon": "Puzzle",
+  "category": "work",
+  "scope": { "level": "top", "top": "work" },
+  "panel": { "id": "hello-panel", "group": "工具", "disableable": true },
+  "permissions": ["notify", "navigate", "storage", "settings"],
+  "entry": "index.js"
+}

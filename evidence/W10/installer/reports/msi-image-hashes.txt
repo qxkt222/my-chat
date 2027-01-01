@@ -1,0 +1,3 @@
+ccfba389fb1cbe8faab649d4d80532dffb579b19b939fd3f130da9668c2b0fd1 *my-chat.exe
+efd12261d4f9d21ceddf9a7242be24d3d9a6a189e797cab55fd622ac5a0ce573 *resources/kernel/THIRD_PARTY_NOTICES.txt
+86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6 *resources/kernel/node/node.exe

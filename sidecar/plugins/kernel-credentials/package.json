@@ -1,0 +1,33 @@
+{
+  "name": "@mychat/kernel-credentials",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-credentials` — CredentialProvider (ctx.credentials) replacing dsh-credentials-local (00-FREEZE R5/R22/R27). Vault-backed over the stdio host pipe (`vault.*`); no cache; never writes .credentials.yaml.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-credentials": "0.4.0-rc.2"
+  },
+  "mychat": {
+    "kernel": {
+      "stub": false,
+      "owner": "W4-B",
+      "wave": "W4-B",
+      "replaces": "@deepseek-ai/dsh-credentials-local",
+      "implemented": true
+    }
+  }
+}

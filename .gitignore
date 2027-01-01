@@ -1,12 +1,15 @@
 # ── 依赖 ──────────────────────────────────────────────
+# 根 node_modules（0.6.0 起 Vite root = 仓库根，vite/vitest 缓存在 node_modules/.vite）
 node_modules/
-# vite/vitest 会在 src/ 下写缓存(因为 vite.config.ts 里 root: "src")
-src/node_modules/
+# sidecar（W3-A 的内核插件构建）依赖不入库；其 vendor/ 是脚本产物、要入库（不在此忽略）
+sidecar/node_modules/
 
 # ── 构建产物 ──────────────────────────────────────────
 dist/
 # Rust 构建目录:本机实测已涨到 8.6 GB,绝不能进版本库
 src-tauri/target/
+# 内核装配产物（scripts/assemble-kernel.mjs 生成：node/node.exe + app/node_modules/** + notices），不入库
+src-tauri/resources/kernel/
 
 # ── 内置运行时（构建时由 scripts/fetch-runtimes.mjs 拉取，不进版本库）──
 # 只忽略二进制目录。whisper 的 Python sidecar 是源码，必须进版本库，

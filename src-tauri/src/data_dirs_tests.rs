@@ -1,6 +1,7 @@
-// src/main.rs :: data_dirs_tests（启动预建数据目录）
+// lib.rs :: data_dirs_tests（启动预建 v6 数据目录）
 
 use super::ensure_data_dirs;
+use crate::paths::Paths;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -18,30 +19,34 @@ fn unique_temp_dir(tag: &str) -> PathBuf {
     ))
 }
 
-/// 预建列表必须覆盖全部业务目录，且必须包含 `plugins`（保护程序规则 0 拒绝
-/// IPC 创建 plugins 根，旧数据目录升级后只能靠启动预建）。
+/// 预建列表必须覆盖 FREEZE §2.2 的 v6 目录（全部落在 `v6\` 下，不碰旧根其它位置）。
 #[test]
-fn ensure_data_dirs_creates_all_dirs_including_plugins() {
+fn ensure_data_dirs_creates_all_v6_dirs() {
     let base = unique_temp_dir("all");
-    ensure_data_dirs(&base);
+    let paths = Paths::new(base.clone());
+    ensure_data_dirs(&paths).expect("应创建 v6 目录");
 
+    let v6 = paths.v6_root.clone();
     let expected = [
-        "conversations",
-        "skills",
-        "knowledge",
-        "adapters",
-        "characters",
-        "characters/avatars",
-        "presets",
-        "tavern",
-        "simulation",
-        "games",
-        "plugins",
+        v6.join("dsh-home"),
+        v6.join("dsh-home").join("agents"),
+        v6.join("dsh-home").join("sessions"),
+        v6.join("dsh-home").join("data"),
+        v6.join("dsh-home").join("attachments"),
+        v6.join("dsh-home").join("profiles").join("mychat"),
+        v6.join("workspace"),
+        v6.join("logs"),
+        v6.join("files"),
+        v6.join("reports"),
+        v6.join("updates"),
+        v6.join("migration"),
     ];
-    for rel in expected {
-        let p = base.join(rel);
+    for p in expected {
         assert!(p.is_dir(), "应预建目录: {}", p.display());
     }
+    // 不得在旧根（v6 之外）乱建目录
+    assert!(!base.join("conversations").exists());
+    assert!(!base.join("plugins").exists());
 
     let _ = std::fs::remove_dir_all(&base);
 }
@@ -50,12 +55,13 @@ fn ensure_data_dirs_creates_all_dirs_including_plugins() {
 #[test]
 fn ensure_data_dirs_is_idempotent() {
     let base = unique_temp_dir("idem");
-    ensure_data_dirs(&base);
-    let marker = base.join("plugins").join("keep.txt");
+    let paths = Paths::new(base.clone());
+    ensure_data_dirs(&paths).expect("首次");
+    let marker = paths.files_root().join("keep.txt");
     std::fs::write(&marker, "keep").expect("写标记文件");
 
-    ensure_data_dirs(&base);
-    assert!(base.join("plugins").is_dir(), "plugins 目录应仍存在");
+    ensure_data_dirs(&paths).expect("二次");
+    assert!(paths.files_root().is_dir(), "files 目录应仍存在");
     assert!(marker.is_file(), "已存在的文件不应被覆盖或删除");
     assert!(
         std::fs::read_to_string(&marker).is_ok_and(|s| s == "keep"),

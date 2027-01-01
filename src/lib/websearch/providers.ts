@@ -52,3 +52,14 @@ export function getSearchProvider(id: string): SearchProvider | undefined {
 export function providerKeySetting(id: string): string {
   return `search_${id}_key`;
 }
+
+/**
+ * `searchWeb/saveConfig` 的 `request.keys` 补丁键名（`<providerId>_key`；与设置键 `search_<id>_key` 不同，
+ * 后者是旧库记录名，前者是内核 saveConfig 的入参键——见 docs/kernel-namespaces.md §searchWeb）。
+ */
+export function providerKeyPatchKey(id: string): string {
+  return `${id}_key`;
+}
+
+/** SearXNG basic-auth 密码在 `searchWeb/saveConfig request.keys` 里的补丁键名。 */
+export const SEARXNG_PASSWORD_PATCH_KEY = "searxng_password";

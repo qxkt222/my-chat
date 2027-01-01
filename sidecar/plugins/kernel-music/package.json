@@ -1,0 +1,49 @@
+{
+  "name": "@mychat/kernel-music",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-music` — Remote namespace `music` (00-FREEZE §5.1 #21, §5.2 #25): local music library scanner (music-metadata, concurrency 4), tracks/albums/artists/playlists, podcast RSS/Atom subscriptions + downloads (media/podcasts), cover cache, persisted playerState, tools music_search/music_play/music_control.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./pure": {
+      "default": "./lib/pure.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "fast-xml-parser": "^5.12.2",
+    "music-metadata": "^13.12.0",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "music"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-E",
+      "wave": "W6-E"
+    }
+  }
+}

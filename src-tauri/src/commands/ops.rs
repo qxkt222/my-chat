@@ -218,7 +218,7 @@ fn read_log_tail_in(app_data: &Path, file: &str, max_bytes: Option<u32>) -> Resu
 
 #[tauri::command]
 pub fn read_log_tail(file: String, max_bytes: Option<u32>) -> Result<String, String> {
-    read_log_tail_in(&crate::app_data_dir(), &file, max_bytes)
+    read_log_tail_in(&crate::paths::default_paths().logs_dir(), &file, max_bytes)
 }
 
 // ── 3. bundle_breakdown ─────────────────────────────────────
@@ -346,7 +346,7 @@ pub fn bundle_breakdown(app: AppHandle) -> Result<String, String> {
         exe_path: exe_path.to_string_lossy().into_owned(),
         exe_bytes,
         resources,
-        app_data: breakdown_dir(&crate::app_data_dir()),
+        app_data: breakdown_dir(&crate::paths::default_paths().v6_root),
     };
     serde_json::to_string(&payload).map_err(|e| format!("序列化包体构成失败: {e}"))
 }
@@ -625,7 +625,7 @@ pub async fn download_update(
         return Err("expected_sha256 必须为 64 位十六进制".to_string());
     }
 
-    let updates_dir = crate::app_data_dir().join("updates");
+    let updates_dir = crate::paths::default_paths().updates_dir();
     std::fs::create_dir_all(&updates_dir).map_err(|e| format!("创建更新目录失败: {e}"))?;
     let final_path = updates_dir.join(&dest);
     let part = updates_dir.join(format!("{dest}.part"));
@@ -725,7 +725,7 @@ fn installer_command(installer: &Path) -> (String, Vec<String>) {
 
 #[tauri::command]
 pub fn launch_installer(path: String) -> Result<String, String> {
-    let updates_dir = crate::app_data_dir().join("updates");
+    let updates_dir = crate::paths::default_paths().updates_dir();
     let installer = validate_installer_path(&path, &updates_dir)?;
     #[cfg(windows)]
     {

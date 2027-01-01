@@ -1,0 +1,38 @@
+{
+  "name": "@mychat/kernel-todo",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-todo` — Remote namespace `todo` (00-FREEZE §5.2 #23): tasks/projects/reminders CRUD over the mychat_tasks domain, RFC 5545 RRULE next-occurrence generation, reminder receipts (boot sweep + interval), task→AI automation delegated to DSH ctx.schedule (runAiNow), task.created/task.completed app events and agent tools todo_add/todo_list/todo_update/todo_complete.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "kernel": {
+      "namespaces": [
+        "todo"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-D",
+      "wave": "W6-D"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "@mychat/kernel-notes",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-notes` — Remote namespace `notes` (00-FREEZE §5.2 #22): Markdown notes/folders/revisions CRUD over the mychat_notes domain, in-process inverted-index full-text search, [[wikilink]] resolution + backlinks, Markdown import/export, daily notes, auxiliary-model AI actions and agent tools note_search/note_read/note_list/note_write/note_append.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "kernel": {
+      "namespaces": [
+        "notes"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-D",
+      "wave": "W6-D"
+    }
+  }
+}

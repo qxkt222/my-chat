@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/perf-budget.mjs — 耗时预算检查（防「速度退化」）
+ * scripts/perf-budget.mjs — 耗时预算检查（0.6.0 · 防「速度退化」）
  *
  * 测量四项的墙钟耗时与退出码（热缓存）：
  *   1. tsc --noEmit                       （利用 tsconfig incremental 的 tsbuildinfo 热缓存）
@@ -13,10 +13,11 @@
  *   - 若 tsc / eslint 的缓存尚不存在，脚本会先跑一次不计时的预热，再测热缓存耗时。
  *   - 子进程 stdout/stderr 重定向到临时文件后读回，不用管道（与 gate.mjs capture 同因：
  *     某些沙箱下命名管道会 EPERM）；全部用 node 直接调用 node_modules 下入口，不经 npm/npx。
- *   - 超限阈值来自 scripts/perf-budget.json，本机实测后留余量设定；
- *     阈值与机器强相关 —— 换机 / CI 可放宽阈值，或加 `--warn-only`
- *     （或环境变量 PERF_BUDGET_WARN_ONLY=1，或配置 "warnOnly": true）让耗时超限仅告警、
- *     不改退出码；但命令本身非 0 退出（编译/lint/build/测试失败）在仅告警模式下仍算失败。
+ *   - 0.6.0 基线（FREEZE §10.2）：W3 收尾实测重设，阈值 = 实测 × 2（见 scripts/perf-budget.json
+ *     的 measuredSeconds / thresholdsSeconds）；W10 复测。
+ *   - 超限阈值来自 scripts/perf-budget.json；阈值与机器强相关 —— 换机 / CI 可放宽阈值，或加
+ *     `--warn-only`（或环境变量 PERF_BUDGET_WARN_ONLY=1，或配置 "warnOnly": true）让耗时超限
+ *     仅告警、不改退出码；但命令本身非 0 退出（编译/lint/build/测试失败）在仅告警模式下仍算失败。
  *
  * 用法：
  *   node scripts/perf-budget.mjs [--warn-only]

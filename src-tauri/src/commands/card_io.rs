@@ -41,13 +41,11 @@ pub async fn read_file_bytes(path: String) -> Result<String, String> {
 /// to export PNG cards (avatar bytes + magic + JSON) built in the frontend.
 #[tauri::command]
 pub async fn write_file_bytes(path: String, base64_data: String) -> Result<(), String> {
-    // 写侧一律过守卫（头像、导出卡都落在应用数据目录内），再走保护程序白名单；
+    // 写侧一律过守卫（头像、导出卡都落在应用数据目录内）；
     // 读侧 read_file_bytes 走 resolve_readable_path（目录内或对话框令牌）。
-    let p = crate::protection::authorize_write(&path)?;
+    let p = crate::guard::guard_path(&path)?;
     tauri::async_runtime::spawn_blocking(move || {
         let bytes = decode_base64(&base64_data)?;
-        // plugin 模式可写区直写前自动快照（契约 §3.1）；normal 模式为 no-op。
-        crate::protection::auto_snapshot_direct(&p)?;
         write_bytes_blocking(&p, &bytes)
     })
     .await
@@ -59,7 +57,7 @@ fn write_bytes_blocking(p: &Path, bytes: &[u8]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| format!("Create dir error: {e}"))?;
     }
     std::fs::write(p, bytes).map_err(|e| format!("Write error: {e}"))?;
-    crate::protection::verify_write_after(p)
+    crate::guard::verify_write_inside_app_dir(p)
 }
 
 #[cfg(test)]

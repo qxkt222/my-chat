@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.host-kv",
+  "name": "Host KV Probe",
+  "version": "1.2.0",
+  "description": "合成 v3 Host 半夹具：声明 host.bundle 与 storage:domain（高风险确认样本）",
+  "author": "W8-H fixtures",
+  "engines": { "mychat": ">=0.6.0 <0.7.0", "dsh": "0.4.0-rc.2" },
+  "permissions": ["storage:kv", "kernel:notes.read"],
+  "ui": {
+    "entry": "ui/index.js",
+    "contributes": { "panels": [{ "id": "host-kv-panel" }], "palette": false }
+  },
+  "host": {
+    "bundle": "host",
+    "permissions": ["storage:domain", "tools:register"]
+  },
+  "market": { "category": "工具", "tags": ["probe"] }
+}

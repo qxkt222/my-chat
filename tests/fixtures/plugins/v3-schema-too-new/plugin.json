@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 4,
+  "id": "com.example.from-the-future",
+  "name": "From The Future",
+  "version": "9.0.0",
+  "engines": { "mychat": ">=0.7.0" },
+  "permissions": []
+}

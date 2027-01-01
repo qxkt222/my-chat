@@ -1,0 +1,52 @@
+{
+  "setupExe": "D:\\AgentSandbox\\w10b-install\\setup\\setup-0.6.0.exe",
+  "installDir": "D:\\AgentSandbox\\w10b-install\\My Chat Test",
+  "startedAt": "2027-01-01T12:49:50.114Z",
+  "realDefaultBefore": false,
+  "commandLine": "D:\\AgentSandbox\\w10b-install\\setup\\setup-0.6.0.exe /S /D=D:\\AgentSandbox\\w10b-install\\My Chat Test",
+  "exitCode": 0,
+  "signal": null,
+  "error": null,
+  "elapsedMs": 17054,
+  "stdout": "",
+  "stderr": "",
+  "realDefaultAfter": false,
+  "install": {
+    "exists": true,
+    "topLevel": [
+      "my-chat.exe",
+      "resources",
+      "uninstall.exe"
+    ],
+    "exe": {
+      "bytes": 21480960
+    },
+    "kernel": {
+      "exists": true,
+      "topLevel": [
+        ".gitkeep",
+        "THIRD_PARTY_NOTICES.txt",
+        "app",
+        "node"
+      ],
+      "nodeExe": 93944648,
+      "appExists": true,
+      "appTop": [
+        "node_modules",
+        "package.json"
+      ],
+      "registryAppCount": 36,
+      "notices": {
+        "bytes": 407975
+      }
+    },
+    "uninstaller": true,
+    "resourcesTop": [
+      "kernel",
+      "llama",
+      "sdcpp",
+      "whisper"
+    ]
+  },
+  "ok": true
+}

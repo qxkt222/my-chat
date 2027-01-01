@@ -1,0 +1,9 @@
+/* dsw — DSH design-platform token layer (ported, MIT; see ./LICENSE).
+ * Order matters: base defines upstream variables + radii, design-platform defines
+ * --dsw-static-* and --dsw-alias-*, the rest derive elevation/typography/scrollbar. */
+@import "./base.css";
+@import "./design-platform.css";
+@import "./focus.css";
+@import "./corner-shape.css";
+@import "./gradient-shadow-text.css";
+@import "./scrollbar.css";

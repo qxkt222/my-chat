@@ -1,0 +1,187 @@
+/* mc-theme — my-chat 品牌层（FC-16，W3-C）。
+ * 只做两件事：
+ *   1) 定义 --mc-*（品牌色阶、圆角、布局尺寸、字族、密度）；
+ *   2) 覆盖 DSH --dsw-alias-* 中与品牌/强调色有关的别名，使 primitives 呈现 my-chat 蓝。
+ * 旧的 --n-* / --blue-* / --bg / --sp-* 等别名层在 legacy-tokens.css。
+ * 深色沿用 html.dark（旧主题开关与 34 款游戏依赖 .dark）。 */
+
+:root {
+  color-scheme: light;
+
+  /* 品牌蓝（旧 blue-500 = 207 75% 41% = #1a6fb5） */
+  --mc-brand-50: #eef5fb;
+  --mc-brand-100: #d9e9f6;
+  --mc-brand-200: #b6d3ec;
+  --mc-brand-500: #1a6fb5;
+  --mc-brand-600: #155d93;
+  --mc-brand-700: #104a75;
+  --mc-brand-on: #ffffff;
+
+  /* 几何：控件 6 / 卡片 10 / 对话框与娱乐卡片 14（03 §2.2） */
+  --mc-radius-sm: 6px;
+  --mc-radius-md: 10px;
+  --mc-radius-lg: 14px;
+  --mc-radius-pill: 999px;
+
+  /* 布局（03 §1.2：Topbar 48 / Sidebar 232→56 / Inspector 320 / Status 24） */
+  --mc-topbar-h: 48px;
+  --mc-sidebar-w: 232px;
+  --mc-sidebar-w-collapsed: 56px;
+  --mc-inspector-w: 320px;
+  --mc-status-h: 24px;
+  --mc-nowplaying-h: 64px;
+  --mc-popup-w: 560px;
+
+  /* 字族（03 §2.3） */
+  --mc-font-sans:
+    "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui,
+    -apple-system, sans-serif;
+  --mc-font-mono:
+    "Cascadia Code", "Consolas", "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* 密度（工作 = 紧凑；[data-space="entertain"] 切到宽松） */
+  --mc-row-h: 34px;
+  --mc-gap: 8px;
+  --mc-card-pad: 12px;
+  --mc-content-max: 960px;
+}
+
+[data-space="entertain"] {
+  --mc-row-h: 40px;
+  --mc-gap: 12px;
+  --mc-card-pad: 16px;
+  --mc-content-max: 1200px;
+}
+
+[data-space="work"] {
+  --mc-row-h: 34px;
+  --mc-gap: 8px;
+  --mc-card-pad: 12px;
+  --mc-content-max: 960px;
+}
+
+/* 覆盖 DSH alias：品牌主色（与 design-platform.css 的 body 同特异性，后加载者生效） */
+body {
+  --dsw-alias-brand-primary: var(--mc-brand-500);
+  --dsw-alias-brand-text: var(--mc-brand-700);
+  --dsw-alias-button-primary-fill: var(--mc-brand-500);
+  --dsw-alias-button-primary-hover: var(--mc-brand-600);
+  --dsw-alias-button-info-fill: var(--mc-brand-500);
+  --dsw-alias-button-info-hover: var(--mc-brand-600);
+  --dsw-alias-state-business-primary: var(--mc-brand-500);
+  --dsw-alias-toast-action: var(--mc-brand-200);
+}
+
+html.dark body {
+  --mc-brand-50: #16293a;
+  --mc-brand-100: #1d3a52;
+  --mc-brand-200: #2b5273;
+  --mc-brand-500: #2f86c9;
+  --mc-brand-600: #2673ae;
+  --mc-brand-700: #1f5f91;
+  --mc-brand-on: #ffffff;
+
+  --dsw-alias-brand-primary: var(--mc-brand-500);
+  --dsw-alias-brand-text: var(--mc-brand-200);
+  --dsw-alias-button-primary-fill: var(--mc-brand-500);
+  --dsw-alias-button-primary-hover: var(--mc-brand-600);
+  --dsw-alias-button-info-fill: var(--mc-brand-500);
+  --dsw-alias-button-info-hover: var(--mc-brand-600);
+  --dsw-alias-state-business-primary: var(--mc-brand-500);
+  --dsw-alias-toast-action: var(--mc-brand-200);
+}
+
+/* ── 强调色预设（W7-A，03 §2.2）：蓝为默认（上方 :root 值）；其余四色覆盖 --mc-brand-* ──
+ * 用法：theme.applyAccent 写 body[data-accent]；body 的 alias 覆盖引用 var(--mc-brand-*)，故自动跟随。
+ * 浅色：500 主色 / 600 hover / 700 文字；50/100/200 浅底。深色：更亮的主色 + 深底。 */
+
+body[data-accent="cyan"] {
+  --mc-brand-50: #e6f5f7;
+  --mc-brand-100: #c9e9ed;
+  --mc-brand-200: #9cd6de;
+  --mc-brand-500: #0f7f8f;
+  --mc-brand-600: #0c6a77;
+  --mc-brand-700: #095560;
+  --mc-brand-on: #ffffff;
+}
+
+body[data-accent="purple"] {
+  --mc-brand-50: #f1eefb;
+  --mc-brand-100: #e2dbf6;
+  --mc-brand-200: #c7b9ec;
+  --mc-brand-500: #6d4fc4;
+  --mc-brand-600: #5a3fae;
+  --mc-brand-700: #48328c;
+  --mc-brand-on: #ffffff;
+}
+
+body[data-accent="orange"] {
+  --mc-brand-50: #fdf2e8;
+  --mc-brand-100: #fae1cb;
+  --mc-brand-200: #f3c69c;
+  --mc-brand-500: #c2641a;
+  --mc-brand-600: #a85413;
+  --mc-brand-700: #89440f;
+  --mc-brand-on: #ffffff;
+}
+
+body[data-accent="green"] {
+  --mc-brand-50: #e9f6ef;
+  --mc-brand-100: #cfe9dc;
+  --mc-brand-200: #a3d6bd;
+  --mc-brand-500: #1f8a5b;
+  --mc-brand-600: #18734b;
+  --mc-brand-700: #125c3c;
+  --mc-brand-on: #ffffff;
+}
+
+html.dark body[data-accent="cyan"] {
+  --mc-brand-50: #112a2e;
+  --mc-brand-100: #183a40;
+  --mc-brand-200: #245059;
+  --mc-brand-500: #2fa7b8;
+  --mc-brand-600: #2790a0;
+  --mc-brand-700: #1f7a87;
+}
+
+html.dark body[data-accent="purple"] {
+  --mc-brand-50: #201b33;
+  --mc-brand-100: #2b2445;
+  --mc-brand-200: #3d3460;
+  --mc-brand-500: #8a72e0;
+  --mc-brand-600: #755dcb;
+  --mc-brand-700: #624db0;
+}
+
+html.dark body[data-accent="orange"] {
+  --mc-brand-50: #2e2015;
+  --mc-brand-100: #3d2b1c;
+  --mc-brand-200: #553d29;
+  --mc-brand-500: #e08a3e;
+  --mc-brand-600: #c87630;
+  --mc-brand-700: #aa6126;
+}
+
+html.dark body[data-accent="green"] {
+  --mc-brand-50: #15291f;
+  --mc-brand-100: #1c382a;
+  --mc-brand-200: #284e3a;
+  --mc-brand-500: #3aa877;
+  --mc-brand-600: #2f8f64;
+  --mc-brand-700: #267752;
+}
+
+/* 娱乐空间：宽松气质（大圆角卡片 + 暗色氛围底色；工作空间保持紧凑） */
+[data-space="entertain"] {
+  --mc-radius-card: var(--mc-radius-lg);
+  --mc-ambient: var(--mc-brand-50);
+}
+
+[data-space="work"] {
+  --mc-radius-card: var(--mc-radius-md);
+  --mc-ambient: transparent;
+}
+
+html.dark body[data-space="entertain"] {
+  background-image: radial-gradient(ellipse at top, var(--mc-ambient) 0%, transparent 60%);
+}

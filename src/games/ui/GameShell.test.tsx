@@ -1,24 +1,11 @@
 // @vitest-environment jsdom
-// games/ui/GameShell.test.tsx — 游戏外壳（契约 §8.3）
+// games/ui/GameShell.test.tsx — 游戏外壳（契约 §8.3；0.6.0 W7-B：服务面经 props 注入，不再依赖全局 store）
 
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-
-const mocks = vi.hoisted(() => ({
-  showToast: vi.fn(),
-  loadUserGameModule: vi.fn(),
-}));
-
-vi.mock("@/lib/i18n", () => ({
-  useT: () => (key: string, vars?: Record<string, string | number>) =>
-    vars === undefined ? key : `${key}:${JSON.stringify(vars)}`,
-}));
-vi.mock("@/components/ui/Toast", () => ({ showToast: mocks.showToast }));
-vi.mock("@/games/user-games", () => ({ loadUserGameModule: mocks.loadUserGameModule }));
-
 import { GameShell } from "./GameShell";
-import { __resetGamesStoreForTests, useGamesStore } from "@/stores/useGamesStore";
+import { createFakeShellServices } from "./test-services";
 import type {
   GameApi,
   GameEntry,
@@ -78,13 +65,6 @@ const META: GameMeta = {
 };
 const ENTRY: GameEntry = { meta: META, Component: FakeGame };
 
-beforeEach(() => {
-  localStorage.clear();
-  __resetGamesStoreForTests();
-  mocks.showToast.mockReset();
-  mocks.loadUserGameModule.mockReset();
-});
-
 afterEach(() => {
   cleanup();
 });
@@ -92,7 +72,8 @@ afterEach(() => {
 describe("GameShell", () => {
   it("顶栏显示返回 / 标题 / 最高分 / 重开 / 键位；返回调用 onExit", () => {
     const onExit = vi.fn();
-    render(<GameShell entry={ENTRY} onExit={onExit} />);
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={onExit} services={services} />);
     expect(screen.getByTestId("game-title").textContent).toBe("games.fake.title");
     expect(screen.getByTestId("game-best").textContent).toBe("games.best 0");
     expect(screen.getByTestId("game-restart")).toBeTruthy();
@@ -104,7 +85,8 @@ describe("GameShell", () => {
   });
 
   it("重开通过 key 重挂载游戏组件（内部状态清零）", () => {
-    render(<GameShell entry={ENTRY} onExit={vi.fn()} />);
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={vi.fn()} services={services} />);
     fireEvent.click(screen.getByTestId("fake-inc"));
     fireEvent.click(screen.getByTestId("fake-inc"));
     expect(screen.getByTestId("fake-count").textContent).toBe("2");
@@ -112,43 +94,47 @@ describe("GameShell", () => {
     expect(screen.getByTestId("fake-count").textContent).toBe("0");
   });
 
-  it("recordScore 写 store、新纪录 toast 一次并刷新最高分", () => {
-    render(<GameShell entry={ENTRY} onExit={vi.fn()} />);
+  it("recordScore 写服务面、新纪录 toast 一次并刷新最高分", () => {
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={vi.fn()} services={services} />);
     fireEvent.click(screen.getByTestId("fake-score"));
-    expect(useGamesStore.getState().scores.fake?.best).toBe(42);
-    expect(mocks.showToast).toHaveBeenCalledTimes(1);
-    expect(mocks.showToast).toHaveBeenCalledWith("success", 'games.newRecord:{"score":42}');
+    expect(services.scores["fake"]?.best).toBe(42);
+    expect(services.toastMock).toHaveBeenCalledTimes(1);
+    expect(services.toastMock).toHaveBeenCalledWith("success", 'games.newRecord:{"score":42}');
     expect(screen.getByTestId("fake-best").textContent).toBe("42");
     expect(screen.getByTestId("game-best").textContent).toContain("42");
 
     // 同分不算新纪录，不再 toast
     fireEvent.click(screen.getByTestId("fake-score"));
-    expect(mocks.showToast).toHaveBeenCalledTimes(1);
+    expect(services.toastMock).toHaveBeenCalledTimes(1);
   });
 
-  it("saveState / loadState / clearSave 走 store，重挂载后可恢复", () => {
-    render(<GameShell entry={ENTRY} onExit={vi.fn()} />);
+  it("saveState / loadState / clearSave 走服务面，重挂载后可恢复", () => {
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={vi.fn()} services={services} />);
     fireEvent.click(screen.getByTestId("fake-save"));
-    expect(useGamesStore.getState().saves.fake).toEqual({ n: 7 });
+    expect(services.saves["fake"]).toEqual({ n: 7 });
     fireEvent.click(screen.getByTestId("game-restart"));
     expect(screen.getByTestId("fake-loaded").textContent).toBe("7");
 
     fireEvent.click(screen.getByTestId("fake-clear"));
-    expect(useGamesStore.getState().saves.fake).toBeUndefined();
+    expect(services.saves["fake"]).toBeUndefined();
     fireEvent.click(screen.getByTestId("game-restart"));
     expect(screen.getByTestId("fake-loaded").textContent).toBe("none");
   });
 
   it("actionOf / keyList 使用合并后的键位（用户覆盖生效）", () => {
-    useGamesStore.getState().setKeybind("fake", "up", ["w"]);
-    render(<GameShell entry={ENTRY} onExit={vi.fn()} />);
+    const services = createFakeShellServices();
+    services.setKeybind("fake", "up", ["w"]);
+    render(<GameShell entry={ENTRY} onExit={vi.fn()} services={services} />);
     expect(screen.getByTestId("fake-action-w").textContent).toBe("up");
     expect(screen.getByTestId("fake-action-arrow").textContent).toBe("none");
     expect(screen.getByTestId("fake-keys-up").textContent).toBe("w");
   });
 
   it("键位编辑器浮层开关不卸载游戏", () => {
-    render(<GameShell entry={ENTRY} onExit={vi.fn()} />);
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={vi.fn()} services={services} />);
     fireEvent.click(screen.getByTestId("fake-inc"));
     expect(screen.getByTestId("fake-count").textContent).toBe("1");
 
@@ -162,7 +148,8 @@ describe("GameShell", () => {
   });
 
   it("键位编辑器打开时游戏区域收不到按键；关闭后恢复", () => {
-    render(<GameShell entry={ENTRY} onExit={vi.fn()} />);
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={vi.fn()} services={services} />);
     const game = document.querySelector('[data-game="fake"]') as Element;
     fireEvent.keyDown(game, { key: "x" });
     expect(screen.getByTestId("fake-count").textContent).toBe("1");
@@ -176,9 +163,10 @@ describe("GameShell", () => {
     expect(screen.getByTestId("fake-count").textContent).toBe("2");
   });
 
-  it("api.exit 等于 onExit", () => {
+  it("api.exit 等于 onExit；standalone 透传到 data-standalone", () => {
     const onExit = vi.fn();
-    render(<GameShell entry={ENTRY} onExit={onExit} standalone />);
+    const services = createFakeShellServices();
+    render(<GameShell entry={ENTRY} onExit={onExit} standalone services={services} />);
     fireEvent.click(screen.getByTestId("fake-exit"));
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("game-shell").getAttribute("data-standalone")).toBe("true");
@@ -217,14 +205,15 @@ describe("GameShell 用户游戏 api 稳定性（P2-2）", () => {
   }
 
   function setupMount() {
+    const services = createFakeShellServices();
     const captured: { api: GameApi | null } = { api: null };
     const destroy = vi.fn();
     const mount = vi.fn((_container: HTMLElement, api: GameApi) => {
       captured.api = api;
       return destroy;
     });
-    mocks.loadUserGameModule.mockResolvedValue({ mount });
-    return { mount, destroy, captured };
+    services.loadUserModuleMock.mockResolvedValue({ mount });
+    return { services, mount, destroy, captured };
   }
 
   function apiOf(captured: { api: GameApi | null }): GameApi {
@@ -233,50 +222,51 @@ describe("GameShell 用户游戏 api 稳定性（P2-2）", () => {
   }
 
   it("父组件重渲染/新内联 onExit、计分、改键均不销毁重挂载", async () => {
-    const { mount, destroy, captured } = setupMount();
+    const { services, mount, destroy, captured } = setupMount();
     const entry = makeUserEntry();
 
-    const { rerender } = render(<GameShell entry={entry} onExit={() => {}} />);
+    const { rerender } = render(<GameShell entry={entry} onExit={() => {}} services={services} />);
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
-    expect(mocks.loadUserGameModule).toHaveBeenCalledTimes(1);
+    expect(services.loadUserModuleMock).toHaveBeenCalledWith("/app/games/ugame/game.js");
+    expect(services.loadUserModuleMock).toHaveBeenCalledTimes(1);
 
-    // 父组件重渲染（模拟 GamesPanel 因 scores 等 state 重渲染）并传新的内联 onExit
-    rerender(<GameShell entry={entry} onExit={() => {}} />);
-    rerender(<GameShell entry={entry} onExit={() => {}} />);
+    // 父组件重渲染（模拟面板因 scores 等 state 重渲染）并传新的内联 onExit
+    rerender(<GameShell entry={entry} onExit={() => {}} services={services} />);
+    rerender(<GameShell entry={entry} onExit={() => {}} services={services} />);
     expect(mount).toHaveBeenCalledTimes(1);
     expect(destroy).not.toHaveBeenCalled();
 
-    // 计分：scores/best 更新导致 GameShell 重渲染，api 引用不变 → 不重挂载
+    // 计分：best 更新导致 GameShell 重渲染，api 引用不变 → 不重挂载
     act(() => {
       expect(apiOf(captured).recordScore(10)).toBe(true);
     });
     expect(screen.getByTestId("game-best").textContent).toContain("10");
     expect(mount).toHaveBeenCalledTimes(1);
     expect(destroy).not.toHaveBeenCalled();
-    expect(mocks.loadUserGameModule).toHaveBeenCalledTimes(1);
+    expect(services.loadUserModuleMock).toHaveBeenCalledTimes(1);
 
-    // 改键：actionOf/keyList 实时读 store 新键位，api 引用不变 → 不重挂载
+    // 改键：actionOf/keyList 实时读服务面新键位，api 引用不变 → 不重挂载
     act(() => {
-      useGamesStore.getState().setKeybind("ugame", "up", ["w"]);
+      services.setKeybind("ugame", "up", ["w"]);
     });
     expect(apiOf(captured).actionOf("w")).toBe("up");
     expect(apiOf(captured).actionOf("ArrowUp")).toBeNull();
     expect(apiOf(captured).keyList("up")).toEqual(["w"]);
     expect(mount).toHaveBeenCalledTimes(1);
     expect(destroy).not.toHaveBeenCalled();
-    expect(mocks.loadUserGameModule).toHaveBeenCalledTimes(1);
+    expect(services.loadUserModuleMock).toHaveBeenCalledTimes(1);
   });
 
   it("api.exit 始终调用最新的 onExit（父组件换 onExit 后不陈旧）", async () => {
-    const { mount, destroy, captured } = setupMount();
+    const { services, mount, destroy, captured } = setupMount();
     const entry = makeUserEntry();
     const first = vi.fn();
     const second = vi.fn();
 
-    const { rerender } = render(<GameShell entry={entry} onExit={first} />);
+    const { rerender } = render(<GameShell entry={entry} onExit={first} services={services} />);
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
 
-    rerender(<GameShell entry={entry} onExit={second} />);
+    rerender(<GameShell entry={entry} onExit={second} services={services} />);
     act(() => {
       apiOf(captured).exit();
     });

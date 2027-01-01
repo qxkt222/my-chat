@@ -1,6 +1,6 @@
 [package]
 name = "my-chat"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 # 代码用到的最高 std 特性是 Duration::from_mins(稳定于 1.91.0,
 # 依据本机 rustc 1.97.1 自带 std 文档的稳定性标注;LazyLock=1.80、
@@ -49,6 +49,7 @@ tokio = { version = "1", features = ["full"] }
 reqwest = { version = "0.12", features = ["stream", "json"] }
 futures = "0.3"
 uuid = { version = "1", features = ["v4"] }
+# sled：0.6.0 只允许 legacy_migration（W4-A）打开旧库；运行期其它模块不得 use sled
 sled = "0.34"
 base64 = "0.22"
 # 原生文件选择对话框（知识库导入）
@@ -66,7 +67,19 @@ hex = "0.4.3"
 
 [target.'cfg(windows)'.dependencies]
 # Win32_System_Threading：T-061 单实例（命名 mutex + 命名事件），不新增依赖。
-windows-sys = { version = "0.52", features = ["Win32_Security_Cryptography", "Win32_Foundation", "Win32_System_Threading"] }
+# W3-B：job object 进程树回收（gateway supervisor）+ DPAPI（platform::windows）+ 单实例
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+[lib]
+# Tauri 约定：lib 承载 `run()`（src/lib.rs），src/main.rs 只是薄入口。
+name = "my_chat_lib"
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

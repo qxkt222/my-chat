@@ -1,0 +1,32 @@
+{
+  "name": "@mychat/dsh-host",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat host plugin for the DSH kernel sidecar: prints the mychat-ready line (00-FREEZE F3) after the Loader settles and the startup audit passes, and owns the NDJSON host RPC pipe on stdin/stdout (00-FREEZE §3.2).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-app-boot": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.2"
+  },
+  "mychat": {
+    "kernel": {
+      "role": "host",
+      "wave": "W3-A"
+    }
+  }
+}

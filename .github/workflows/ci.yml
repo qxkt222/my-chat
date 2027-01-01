@@ -18,12 +18,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ── 前端：lint / typecheck / 单元测试 ────────────────────────────────
+  # ── 前端：lint / typecheck / 契约 / ui-contract / test / coverage / secrets-scan ──
   # jsdom 环境，不碰 Tauri，Linux runner 足够。
   frontend:
-    name: 前端（lint / typecheck / test）
+    name: 前端（lint / typecheck / 契约 / test / coverage / secrets-scan）
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -36,21 +36,38 @@ jobs:
         run: npm ci
 
       # 与 scripts/gate.mjs 的 lint 闸门一致：告警也算失败，否则是假绿。
+      # （eslint.config.js 含 FREEZE §10.2 新规则：src/panels|shell|ui 禁字面颜色/字号）
       - name: ESLint（0 警告）
         run: npx eslint "src/**/*.{ts,tsx}" --max-warnings 0
 
       - name: TypeScript 类型检查
         run: npx tsc --noEmit
 
+      # 契约对账：invoke ↔ Rust #[command] 双向 + src/kernel/remote/registry.ts 线协议参数名。
+      - name: 契约静态对账（audit）
+        run: node scripts/audit.mjs
+
+      # 内置面板清单 v3：27 面板 / 8 组 / 快捷键唯一 / nameKey 存在 / loader 全等。
+      - name: 面板契约（ui-contract v3）
+        run: node scripts/ui-contract.mjs
+
       - name: Vitest
         run: npm test
 
-  # ── Rust：fmt / clippy / 单元测试 ───────────────────────────────────
+      # 覆盖率：vitest run --coverage + 地板断言（地板在 scripts/gate.mjs 的 BASELINE）。
+      - name: 覆盖率（coverage）
+        run: node scripts/gate.mjs coverage
+
+      # 旧明文秘密模式（sk- / ENC: / enc:v1: / mvp_ 类）只允许在测试 fixture 白名单内出现。
+      - name: 秘密扫描（secrets-scan）
+        run: node scripts/secret-scan.mjs
+
+  # ── Rust：fmt / clippy / 单元测试 + 内核装配 + kernel-smoke ───────────────────
   # 只跑 Windows：Tauri 的主要目标平台，WebView2 由 runner 预装。
   rust:
-    name: Rust（fmt / clippy / test）
+    name: Rust（fmt / clippy / test / assemble-kernel / kernel-smoke）
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -80,22 +97,34 @@ jobs:
 
       # bundle.resources（resources/llama、resources/sdcpp）不入库，而 tauri-build
       # 会校验资源 glob：缺目录时 cargo check/test 直接失败。按仓库脚本拉取并裁剪。
+      # .runtime-cache 同时缓存内核捆绑的 node.exe（24.22.3，fetch-runtimes --node）。
       - uses: actions/cache@v4
         with:
           path: |
             .runtime-cache
             src-tauri/resources/llama
             src-tauri/resources/sdcpp
-          key: runtimes-${{ runner.os }}-${{ hashFiles('scripts/fetch-runtimes.mjs') }}
+          key: runtimes-${{ runner.os }}-${{ hashFiles('scripts/fetch-runtimes.mjs', 'scripts/runtime-pins.json') }}
 
-      - name: 拉取内置运行时
+      - name: 拉取内置运行时（llama / sdcpp）
         run: node scripts/fetch-runtimes.mjs
+
+      # 内核捆绑 Node 24.22.3（scripts/runtime-pins.json 钉死 size+sha256；不编造下载 URL）。
+      # 来源优先级：.runtime-cache 命中（actions/cache 恢复，校验通过即跳过复制）→ --node-from / 环境变量
+      # DSH_NODE_SOURCE → 本机 DSH 安装自带 node。GitHub 托管 runner 上没有本机 DSH 安装时，需由仓库
+      # 缓存（.runtime-cache）或 DSH_NODE_SOURCE（自建 runner / 变量）提供；分发方式归 W10-A 决定。
+      - name: 拉取内核 Node 24.22.3
+        run: node scripts/fetch-runtimes.mjs --node
+
+      # 装配裁剪后的 DSH 内核闭包 → src-tauri/resources/kernel/{node,app,THIRD_PARTY_NOTICES.txt}
+      - name: 装配内核（assemble:kernel）
+        run: node scripts/assemble-kernel.mjs
 
       - name: rustfmt
         working-directory: src-tauri
         run: cargo fmt --check
 
-      # 与 gate.mjs 的 rust-clippy 一致：pedantic 警告即失败。
+      # 与 gate.mjs 的 rust-check 一致：clippy 警告即失败。
       - name: clippy（警告即失败）
         working-directory: src-tauri
         run: cargo clippy --all-targets -- -D warnings
@@ -103,3 +132,19 @@ jobs:
       - name: cargo test
         working-directory: src-tauri
         run: cargo test
+
+      # 包体预算：CI 上至少 warn（不因历史包体读数阻塞），读数逐项打印。
+      - name: 包体预算（bundle-budget，warn）
+        run: node scripts/bundle-budget.mjs --warn-only
+
+      # 内核冒烟 kernel-tests（6 项：--version / ready / cookie+RPC / WS $events / 仅 loopback 无外联 / 无残留进程）。
+      # CI 必须实跑（gate 在 CI 环境变量下把「未装配」视为失败而非 skip）。
+      - name: 内核冒烟（kernel-smoke）
+        run: node scripts/gate.mjs kernel-smoke -- --require-assembled
+
+      # 迁移集成测试（W4）：合成旧数据 fixtures → Rust harness（W4-A w4_harness_entry）+ 装配后的
+      # kernel-migrate CLI（W4-B）→ D1–D6 无损 / 幂等 / 断点续跑 / 回滚 / 指纹保护 / CLI 契约（38 用例，~75–95s）。
+      # 依赖前面的 cargo test（构建 lib 测试 exe 供 harness 调用）与 assemble-kernel（kernel-migrate CLI）。
+      # --require-ready：CLI 缺失时 exit 1 而非 skip；全部合成数据（SYNTH_…），只写临时目录，不碰真机数据 / ~/.dsh。
+      - name: 迁移集成测试（tests/migration）
+        run: node tests/migration/run.mjs --require-ready

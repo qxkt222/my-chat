@@ -1,14 +1,15 @@
 // lib/websearch/engines.ts — 跳转式引擎（通用 5 + 站内 6 + 自定义 URL 模板）与外部打开（契约 §2.3）
 //
 // - buildJumpUrl：把模板里的 {query} 替换为 encodeURIComponent(query)
-// - parseCustomEngines：宽容解析 localStorage/设置里的自定义引擎 JSON，非法项丢弃
+// - parseCustomEngines：宽容解析设置里的自定义引擎 JSON，非法项丢弃
 // - resolveJumpTemplate：预置优先，其次自定义；找不到返回 null
-// - openExternalUrl：仅允许 http/https；@tauri-apps/plugin-opener 的 openUrl；失败 logDiag + toast
+// - openExternalUrl：仅允许 http/https；经面板传入的 host.opener.openUrl（W7-C 接线：不再直接 import
+//   tauri opener / 旧 diag / 旧 Toast；失败返回 false 由面板提示，永不抛错）
 
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { logDiag } from "@/lib/ipc/diag";
-import { showToast } from "@/components/ui/Toast";
-import { t } from "@/lib/i18n";
+/** 外部打开能力面（PanelHostApi.opener 的子集；测试可注入假实现）。 */
+export interface ExternalOpener {
+  openUrl(url: string): Promise<void>;
+}
 
 export interface CustomEngine {
   id: string;
@@ -164,19 +165,15 @@ export function isHttpUrl(url: string): boolean {
 }
 
 /**
- * 用系统浏览器打开外链。永不抛错：非法协议 / openUrl 失败都记 logDiag 并 toast。
+ * 用系统浏览器打开外链。永不抛错：非法协议直接返回 false（不调用 opener）；openUrl 失败同样返回 false，
+ * 由调用方（面板）负责提示。仅接受可被 URL 解析且协议为 http/https 的地址。
  */
-export async function openExternalUrl(url: string): Promise<void> {
-  if (!isHttpUrl(url)) {
-    logDiag(`openExternalUrl blocked non-http(s) url: ${String(url).slice(0, 200)}`);
-    showToast("error", t("search.error.openFailed"));
-    return;
-  }
+export async function openExternalUrl(opener: ExternalOpener, url: string): Promise<boolean> {
+  if (!isHttpUrl(url)) return false;
   try {
-    await openUrl(url);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    logDiag(`openExternalUrl failed: ${message}`);
-    showToast("error", t("search.error.openFailed"));
+    await opener.openUrl(url);
+    return true;
+  } catch {
+    return false;
   }
 }

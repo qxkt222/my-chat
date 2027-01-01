@@ -16,20 +16,32 @@ const OCR_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// 原生文件选择对话框，返回用户选中的文件路径。
 /// `filter_name` / `filter_exts` 可选（如 ("PDF", ["pdf"])）。
+/// 注意：`rfd` 的 Windows 后端直接导入 `comctl32.dll` v6 导出（TaskDialogIndirect 等），
+/// `cargo test` 的测试二进制没有 tauri-build 的资源清单，加载会 STATUS_ENTRYPOINT_NOT_FOUND；
+/// 因此测试构建下不链接 `rfd`（见 lib.rs `cfg(not(test))` 的对话框函数），本命令在测试
+/// 构建下只做参数占位并返回错误 —— 运行期构建行为不变。
 #[tauri::command]
 pub fn pick_file(
     filter_name: Option<String>,
     filter_exts: Option<Vec<String>>,
 ) -> Result<String, String> {
-    let mut dlg = rfd::FileDialog::new();
-    if let (Some(name), Some(exts)) = (filter_name, filter_exts) {
-        dlg = dlg.add_filter(name, &exts);
+    #[cfg(test)]
+    {
+        let _ = (filter_name, filter_exts);
+        Err("pick_file 在测试构建中不可用（不链接 rfd）".to_string())
     }
-    let path = dlg.pick_file().ok_or("已取消选择")?;
-    // 登记读令牌：后续 read_file / read_file_bytes / extract_document_text
-    // 只认这里返回过的路径（10 分钟有效）。
-    crate::register_read_token(&path);
-    Ok(path.to_string_lossy().to_string())
+    #[cfg(not(test))]
+    {
+        let mut dlg = rfd::FileDialog::new();
+        if let (Some(name), Some(exts)) = (filter_name, filter_exts) {
+            dlg = dlg.add_filter(name, &exts);
+        }
+        let path = dlg.pick_file().ok_or("已取消选择")?;
+        // 登记读令牌：后续 read_file / read_file_bytes / extract_document_text
+        // 只认这里返回过的路径（10 分钟有效）。
+        crate::register_read_token(&path);
+        Ok(path.to_string_lossy().to_string())
+    }
 }
 
 /// 按扩展名提取文档文本：pdf / docx / txt / md / json / csv 直接解析；

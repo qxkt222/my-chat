@@ -1,0 +1,1 @@
+{"version":1,"algorithm":"sha256","files":[{"path":"src-tauri/src/guard.rs","sha256":"77e2f9cf3478e41f8a7cdfdc0f1b75cbddd311f1d577fdfd6db93fda3d0db0ee"},{"path":"src-tauri/src/protection.rs","sha256":"018af3ff5c21b73e30f6d1b170a60439b14f8dcaf5aa79b6faaf1a042f77a77c"}]}

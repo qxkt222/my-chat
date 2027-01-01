@@ -1,0 +1,608 @@
+{
+  "d1": {
+    "rows": 32,
+    "src": 873,
+    "dst": 845,
+    "raw": 28,
+    "dropped": 0,
+    "unaccounted": 0,
+    "nonzeroUnaccounted": [],
+    "overAccounted": [],
+    "entities": [
+      {
+        "entity": "raw",
+        "src": 399,
+        "dst": 399,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "settings",
+        "src": 29,
+        "dst": 29,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "models",
+        "src": 5,
+        "dst": 4,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "adapters",
+        "src": 5,
+        "dst": 4,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "skills",
+        "src": 4,
+        "dst": 3,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "memories",
+        "src": 5,
+        "dst": 4,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "knowledge_bases",
+        "src": 5,
+        "dst": 4,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "knowledge_files",
+        "src": 6,
+        "dst": 5,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "knowledge_disk",
+        "src": 3,
+        "dst": 3,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "knowledge_chunks",
+        "src": 213,
+        "dst": 212,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "mcp_servers",
+        "src": 3,
+        "dst": 2,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "mcp_permissions",
+        "src": 5,
+        "dst": 4,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "mcp_grants",
+        "src": 3,
+        "dst": 3,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "mcp_audit",
+        "src": 3,
+        "dst": 3,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "mcp_lite_tools",
+        "src": 3,
+        "dst": 3,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "teams",
+        "src": 2,
+        "dst": 2,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "team_messages",
+        "src": 5,
+        "dst": 3,
+        "raw": 2,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "draw_history",
+        "src": 4,
+        "dst": 3,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "games",
+        "src": 6,
+        "dst": 5,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "plugins",
+        "src": 3,
+        "dst": 2,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "plugins_legacy_v1",
+        "src": 11,
+        "dst": 10,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "plugins_kv",
+        "src": 4,
+        "dst": 4,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "prefs",
+        "src": 20,
+        "dst": 20,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "personas",
+        "src": 2,
+        "dst": 2,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "tavern",
+        "src": 4,
+        "dst": 3,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "tavern_messages",
+        "src": 12,
+        "dst": 12,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "simulation",
+        "src": 3,
+        "dst": 2,
+        "raw": 1,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "sim_messages",
+        "src": 8,
+        "dst": 8,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "conversations",
+        "src": 4,
+        "dst": 4,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "messages",
+        "src": 18,
+        "dst": 16,
+        "raw": 2,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "files",
+        "src": 27,
+        "dst": 27,
+        "raw": 0,
+        "dropped": 0,
+        "unaccounted": 0
+      },
+      {
+        "entity": "localstorage",
+        "src": 49,
+        "dst": 40,
+        "raw": 9,
+        "dropped": 0,
+        "unaccounted": 0
+      }
+    ]
+  },
+  "d2": {
+    "check": {
+      "checked": 845,
+      "failed": 0,
+      "ok": true
+    },
+    "roundtripOk": 845,
+    "roundtripFail": 0,
+    "entitiesWithRoundtrip": 32,
+    "badEntities": []
+  },
+  "d3": {
+    "check": {
+      "copied": 25,
+      "mismatches": 0,
+      "ok": true,
+      "okCount": 27,
+      "rewritten": 2
+    },
+    "files": {
+      "copied": 25,
+      "manifestEntries": 58,
+      "mismatches": 0,
+      "rewritten": 2,
+      "verified": 27
+    }
+  },
+  "d4": {
+    "check": {
+      "failed": 0,
+      "ok": true,
+      "sessions": 9
+    },
+    "sessionsFiles": 9,
+    "expectedDir": "sessions/--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/…",
+    "underNoCwd": 0,
+    "sampleLogs": [
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-sim-sim-1/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 28,
+        "headerVersion": 4,
+        "sessionId": "mc-sim-sim-1",
+        "agentPreset": "mychat-sim",
+        "cwdMatchesWorkspace": true,
+        "evCount": 27,
+        "turnStarts": 2,
+        "userMsgs": 2,
+        "assistantMsgs": 3,
+        "metaEvents": 6,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-sim-sim-2-legacy/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 11,
+        "headerVersion": 4,
+        "sessionId": "mc-sim-sim-2-legacy",
+        "agentPreset": "mychat-sim",
+        "cwdMatchesWorkspace": true,
+        "evCount": 10,
+        "turnStarts": 1,
+        "userMsgs": 1,
+        "assistantMsgs": 1,
+        "metaEvents": 2,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-tavern-tav-1/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 32,
+        "headerVersion": 4,
+        "sessionId": "mc-tavern-tav-1",
+        "agentPreset": "mychat-tavern",
+        "cwdMatchesWorkspace": true,
+        "evCount": 31,
+        "turnStarts": 2,
+        "userMsgs": 2,
+        "assistantMsgs": 4,
+        "metaEvents": 7,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-tavern-tav-2-simple/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 11,
+        "headerVersion": 4,
+        "sessionId": "mc-tavern-tav-2-simple",
+        "agentPreset": "mychat-tavern",
+        "cwdMatchesWorkspace": true,
+        "evCount": 10,
+        "turnStarts": 1,
+        "userMsgs": 1,
+        "assistantMsgs": 1,
+        "metaEvents": 2,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-tavern-~9152~9986~4F1A~8BDD-~4E09/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 16,
+        "headerVersion": 4,
+        "sessionId": "mc-tavern-酒馆会话-三",
+        "agentPreset": "mychat-tavern",
+        "cwdMatchesWorkspace": true,
+        "evCount": 15,
+        "turnStarts": 1,
+        "userMsgs": 1,
+        "assistantMsgs": 2,
+        "metaEvents": 3,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-alpha/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 32,
+        "headerVersion": 4,
+        "sessionId": "mc-work-conv-alpha",
+        "agentPreset": "mychat-work",
+        "cwdMatchesWorkspace": true,
+        "evCount": 31,
+        "turnStarts": 2,
+        "userMsgs": 2,
+        "assistantMsgs": 5,
+        "metaEvents": 7,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-beta/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 17,
+        "headerVersion": 4,
+        "sessionId": "mc-work-conv-beta",
+        "agentPreset": "mychat-work",
+        "cwdMatchesWorkspace": true,
+        "evCount": 16,
+        "turnStarts": 2,
+        "userMsgs": 1,
+        "assistantMsgs": 2,
+        "metaEvents": 3,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-gamma/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 30,
+        "headerVersion": 4,
+        "sessionId": "mc-work-conv-gamma",
+        "agentPreset": "mychat-work",
+        "cwdMatchesWorkspace": true,
+        "evCount": 29,
+        "turnStarts": 3,
+        "userMsgs": 3,
+        "assistantMsgs": 2,
+        "metaEvents": 6,
+        "invalidEnvelope": 0
+      },
+      {
+        "rel": "--C-Users-1-AppData-Local-Temp-mychat-w10c-A-UMFwtV-com.my-chat-v6-workspace--/mc-work-conv-~7A7A~4F1A~8BDD/session.v4.jsonl.zstd",
+        "framesOk": true,
+        "recordCount": 8,
+        "headerVersion": 4,
+        "sessionId": "mc-work-conv-空会话",
+        "agentPreset": "mychat-work",
+        "cwdMatchesWorkspace": true,
+        "evCount": 7,
+        "turnStarts": 1,
+        "userMsgs": 0,
+        "assistantMsgs": 0,
+        "metaEvents": 0,
+        "invalidEnvelope": 0
+      }
+    ]
+  },
+  "d5": {
+    "check": {
+      "checked": 18,
+      "entries": 16,
+      "leaks": 0,
+      "locked": 2,
+      "mismatches": 0,
+      "ok": true,
+      "patternHits": 0,
+      "plaintextHits": 0
+    },
+    "reportSecrets": {
+      "entries": 16,
+      "locked": [
+        {
+          "ref": "MYCHAT_MODEL_MC_LOCKED_KEY_MODEL_E01A50",
+          "src": "models:m:Locked Key Model"
+        },
+        {
+          "ref": "MYCHAT_SETTING_LEGACY_CLOUD_SECRET",
+          "src": "settings:s:legacy_cloud_secret"
+        }
+      ],
+      "plaintextLeaks": 0
+    },
+    "vault": {
+      "exists": true,
+      "v": 1,
+      "scope": "dpapi-user",
+      "entries": 16,
+      "byKind": {
+        "mcp-env": 4,
+        "model-key": 2,
+        "setting": 7,
+        "template-key": 3
+      },
+      "records": 0
+    },
+    "secretsIndex": {
+      "entries": 18,
+      "ok": 16,
+      "locked": [
+        "MYCHAT_MODEL_MC_LOCKED_KEY_MODEL_E01A50",
+        "MYCHAT_SETTING_LEGACY_CLOUD_SECRET"
+      ]
+    },
+    "lockedNotInVault": true,
+    "okAllInVault": true,
+    "refRegexOk": true,
+    "probesScanned": 17,
+    "probeHitsInV6": 0,
+    "probeHitSample": [],
+    "stagingForbiddenHits": 0,
+    "ledgerForbiddenHits": 0,
+    "migrationDirForbiddenHits": 0,
+    "credentialsYamlFilesUnderDshHome": [],
+    "oldCipherPrefixInDomains": [],
+    "vaultHasPlaintext": false
+  },
+  "d6": {
+    "check": {
+      "ok": true
+    },
+    "verifyNodeChecks": {
+      "d2": {
+        "ok": true,
+        "checked": 845,
+        "failed": 0
+      },
+      "d4": {
+        "ok": true,
+        "sessions": 9,
+        "failed": 0
+      }
+    },
+    "domains": {
+      "mychat_chat_conversations": 4,
+      "mychat_chat_global": 5,
+      "mychat_knowledge_bases": 4,
+      "mychat_knowledge_documents": 7,
+      "mychat_knowledge_chunks": 212,
+      "mychat_memory_memories": 4,
+      "mychat_tavern_conversations": 3,
+      "mychat_sim_conversations": 2,
+      "mychat_legacy_records": 404,
+      "mychat_settings_single": true,
+      "mychat_settings_tables": [
+        "settings"
+      ],
+      "mychat_models_single": true,
+      "mychat_models_tables": [
+        "models",
+        "legacy_adapters",
+        "routes",
+        "defaults",
+        "auxiliary",
+        "runtime"
+      ],
+      "mychat_meta_present": true
+    },
+    "attachments": {
+      "files": 14,
+      "sample": [
+        "v1/file-objects/28/2879212e1380302a4fb333c5e33088ad607e5acfc57c0bd3d1dd6392b4741530",
+        "v1/file-objects/52/52de835fe23d32a393982891bfc1c04eb6485214d0bed576a0e0fe5585ecef41",
+        "v1/file-objects/6d/6d545c82ed7fca9b642ec2d92b1ff533a1bec341fbc142719f5c2db0bb058bb6",
+        "v1/file-objects/87/8794d9cd9f2e0731ff453d11530f8c5e74b38018aa0fd1a8a26823c5d3e512c8",
+        "v1/file-objects/ca/cab574367c3cc034bc1699e5f34027c4a058168314e6a96d9892bbf60d8bcde0"
+      ]
+    },
+    "filesRoot": {
+      "files": 27,
+      "sample": [
+        "characters/avatars/char-card-1.png",
+        "characters/avatars/char-card-2-legacy.png",
+        "characters/avatars/emotions/char-card-1/happy.png",
+        "characters/avatars/emotions/char-card-1/sad.png",
+        "characters/avatars/persona-persona-1.png",
+        "characters/char-card-1.json",
+        "characters/char-card-2-legacy.json",
+        "exports/char-card-1.png"
+      ]
+    },
+    "convSample": [
+      {
+        "key": "mc-work-conv-_7A7A_4F1A_8BDD",
+        "hasRecord": true,
+        "titleChars": 8,
+        "fields": 18
+      },
+      {
+        "key": "mc-work-conv-alpha",
+        "hasRecord": true,
+        "titleChars": 61,
+        "fields": 18
+      },
+      {
+        "key": "mc-work-conv-beta",
+        "hasRecord": true,
+        "titleChars": 22,
+        "fields": 18
+      },
+      {
+        "key": "mc-work-conv-gamma",
+        "hasRecord": true,
+        "titleChars": 14,
+        "fields": 18
+      }
+    ],
+    "chunkSample": [
+      {
+        "key": "bigdoc_002Etxt_00230",
+        "hasRecord": true,
+        "embEncoding": null,
+        "embDim": null
+      },
+      {
+        "key": "bigdoc_002Etxt_00231",
+        "hasRecord": true,
+        "embEncoding": null,
+        "embDim": null
+      }
+    ]
+  }
+}

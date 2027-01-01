@@ -9,7 +9,7 @@ import { useGameInput } from "@/games/engine/useGameInput";
 import { useRafLoop } from "@/games/engine/useRafLoop";
 import { clear as clearCanvas, fitCanvas } from "@/games/engine/canvas";
 import type { GameMeta, GameProps } from "@/games/types";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/ui/legacy-compat";
 import { useT } from "@/lib/i18n";
 
 export const meta: Omit<GameMeta, "source"> = {

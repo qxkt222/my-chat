@@ -1,0 +1,78 @@
+{
+  "appMode": "normal",
+  "checks": [
+    {
+      "id": "old-root-exists",
+      "ok": true
+    },
+    {
+      "id": "sled-exists",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "id": "sled-opens",
+      "ok": true
+    },
+    {
+      "detail": "free=Some(114783592448) required=33556545",
+      "id": "space",
+      "ok": true
+    }
+  ],
+  "dropped": {
+    "bookkeeping": {
+      "files": 1
+    },
+    "components": {
+      "bytes": 0,
+      "excluded": true,
+      "files": 0
+    },
+    "updates": {
+      "bytes": 0,
+      "files": 0
+    }
+  },
+  "files": {
+    "counts": {
+      "app_mode": {
+        "bytes": 6,
+        "files": 1
+      }
+    },
+    "totalBytes": 6,
+    "totalFiles": 1
+  },
+  "freeBytes": 114783592448,
+  "newRoot": "D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat\\v6",
+  "ok": true,
+  "oldRoot": "D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat",
+  "oldRootExists": true,
+  "requiredBytes": 33556545,
+  "schemaVersion": 3,
+  "sled": {
+    "bytes": 1755,
+    "exists": true,
+    "openError": null,
+    "schemaVersion": 3,
+    "schemaVersionFile": 3,
+    "totalKeys": 7,
+    "trees": {
+      "conversations": 1,
+      "db_meta": 1,
+      "messages": 2,
+      "models": 1,
+      "settings": 2
+    },
+    "unknownTrees": []
+  },
+  "spaceOk": true,
+  "v": 1,
+  "v6": {
+    "exists": true,
+    "phase": null,
+    "runId": null
+  },
+  "warnings": []
+}

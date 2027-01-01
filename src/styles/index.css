@@ -1,0 +1,211 @@
+/* styles/index.css — 新壳唯一全局样式入口（main.tsx 导入）。
+ * 层次：tailwind（过渡）→ dsw（DSH --dsw-* token，MIT）→ mc-theme（--mc-* 品牌层）→ legacy-tokens（旧别名/HSL 层）。 */
+@import "tailwindcss";
+@import "./dsw/index.css";
+@import "./mc-theme.css";
+@import "./legacy-tokens.css";
+@config "../../tailwind.config.ts";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Base ─────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--mc-font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--mc-font-mono);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--dsw-alias-brand-text);
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Code block / Markdown（Markdown kit 与旧内容复用；取自旧 globals.css，改用 token）── */
+pre {
+  border-radius: var(--mc-radius-sm);
+  overflow-x: auto;
+}
+
+pre code {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+.markdown-content h1 {
+  font-size: 1.25rem;
+}
+.markdown-content h2 {
+  font-size: 1.1rem;
+}
+.markdown-content h3 {
+  font-size: 1rem;
+}
+.markdown-content p {
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.markdown-content li {
+  margin-bottom: 0.25rem;
+}
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.5rem;
+}
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid var(--dsw-alias-border-l2);
+  padding: 0.5rem;
+  text-align: left;
+}
+.markdown-content th {
+  background: var(--dsw-alias-bg-layer-2);
+}
+.markdown-content blockquote {
+  border-left: 3px solid var(--dsw-alias-brand-primary);
+  padding-left: 1rem;
+  margin: 0.5rem 0;
+  color: var(--dsw-alias-label-secondary);
+}
+.markdown-content code:not(pre code) {
+  background: var(--dsw-alias-bg-layer-2);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+}
+
+/* ── Streaming cursor ─────────────────────────────────── */
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+.streaming-cursor::after {
+  content: "▋";
+  animation: blink 1s step-end infinite;
+  color: var(--dsw-alias-brand-primary);
+}
+
+/* ── Code highlight (rehype-highlight) ────────────────── */
+.hljs {
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--dsw-alias-label-tertiary);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-name {
+  color: var(--dsw-alias-brand-text);
+}
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--dsw-alias-state-success-primary);
+}
+.hljs-title,
+.hljs-function .hljs-title,
+.hljs-section,
+.hljs-title.class_ {
+  color: var(--dsw-alias-state-business-primary);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: var(--dsw-alias-state-warn-primary);
+}
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-attr {
+  color: var(--dsw-alias-label-secondary);
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-title.function_ {
+  color: var(--dsw-alias-state-success-primary);
+}
+.hljs-meta,
+.hljs-meta .hljs-keyword,
+.hljs-tag {
+  color: var(--dsw-alias-label-tertiary);
+}
+.hljs-deletion {
+  color: var(--dsw-alias-state-error-primary);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}

@@ -1,32 +1,43 @@
 #!/usr/bin/env node
 /**
- * scripts/size-budget.mjs — 代码量预算检查（防「代码量反弹」）
+ * scripts/size-budget.mjs — 代码量预算检查（0.6.0 · 00-FREEZE §10.2 新口径）
  *
- * 统计范围（与 RUN.md 基线口径对应）：
+ * 统计范围（FREEZE §10.2）：
  *   src/**\/*.{ts,tsx,css,html}
  *   src-tauri/src/**\/*.rs
+ *   sidecar/plugins/**\/*.{ts,tsx,js,mjs,yml,json}
  *   scripts/**\/*.mjs
+ *   kernel-tests/**\/*.mjs
+ *   tests/**（全部文件；按字节里的 \n 计数，二进制同样确定）
+ * 排除（任何层级命中即跳过）：sidecar/vendor/**、sidecar/node_modules/**、
+ *   resources/**、dist/**、coverage/**、target/**，以及任何 node_modules/ 目录；
+ *   另排除 sidecar/plugins/<pkg>/lib/**（esbuild 构建产物，与 dist/** 同性质；FREEZE §10.2
+ *   排除表未点名，W3-D 按「只计源码不计生成物」补列，见 size-budget.json note）。
  *
  * 行数口径（纯 Node，不依赖 tokei）：
- *   按 "\n" 分行；文件末尾的换行符不额外产生一行（等价于 `wc -l` + 末尾无换行的残行）。
+ *   按 "\n" 分行；文件末尾的换行符不额外产生一行（无末尾换行的残行计 1 行）。
  *   CRLF 的 "\r\n" 仍按一个 "\n" 计一行。
- *   注意：这是「物理行数」，与 tokei 的「代码行」口径不同（含空行/注释），
- *   两者会有差异；本脚本的预算以本脚本实测工作区数字为基线。
+ *   这是「物理行数」（含空行/注释），与 tokei 的「代码行」口径不同；预算以本脚本实测为准。
  *
  * 用法：
- *   node scripts/size-budget.mjs      // 打印读数；超预算 → exit 1，否则 exit 0
+ *   node scripts/size-budget.mjs               // 打印读数；超预算 → exit 1，否则 exit 0
+ *   node scripts/size-budget.mjs --print-json  // 按当前实测打印建议的 baseline JSON（给 gate-owner 收尾更新用）
  *
  * 也被 scripts/gate.mjs（size-budget 命令，并纳入 all）以 import 方式调用：
  *   const { ok, lines } = runSizeBudget(ROOT);
  *
  * 预算文件：scripts/size-budget.json
- *   { total: <总行数上限>, areas: { "<顶层分区>": <该分区行数上限>, ... } }
- *   - 分区规则：
- *       src/<二级目录>/...        → "src/<二级目录>"（src 根下散文件归 "src"）
- *       src-tauri/src/<二级目录>/... → "src-tauri/src/<二级目录>"（根下散文件归 "src-tauri/src"）
- *       scripts/...               → "scripts"
- *   - 配置里缺失的分区按 0 预算计（新分区必须先显式立预算）；
- *     配置里有但实测为 0 的分区照常显示（不会失败）。
+ *   { total: <总行数上限>, areas: { "<分区>": <该分区行数上限>, ... }, note: "..." }
+ *   分区规则：
+ *     src/<二级目录>/...                 → "src/<二级目录>"（src 根下散文件归 "src"）
+ *     src-tauri/src/<二级目录>/...       → "src-tauri/src/<二级目录>"（根下散文件归 "src-tauri/src"）
+ *     sidecar/plugins/<包目录>/...       → "sidecar/plugins/<包目录>"
+ *     scripts/...                       → "scripts"
+ *     kernel-tests/...                  → "kernel-tests"
+ *     tests/<一级子目录>/...             → "tests/<一级子目录>"（tests 根下散文件归 "tests"）
+ *   配置里缺失的分区按 0 预算计（新分区必须先显式立预算）；
+ *   配置里有但实测为 0 的分区照常显示（不会失败）。
+ *   棘轮：只按实测上调并在 note 写明理由；同一分区不得无理由净增。
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -37,21 +48,52 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG_REL = path.join("scripts", "size-budget.json");
 const TOP_N = 10;
 
-/** 需要统计的根目录 + 允许的扩展名 */
+/** 需要统计的根目录 + 允许的扩展名（null = 该目录下全部文件） */
 const ROOTS = [
   { dir: "src", exts: new Set([".ts", ".tsx", ".css", ".html"]) },
   { dir: path.join("src-tauri", "src"), exts: new Set([".rs"]) },
+  { dir: path.join("sidecar", "plugins"), exts: new Set([".ts", ".tsx", ".js", ".mjs", ".yml", ".json"]) },
   { dir: "scripts", exts: new Set([".mjs"]) },
+  { dir: "kernel-tests", exts: new Set([".mjs"]) },
+  { dir: "tests", exts: null },
 ];
 
-/** 按 "\n" 计物理行数：末尾换行不额外计行，无末尾换行的残行计 1 行。 */
-function countLines(text) {
-  if (text.length === 0) return 0;
-  let n = 0;
-  for (let i = 0; i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) n += 1;
+/** FREEZE §10.2 排除表：任何层级命中即跳过。 */
+const EXCLUDED_PREFIXES = [
+  "sidecar/vendor/",
+  "sidecar/node_modules/",
+  "resources/",
+  "dist/",
+  "coverage/",
+  "target/",
+  "src-tauri/resources/",
+  "src-tauri/target/",
+];
+const EXCLUDED_ROOT_DIRS = new Set(["resources", "dist", "coverage", "target"]);
+
+/** 是否在排除表内（relPosix 为仓库相对 POSIX 路径）。 */
+function isExcluded(relPosix) {
+  if (EXCLUDED_PREFIXES.some((p) => relPosix.startsWith(p))) return true;
+  // sidecar/plugins/<pkg>/lib/** = esbuild 构建产物（sidecar/build.mjs 生成，含 vendored 运行时；
+  // 与 dist/** 同理只计源码不计生成物；源码在 src/** 已计入）。W3-D 注明于 size-budget.json note。
+  if (/^sidecar\/plugins\/[^/]+\/lib\//.test(relPosix)) return true;
+  const segs = relPosix.split("/");
+  if (EXCLUDED_ROOT_DIRS.has(segs[0])) return true;
+  // 任何层级的 node_modules/ 目录（只检查目录段）
+  for (let i = 0; i < segs.length - 1; i++) {
+    if (segs[i] === "node_modules") return true;
   }
-  if (!text.endsWith("\n")) n += 1;
+  return false;
+}
+
+/** 按 "\n" 计物理行数（字节级；末尾换行不额外计行，无末尾换行的残行计 1 行）。 */
+function countLines(buf) {
+  if (buf.length === 0) return 0;
+  let n = 0;
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] === 10) n += 1;
+  }
+  if (buf[buf.length - 1] !== 10) n += 1;
   return n;
 }
 
@@ -71,10 +113,15 @@ function collectFiles(root, relDir, exts) {
     }
     for (const entry of entries) {
       const rel = path.join(cur, entry.name);
+      const relPosix = rel.split(path.sep).join("/");
       if (entry.isDirectory()) {
+        if (isExcluded(relPosix + "/")) continue;
         stack.push(rel);
-      } else if (entry.isFile() && exts.has(path.extname(entry.name).toLowerCase())) {
-        out.push(rel);
+      } else if (entry.isFile()) {
+        if (isExcluded(relPosix)) continue;
+        if (exts === null || exts.has(path.extname(entry.name).toLowerCase())) {
+          out.push(rel);
+        }
       }
     }
   }
@@ -85,7 +132,12 @@ function collectFiles(root, relDir, exts) {
 function areaOf(relPosix) {
   const parts = relPosix.split("/");
   if (parts[0] === "scripts") return "scripts";
+  if (parts[0] === "kernel-tests") return "kernel-tests";
+  if (parts[0] === "tests") return parts.length > 2 ? `tests/${parts[1]}` : "tests";
   if (parts[0] === "src") return parts.length > 2 ? `src/${parts[1]}` : "src";
+  if (parts[0] === "sidecar" && parts[1] === "plugins") {
+    return parts.length > 3 ? `sidecar/plugins/${parts[2]}` : "sidecar/plugins";
+  }
   if (parts[0] === "src-tauri" && parts[1] === "src") {
     return parts.length > 3 ? `src-tauri/src/${parts[2]}` : "src-tauri/src";
   }
@@ -112,14 +164,14 @@ export function measureSize(root = ROOT) {
   const files = [];
   for (const { dir, exts } of ROOTS) {
     for (const rel of collectFiles(root, dir, exts)) {
-      let text;
+      let buf;
       try {
-        text = readFileSync(path.join(root, rel), "utf8");
+        buf = readFileSync(path.join(root, rel));
       } catch {
         continue;
       }
       const relPosix = rel.split(path.sep).join("/");
-      files.push({ path: relPosix, area: areaOf(relPosix), lines: countLines(text) });
+      files.push({ path: relPosix, area: areaOf(relPosix), lines: countLines(buf) });
     }
   }
   const areas = new Map();
@@ -134,6 +186,9 @@ export function measureSize(root = ROOT) {
     .sort((a, b) => b.lines - a.lines || a.area.localeCompare(b.area));
   return { total, areas: areaRows, files, fileCount: files.length };
 }
+
+const SCOPE_LINE =
+  "口径：按 \\n 分行的物理行数，末尾换行不额外计行；范围 src/**/*.{ts,tsx,css,html} + src-tauri/src/**/*.rs + sidecar/plugins/**/*.{ts,tsx,js,mjs,yml,json} + scripts/**/*.mjs + kernel-tests/**/*.mjs + tests/**；排除 sidecar/vendor/**、sidecar/node_modules/**、resources/**、dist/**、coverage/**、target/**";
 
 /**
  * 运行代码量预算检查。
@@ -187,9 +242,7 @@ export function runSizeBudget(root = ROOT) {
     violations.unshift(`总计超预算 ${totalExcess} 行（实测 ${m.total} / 预算 ${cfg.total}）`);
   }
 
-  lines.push(
-    "[size-budget] 代码量预算（口径：按 \\n 分行的物理行数，末尾换行不额外计行；src/**/*.{ts,tsx,css,html} + src-tauri/src/**/*.rs + scripts/**/*.mjs）"
-  );
+  lines.push(`[size-budget] 代码量预算（0.6.0 · ${SCOPE_LINE}）`);
   lines.push(
     `  ${totalOk ? "ok  " : "OVER"}  ${"总计".padEnd(24)} 实测 ${String(m.total).padStart(8)} / 预算 ${String(
       cfg.total
@@ -198,6 +251,7 @@ export function runSizeBudget(root = ROOT) {
 
   lines.push("  分区分布（按行数降序）:");
   for (const r of [...areaRows].sort((a, b) => b.lines - a.lines || a.area.localeCompare(b.area))) {
+    if (r.lines === 0) continue;
     const ok = r.excess <= 0;
     const note = r.configured ? (ok ? "ok" : `超限 +${r.excess}`) : "未配置预算(按 0 计)";
     lines.push(
@@ -216,15 +270,16 @@ export function runSizeBudget(root = ROOT) {
     lines.push("[size-budget] ✗ 超预算明细:");
     if (!totalOk) lines.push(`    · 总计 超 ${totalExcess} 行（实测 ${m.total} / 预算 ${cfg.total}）`);
     for (const o of overBudgetAreas) {
+      if (o.actual === 0 && !o.configured) continue;
       lines.push(`    · 分区 ${o.area} 超 ${o.excess} 行（实测 ${o.actual} / 预算 ${o.budget}）`);
     }
-    lines.push("  请削减对应区域代码，或在 scripts/size-budget.json 中说明理由并显式上调预算。");
+    lines.push("  请削减对应区域代码，或在 scripts/size-budget.json 的 note 中说明理由并显式上调预算。");
   } else {
     lines.push("[size-budget] 全部通过");
   }
 
   return {
-    ok: totalOk && overBudgetAreas.length === 0,
+    ok: totalOk && overBudgetAreas.every((o) => o.actual === 0 && !o.configured),
     lines,
     measured: {
       total: m.total,
@@ -235,12 +290,31 @@ export function runSizeBudget(root = ROOT) {
   };
 }
 
+/** --print-json：按当前实测输出建议的 baseline（只含实测 > 0 的分区）。 */
+function printSuggestedBaseline() {
+  const m = measureSize(ROOT);
+  const areas = {};
+  for (const a of m.areas) areas[a.area] = a.lines;
+  const out = {
+    measuredAt: new Date().toISOString().slice(0, 10),
+    measuredTotal: m.total,
+    measuredFiles: m.fileCount,
+    total: m.total,
+    areas,
+  };
+  console.log(JSON.stringify(out, null, 2));
+}
+
 const isMain =
   typeof process.argv[1] === "string" &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isMain) {
-  const { ok, lines } = runSizeBudget();
-  for (const line of lines) console.log(line);
-  process.exit(ok ? 0 : 1);
+  if (process.argv.includes("--print-json")) {
+    printSuggestedBaseline();
+  } else {
+    const { ok, lines } = runSizeBudget();
+    for (const line of lines) console.log(line);
+    process.exit(ok ? 0 : 1);
+  }
 }

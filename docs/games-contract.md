@@ -5,6 +5,8 @@
 > 前置契约：`docs/plugin-runtime-contract.md`（`games` 为第 19 个内置面板插件）、`docs/category-shell-contract.md`（归 娱乐 / top=entertain）
 > 现状侦察：`D:/AgentSandbox/my-chat-big-update/recon-R4-A.txt`
 > 状态：**已冻结**（模块路径、类型、localStorage 键、设置键、i18n key、面板注册、窗口权限以此为准；实现中必须改的先改本文再改代码）
+>
+> **W10 路径注（2027-01-01，gate-owner 文档收口；RUN W7-B 共享裁决 / 0.6.0 实装）**：本契约写于 0.5.0 时代，文中所有 `<app_data>/games/<id>/`（§0、§2、§3、§6、§9）在 0.6.0 实装为 **`<v6>/files/games/<id>/`**（即 `%APPDATA%\com.my-chat\v6\files\games\<id>\`；经 `host:fs:appdata/games`，`PanelHostApi["fs"]` 指向 `v6\files\games` 子树——见 `src/games/user-games.ts` 头注、`src/games/store.ts`）；用户游戏导出写入 **`<v6>/files/exports/<id>.mychat-game`**（`exportGame`，`v6\files\exports`）；`.mychat-game` 导入落 `v6/files/games/<id>/`。0.6.0 不再由 `main.rs` setup 预建旧 `app_data/games` 目录（`host:fs:appdata/games` 在需要时 mkdir；两种模式均可写）。下文原文不重写，路径一律按本注读作 `<v6>/files/{games,exports}`。
 
 ---
 

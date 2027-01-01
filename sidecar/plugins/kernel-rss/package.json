@@ -1,0 +1,42 @@
+{
+  "name": "@mychat/kernel-rss",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-rss` — Remote namespace `rss` (00-FREEZE §5.2 #24): RSS/Atom feed CRUD + bounded fetch (ETag/Last-Modified, fast-xml-parser), rolling retention, read/star/readLater/labels, Readability full-text extraction, digests (auxiliary-model or deterministic), OPML import/export, HTML sanitizer (script/iframe/event-handler/javascript: stripped), rss.items.fetched event and agent tools rss_list_feeds/rss_search/rss_read_item.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "@mozilla/readability": "^0.6.0",
+    "fast-xml-parser": "^5.12.2",
+    "linkedom": "^0.18.15",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "kernel": {
+      "namespaces": [
+        "rss"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-D",
+      "wave": "W6-D"
+    }
+  }
+}

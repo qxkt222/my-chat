@@ -1,13 +1,23 @@
-// lib/websearch/summary.ts — 聚合搜索结果的 AI 摘要（契约 §2.4）
+// lib/websearch/summary.ts — 聚合搜索结果的 AI 摘要（契约 §2.4；W7-C 接线到内核）
 //
 // - buildSummaryPrompt：纯函数；取前 8 条，snippet 截 300 字，userContent 总长 ≤6000 字
-// - summarizeSearchResults：复用 lib/summarize 的 runSummarize（label = "search-summary"）
-//   只有 complete === true 且摘要非空才 ok（半截流不当作成功）。
+// - summarizeSearchResults：经内核辅助模型做一次性摘要。0.6.0 的 `searchWeb` ns（W5-F）没有专用摘要方法，
+//   这里调用 `notes/aiAction {action:'summarize', contentMd, instruction, apply:false}`——它由
+//   `@mychat/kernel-notes` 用 DSH ctx.llm + 辅助模型槽（auxiliary.notes → auto-review → translation →
+//   defaults.primary）做单次调用并原样返回 {text}（docs/kernel-namespaces.md §notes）。不写回任何笔记。
+//   若后续内核提供 `searchWeb/summarize`，只需改 SUMMARY_RPC 两行。
+//   只有摘要非空才 ok；失败返回 {ok:false, text, error}（永不抛错，由面板呈现）。
 
-import type { ModelConfigSource } from "@/lib/model-config";
-import { toModelConfig } from "@/lib/model-config";
-import { runSummarize } from "@/lib/summarize";
-import { t } from "@/lib/i18n";
+import type { JsonObject, JsonValue } from "@/kernel/types";
+
+/** 结构化 RPC 面（KernelClient 满足；测试用假 client 只需 rpc）。 */
+export interface SummaryRpc {
+  rpc<T = JsonValue>(ns: string, method: string, args?: JsonObject): Promise<T>;
+}
+
+/** 0.6.0 摘要走的辅助模型入口（见文件头注释）。 */
+export const SUMMARY_RPC_NS = "notes";
+export const SUMMARY_RPC_METHOD = "aiAction";
 
 export interface SummaryResultItem {
   title: string;
@@ -24,6 +34,8 @@ export interface SummaryOutcome {
   ok: boolean;
   text: string;
   error?: string;
+  /** 内核错误码（如 notes/llm-unavailable），存在时便于面板区分"未配置模型"。 */
+  code?: string;
 }
 
 export const SUMMARY_MAX_RESULTS = 8;
@@ -91,25 +103,52 @@ export function buildSummaryPrompt(
   };
 }
 
+function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  return String(err);
+}
+
+function errorCode(err: unknown): string | undefined {
+  if (typeof err === "object" && err !== null && "code" in err) {
+    const code = (err as { code?: unknown }).code;
+    if (typeof code === "string" && code !== "") return code;
+  }
+  return undefined;
+}
+
 /**
- * 用当前对话模型总结搜索结果。永不抛错由上层再接一层；返回 ok/text/error。
+ * 用辅助模型总结搜索结果。永不抛错：返回 {ok, text, error?, code?}。
+ * 内核调用失败 → {ok:false, error: 内核错误文案}；返回文本为空 → {ok:false, error: ""}（面板用本地化兜底）。
  */
 export async function summarizeSearchResults(
+  rpc: SummaryRpc,
   query: string,
-  results: readonly SummaryResultItem[],
-  model: ModelConfigSource
+  results: readonly SummaryResultItem[]
 ): Promise<SummaryOutcome> {
   const { systemPrompt, userContent } = buildSummaryPrompt(query, results);
-  const res = await runSummarize({
-    model: toModelConfig(model),
-    systemPrompt,
-    userContent,
-    label: "search-summary",
-    temperature: 0.3,
-  });
-  const text = res.summary.trim();
-  if (res.complete && text) {
-    return { ok: true, text };
+  if (results.length === 0) {
+    return { ok: false, text: "", error: "" };
   }
-  return { ok: false, text, error: t("search.error.summaryFailed") };
+  const request: JsonObject = {
+    action: "summarize",
+    contentMd: userContent,
+    instruction: systemPrompt,
+    apply: false,
+  };
+  let raw: JsonValue;
+  try {
+    raw = await rpc.rpc<JsonValue>(SUMMARY_RPC_NS, SUMMARY_RPC_METHOD, { request });
+  } catch (err) {
+    const outcome: SummaryOutcome = { ok: false, text: "", error: errorMessage(err) };
+    const code = errorCode(err);
+    if (code !== undefined) outcome.code = code;
+    return outcome;
+  }
+  const text =
+    typeof raw === "object" && raw !== null && !Array.isArray(raw) && typeof raw.text === "string"
+      ? raw.text.trim()
+      : "";
+  if (text !== "") return { ok: true, text };
+  return { ok: false, text: "", error: "" };
 }

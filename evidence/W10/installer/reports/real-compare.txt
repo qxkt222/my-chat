@@ -1,0 +1,13 @@
+appdata_com_my_chat UNCHANGED | exists=true rootMtime=2026-12-31T17:55:20.009Z meta=4ffc83f9ae6c content=8c7ad62c3e2e
+appdata_com_my_chat_app UNCHANGED | exists=false rootMtime=- meta= content=
+localappdata_com_my_chat UNCHANGED | exists=false rootMtime=- meta= content=
+localappdata_com_my_chat_app UNCHANGED | exists=true rootMtime=2026-07-20T13:10:45.692Z meta=da42b9aed282 content=4be721b7a1ff
+localappdata_My_Chat UNCHANGED | exists=false rootMtime=- meta= content=
+dot_dsh UNCHANGED | exists=true rootMtime=2026-12-31T08:57:20.559Z meta=ca877a7bc96d content=e8f7a846d4be
+dot_agents UNCHANGED | exists=true rootMtime=2026-08-18T11:42:04.094Z meta=0a3611e4cc12 content=e3b0c44298fc
+ALL_UNCHANGED=true
+False
+False
+False
+False
+False

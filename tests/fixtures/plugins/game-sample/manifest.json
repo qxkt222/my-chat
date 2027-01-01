@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-dodge",
+  "name": "Fixture Dodge",
+  "description": "合成 .mychat-game 夹具：点击计数小游戏",
+  "category": "casual",
+  "controls": { "left": ["ArrowLeft", "a"], "right": ["ArrowRight", "d"] },
+  "hasScore": true,
+  "hasSave": true,
+  "entry": "game.js"
+}

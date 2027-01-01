@@ -1,0 +1,31 @@
+import z from "@deepseek-ai/schemastery";
+//#region lib/types/index.js
+/**
+* The in-process SPAWN subagent backend: registers a {@link SubagentProvider} on
+* `ctx.subagents` that runs each child as a fresh child {@link Agent} on the same cordis
+* context (its own session, own system prompt, zero parent context). The cheapest transport,
+* reusing the agent factory's quiescent teardown.
+* @module @deepseek-ai/dsh-subagent-spawn-in-process
+*/
+const name = "subagent-spawn-in-process";
+const inject = ["subagents"];
+const Config = z.object({ providerName: z.string().default("spawn") });
+/** A fresh child can select its own preset and override the parent model route. */
+var SpawnInProcessProvider = class {
+	name;
+	capabilities = {
+		agentOptions: true,
+		agentPreset: true,
+		depthLimit: true
+	};
+	inheritsParentContext = false;
+	continuable = true;
+	constructor(name) {
+		this.name = name;
+	}
+};
+function apply(ctx, config) {
+	ctx.subagents.registerProvider(new SpawnInProcessProvider(config.providerName));
+}
+//#endregion
+export { Config, apply, inject, name };

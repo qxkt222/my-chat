@@ -1,0 +1,39 @@
+{
+  "name": "@mychat/kernel-scripts",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-scripts` — Remote namespace `scripts`: user JS macros in a restricted worker_threads sandbox (5 hooks, ctx API, 2s/10s timeout, 64MB heap, 256KB storage, 8KB context, 64KB output, 200-entry log ring, permission audit) over the mychat_scripts / mychat_script_storage / mychat_script_logs domains (00-FREEZE FC-08 / FR-SCRIPT-1; owner W6-A).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "kernel": {
+      "namespaces": [
+        "scripts"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-A",
+      "wave": "W6-A"
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "tool": "W10-C perf10k",
+  "startedAt": "2027-01-01T12:32:47.889Z",
+  "host": {
+    "cpus": 16,
+    "cpuModel": "AMD Ryzen 7 5800H with Radeon Graphics         ",
+    "totalMemMB": 32155,
+    "freeMemMB": 13819
+  },
+  "harness": {
+    "exe": "D:\\1233344\\二\\my-chat\\src-tauri\\target\\debug\\deps\\my_chat_lib-45bb72d040a7ac93.exe",
+    "exeSha256": "cf68e9e57b8e2f39a73cad65829420791edc0e50e250005a9bd809210497c691",
+    "exeMtime": "2027-01-01T12:30:17.606Z"
+  },
+  "kernelPinned": {
+    "nodeSha256": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+    "cliSha256": "4114e31cbe52f66f12c9c6ee51cb0dfb9f0306670d5aa319dc752f835e9059d1",
+    "appFiles": 9641
+  },
+  "loadBefore": {
+    "text": [
+      "node=6 wsMB=300"
+    ],
+    "freeMemMB": 13292
+  },
+  "fixture": {
+    "conversations": 200,
+    "messages": 10000,
+    "sledSourceBytes": 4527701
+  },
+  "wallMs": 38448,
+  "memory": {
+    "harnessPeakSampledBytes": 45731840,
+    "harnessPeakAfterExitBytes": 0,
+    "treePeakSampledBytes": 214073344,
+    "samples": 131,
+    "harnessExit": null,
+    "note": "tree = Rust harness + node.exe migrate child (Win32_Process WorkingSetSize sampled every ~100 ms + CIM latency); harness-only peak excludes the CLI child",
+    "harnessPeakSampledMB": 43.6,
+    "harnessPeakAfterExitMB": 0,
+    "treePeakSampledMB": 204.2
+  },
+  "loadAfter": {
+    "text": [
+      "Cherry Studio#28136 wsMB=1315",
+      "Cherry Studio#31944 wsMB=953",
+      "handy#28352 wsMB=856",
+      "vmmemWSL#3792 wsMB=766",
+      "msedge#38672 wsMB=394"
+    ]
+  },
+  "harnessOk": true,
+  "harnessError": null,
+  "state": {
+    "v": 1,
+    "phase": "complete",
+    "runId": "147787e3-7107-4361-bffd-e163cf3b5e59"
+  },
+  "report": {
+    "status": "complete",
+    "checks": {
+      "d1": {
+        "entities": 32,
+        "ok": true,
+        "overAccounted": 0,
+        "unaccounted": 0
+      },
+      "d2": {
+        "checked": 20421,
+        "failed": 0,
+        "ok": true
+      },
+      "d3": {
+        "copied": 0,
+        "mismatches": 0,
+        "ok": true,
+        "okCount": 0,
+        "rewritten": 0
+      },
+      "d4": {
+        "failed": 0,
+        "ok": true,
+        "sessions": 200
+      },
+      "d5": {
+        "checked": 0,
+        "entries": 0,
+        "leaks": 0,
+        "locked": 0,
+        "mismatches": 0,
+        "ok": true,
+        "patternHits": 0,
+        "plaintextHits": 0
+      },
+      "d6": {
+        "ok": true
+      }
+    },
+    "secrets": {
+      "entries": 0,
+      "locked": 0,
+      "plaintextLeaks": 0
+    },
+    "files": {
+      "copied": 0,
+      "manifestEntries": 0,
+      "mismatches": 0,
+      "rewritten": 0,
+      "verified": 0
+    },
+    "entityTotals": {
+      "entities": 32,
+      "src": 20421,
+      "dst": 20421,
+      "raw": 0,
+      "dropped": 0
+    },
+    "entityTable": "  raw                      src=10206 dst=10206 raw=0 drop=0 skip=0 rtOk=10206 rtFail=0 unacc=0\n  settings                 src=2 dst=2 raw=0 drop=0 skip=0 rtOk=2 rtFail=0 unacc=0\n  models                   src=1 dst=1 raw=0 drop=0 skip=0 rtOk=1 rtFail=0 unacc=0\n  adapters                 src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  skills                   src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  memories                 src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  knowledge_bases          src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  knowledge_files          src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  knowledge_disk           src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  knowledge_chunks         src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  mcp_servers              src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  mcp_permissions          src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  mcp_grants               src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  mcp_audit                src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  mcp_lite_tools           src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  teams                    src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  team_messages            src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  draw_history             src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  games                    src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  plugins                  src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  plugins_legacy_v1        src=8 dst=8 raw=0 drop=0 skip=0 rtOk=8 rtFail=0 unacc=0\n  plugins_kv               src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  prefs                    src=2 dst=2 raw=0 drop=0 skip=0 rtOk=2 rtFail=0 unacc=0\n  personas                 src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  tavern                   src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  tavern_messages          src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  simulation               src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  sim_messages             src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  conversations            src=200 dst=200 raw=0 drop=0 skip=0 rtOk=200 rtFail=0 unacc=0\n  messages                 src=10000 dst=10000 raw=0 drop=0 skip=0 rtOk=10000 rtFail=0 unacc=0\n  files                    src=0 dst=0 raw=0 drop=0 skip=0 rtOk=0 rtFail=0 unacc=0\n  localstorage             src=2 dst=2 raw=0 drop=0 skip=0 rtOk=2 rtFail=0 unacc=0",
+    "rawRow": [
+      {
+        "dropped": 0,
+        "dstCount": 10206,
+        "entity": "raw",
+        "failures": [],
+        "rawArchived": 0,
+        "roundtripFail": 0,
+        "roundtripOk": 10206,
+        "skipped": 0,
+        "srcCount": 10206,
+        "unaccounted": 0
+      },
+      {
+        "dropped": 0,
+        "dstCount": 0,
+        "entity": "draw_history",
+        "failures": [],
+        "rawArchived": 0,
+        "roundtripFail": 0,
+        "roundtripOk": 0,
+        "skipped": 0,
+        "srcCount": 0,
+        "unaccounted": 0
+      },
+      {
+        "dropped": 0,
+        "dstCount": 8,
+        "entity": "plugins_legacy_v1",
+        "failures": [],
+        "rawArchived": 0,
+        "roundtripFail": 0,
+        "roundtripOk": 8,
+        "skipped": 0,
+        "srcCount": 8,
+        "unaccounted": 0
+      }
+    ]
+  },
+  "verdict": {
+    "complete": true,
+    "allD": true
+  },
+  "finishedAt": "2027-01-01T12:33:43.270Z"
+}

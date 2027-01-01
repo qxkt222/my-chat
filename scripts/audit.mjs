@@ -1,63 +1,149 @@
 #!/usr/bin/env node
 /**
- * scripts/audit.mjs — my-chat 功能完整性审计
+ * scripts/audit.mjs — my-chat 0.6.0 契约静态对账（00-FREEZE §8.3 / §10.2 的 contract 步）
  *
  * ══════════════════════════════════════════════════════════════════════
- * 为什么需要这个脚本
+ * 为什么存在
  * ══════════════════════════════════════════════════════════════════════
- * gate.mjs 全是「编译器/测试能不能过」。但本应用有四处断裂是编译器
- * 抓不到的，改功能时最容易在这里悄悄坏掉：
+ * 编译器抓不到的断裂，改功能时最容易悄悄坏掉：
+ *   1. 前端经 src/host / src/kernel 的静态命令表 invoke("<name>")，Rust
+ *      generate_handler! 里改名/漏登记 —— 前端照常编译，运行时才炸。
+ *   2. Rust 注册了命令但前端从不引用（孤儿命令）。
+ *   3. 内核线协议：src/kernel/remote/registry.ts 声明的 (ns, method, args[])
+ *      与 kernel-tests/w3-protocol-args.test.mjs 里真实发出的参数名对不上
+ *      —— 编译能过，RPC 运行时 invalid arguments。
+ *   3b. 前端 RPC 实参形状：src 下 .ts/.tsx 里 kernel.rpc/stream(ns, method, {...}) 的第三参
+ *      顶层键与 docs/kernel-namespaces.md 方法表的 wire args 对不上
+ *      —— 内核 typert 校验返回 gateway/arguments-invalid（W7 验收 P0-1）。
+ *   4. t("ns.key") 引用了未定义的 i18n key，UI 直接把 key 显示给用户。
  *
- *   1. 前端 invoke("xxx") 是字符串，Rust generate_handler! 改名后
- *      前端编译照样过、测试不覆盖就没人发现，运行时才炸。
- *   2. t("a.b") 缺 key 不报错，UI 直接把 "a.b" 显示给用户。
- *   3. dbGetSetting/dbSaveSetting 的键写错一个字，配置就永远读默认值。
- *   4. 新增模块忘了配测试，行为回归无人兜底。
- *
- * 本脚本对这四处做静态对账，外加可选的运行时产物检查与门禁汇总。
- *
- * ══════════════════════════════════════════════════════════════════════
- * 它能证明什么、不能证明什么
- * ══════════════════════════════════════════════════════════════════════
- * 能证明：接线没断（命令名、文案 key、设置键、测试文件都在）。
- * 不能证明：功能真的能用。参数键名对不上、逻辑写错、服务起不来，
- * 静态分析看不见 —— 那要靠 gate.mjs 的测试和真机冒烟。
- * 所以本脚本的定位是「回归防线的前置探针」，不是测试的替代品。
+ * 本脚本只做静态对账：能证明「接线没断」，不能证明「功能能用」。
  *
  * 用法:
- *   node scripts/audit.mjs               静态对账（默认，<2s）
- *   node scripts/audit.mjs --smoke       加查运行时产物是否就位
- *   node scripts/audit.mjs --runtime     加查内置二进制能否真的启动（缺 DLL 会红）
- *   node scripts/audit.mjs --gates       加跑 gate.mjs 八项门禁（慢）
- *   node scripts/audit.mjs --strict      警告也当失败
- *   node scripts/audit.mjs --json        机读输出
+ *   node scripts/audit.mjs            静态对账（<2s）
+ *   node scripts/audit.mjs --strict   警告也当失败
+ *   node scripts/audit.mjs --json     机读输出
+ *   （--smoke / --runtime / --gates 为旧 audit:full 兼容参数，已废弃，仅提示）
  *
  * 退出码: 0 通过；1 有 error（或 --strict 下有 warn）；2 脚本自身异常。
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** 项目根：由脚本自身位置推导，与调用时 cwd 无关 */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** 跳过的大目录，避免把 node_modules 扫进来 */
+/** 跳过的大目录 */
 const SKIP_DIRS = new Set(["node_modules", "target", "dist", "coverage", ".git"]);
 
 const ARGS = new Set(process.argv.slice(2));
 const OPT = {
-  smoke: ARGS.has("--smoke"),
-  runtime: ARGS.has("--runtime"),
-  gates: ARGS.has("--gates"),
   strict: ARGS.has("--strict"),
   json: ARGS.has("--json"),
 };
 
-// ── 基础工具 ──────────────────────────────────────────────
+// ── 00-FREEZE §8 命令终稿（frozen）──────────────────────────────
+/** §8.1 保留的旧命令 40 条（Rust #[command] 名不变）。 */
+const EXPECTED_RETAINED = [
+  // 根 fs/app 7
+  "get_app_dir",
+  "restart_app",
+  "read_file",
+  "write_file",
+  "delete_item",
+  "list_dir",
+  "create_dir",
+  // card_io 2
+  "read_file_bytes",
+  "write_file_bytes",
+  // docs 3
+  "pick_file",
+  "extract_document_text",
+  "ocr_image",
+  // backup 7
+  "create_backup",
+  "list_backups",
+  "restore_backup",
+  "delete_backup",
+  "webdav_upload",
+  "webdav_list",
+  "webdav_download",
+  // llama 3
+  "llama_start",
+  "llama_stop",
+  "llama_status",
+  // sdcpp 3
+  "sd_start",
+  "sd_stop",
+  "sd_status",
+  // runtime 1
+  "bundled_runtimes",
+  // whisper 4
+  "whisper_status",
+  "whisper_download_model",
+  "whisper_transcribe",
+  "whisper_cancel",
+  // ops 10
+  "get_app_version",
+  "check_update",
+  "download_update",
+  "launch_installer",
+  "apply_incremental_update",
+  "bundle_breakdown",
+  "read_log_tail",
+  "components_status",
+  "install_component",
+  "ensure_ocr_data",
+];
+/**
+ * §8.3 新增命令（表内实际列出 26 条：kernel 3 + secrets 4 + fs 扩展 4 + window 3 +
+ * notify 1 + clipboard 3 + voice 1 + migration 7）。FREEZE 标题写「27 条」是合计笔误
+ * （40+84+27=151 也对不上 124）；W3-B 按表内 26 个名字登记，40+26=66 条。
+ */
+const EXPECTED_NEW = [
+  // kernel 3
+  "kernel_info",
+  "kernel_restart",
+  "kernel_log_tail",
+  // secrets 4
+  "secrets_set",
+  "secrets_unset",
+  "secrets_list_ids",
+  "secrets_describe",
+  // fs 扩展 4
+  "host_fs_stat",
+  "host_fs_rename",
+  "host_fs_read_bytes",
+  "host_fs_write_bytes",
+  // window 3
+  "host_window_open_secondary",
+  "host_window_set_always_on_top",
+  "host_window_set_mini_mode",
+  // notify 1
+  "host_notify_send",
+  // clipboard 3
+  "host_clipboard_read_text",
+  "host_clipboard_write_text",
+  "host_clipboard_read_image",
+  // voice 1
+  "host_tts_speak",
+  // migration 7
+  "v6_preflight",
+  "v6_dump_sled",
+  "v6_collect_files",
+  "v6_register_ls",
+  "v6_run",
+  "v6_verify",
+  "v6_rollback",
+];
+const EXPECTED_COMMANDS = new Set([...EXPECTED_RETAINED, ...EXPECTED_NEW]);
 
-/** 递归收集文件；pred 收到绝对路径 */
+/** 前端不参与对账的目录（待接线旧壳遗留 / 测试基建）。 */
+const FRONTEND_SKIP_PREFIXES = ["src/games/", "src/test/"];
+
+// ── 基础工具 ──────────────────────────────────────────────
 function walk(dir, pred, out = []) {
   if (!existsSync(dir)) return out;
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -69,14 +155,12 @@ function walk(dir, pred, out = []) {
   return out;
 }
 
-/** 读文件内容，按绝对路径缓存（同一文件多处扫描只读一次） */
 const readCache = new Map();
 function read(abs) {
   if (!readCache.has(abs)) readCache.set(abs, readFileSync(abs, "utf8"));
   return readCache.get(abs);
 }
 
-/** 相对项目根的展示路径 */
 function rel(abs) {
   return path.relative(ROOT, abs).split(path.sep).join("/");
 }
@@ -84,69 +168,174 @@ function rel(abs) {
 const isTestFile = (p) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(p);
 const isSourceTs = (p) => /\.(ts|tsx)$/.test(p) && !isTestFile(p);
 
-// ── 结果收集 ──────────────────────────────────────────────
+function brief(list, n = 12) {
+  if (list.length <= n) return list.slice();
+  return [...list.slice(0, n), `…共 ${list.length} 项`];
+}
 
-/** @type {{title: string, lines: {level: "ok"|"info"|"warn"|"error", text: string, detail?: string[]}[]}[]} */
+/** 去掉 JS/TS 的 // 与 /* *\/ 注释（粗暴版：用于不含字符串字面量的结构区）。 */
+function stripCComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+}
+
+/** 去掉 Rust 的 // 与 /* *\/ 注释（用于 generate_handler! 结构区）。 */
+function stripRustComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+/**
+ * 从 text[start]（必须是 openChar）开始做括号配对（跳过字符串字面量），返回闭括号下标；找不到返回 -1。
+ */
+function matchBracket(text, start, openChar = "[", closeChar = "]") {
+  let depth = 0;
+  let quote = null;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === "\\") {
+        i++;
+        continue;
+      }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      quote = c;
+      continue;
+    }
+    if (c === openChar) depth++;
+    else if (c === closeChar) {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** 把数组字面量 [ ... ] 的 body 切成顶层 `{...}` 对象文本列表。 */
+function topLevelObjects(body) {
+  const out = [];
+  let i = 0;
+  while (i < body.length) {
+    const c = body[i];
+    if (c === "{") {
+      const end = matchBracket(body, i, "{", "}");
+      if (end < 0) break;
+      out.push(body.slice(i, end + 1));
+      i = end + 1;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      // 跳过字符串，避免把字符串里的 { 当对象
+      for (i++; i < body.length; i++) {
+        if (body[i] === "\\") i++;
+        else if (body[i] === c) break;
+      }
+    }
+    i++;
+  }
+  return out;
+}
+
+/** 从对象文本里取 `key: "str"`。 */
+function pickString(objText, keys) {
+  for (const k of keys) {
+    const re = new RegExp(`(?:^|[,{\\s])${k}\\s*:\\s*["'\`]([^"'\`]+)["'\`]`);
+    const m = objText.match(re);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/** 从对象文本里取 `key: ["a", "b"]` → ["a","b"]。 */
+function pickStringArray(objText, keys) {
+  for (const k of keys) {
+    const re = new RegExp(`(?:^|[,{\\s])${k}\\s*:\\s*\\[([^\\]]*)\\]`);
+    const m = objText.match(re);
+    if (m) {
+      const arr = [];
+      const reStr = /["'`]([^"'`]*)["'`]/g;
+      let sm;
+      while ((sm = reStr.exec(m[1])) !== null) arr.push(sm[1]);
+      return arr;
+    }
+  }
+  return null;
+}
+
+// ── 结果收集 ──────────────────────────────────────────────
 const SECTIONS = [];
 let current = null;
-
 function section(title) {
   current = { title, lines: [] };
   SECTIONS.push(current);
   return current;
 }
-
 function push(level, text, detail) {
   current.lines.push({ level, text, detail });
 }
-
-/** 小工具：把一组项显示成「首个 + 等 N 个」 */
-function brief(list, n = 8) {
-  if (list.length <= n) return list.slice();
-  return [...list.slice(0, n), `…共 ${list.length} 项`];
+const failures = [];
+function check(ok, label, detail) {
+  if (ok) push("ok", label);
+  else {
+    push("error", `${label}${detail ? ` — ${detail}` : ""}`);
+    failures.push(label);
+  }
 }
 
 // ══════════════════════════════════════════════════════════
-// 1. 前后端命令契约
+// 1. Rust 命令注册表 + 签名
 // ══════════════════════════════════════════════════════════
 
-/** 从 main.rs 的 generate_handler![...] 抽出注册的命令名 */
-function rustCommands() {
-  const abs = path.join(ROOT, "src-tauri", "src", "main.rs");
-  const src = read(abs);
-  const m = src.match(/generate_handler!\s*\[([\s\S]*?)\n\s*\]\)/);
-  if (!m) throw new Error("main.rs 里找不到 generate_handler![ ... ]) 块，注册方式可能改了");
-  // 去掉行注释后按逗号分割；命令列表里不会有字符串字面量，安全
-  const body = m[1].replace(/\/\/[^\n]*/g, "");
-  const names = body
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => s.split("::").pop().trim())
-    .filter((s) => /^[a-z_][a-z0-9_]*$/.test(s));
-  return new Set(names);
+/** 扫 src-tauri/src/**\/*.rs 的 generate_handler![...]，返回 { names:Set, file, list }。 */
+function rustRegisteredCommands() {
+  const dir = path.join(ROOT, "src-tauri", "src");
+  const files = walk(dir, (p) => p.endsWith(".rs"));
+  const names = new Set();
+  let file = null;
+  let blocks = 0;
+  for (const f of files) {
+    const src = stripRustComments(read(f));
+    let from = 0;
+    for (;;) {
+      const idx = src.indexOf("generate_handler!", from);
+      if (idx < 0) break;
+      const open = src.indexOf("[", idx);
+      if (open < 0) break;
+      const end = matchBracket(src, open, "[", "]");
+      if (end < 0) break;
+      blocks++;
+      file = file ?? rel(f);
+      for (const raw of src.slice(open + 1, end).split(",")) {
+        let s = raw.trim();
+        if (!s) continue;
+        s = s.split(/\s+as\s+/)[0].trim(); // 别名 `module::f as g` → 取原名（Tauri 不支持别名，防御）
+        const name = s.split("::").pop().trim();
+        if (/^[a-z_][a-z0-9_]*$/.test(name)) names.add(name);
+      }
+      from = end + 1;
+    }
+  }
+  return { names, file, blocks };
 }
 
-// ── 命令签名参数（Rust 侧）─────────────────────────────────
+/** Tauri 自动注入、前端不需要传的参数类型。 */
+const INJECTED_TYPE_RE = [
+  /AppHandle/,
+  /State\s*</,
+  /\bWindow\b/,
+  /WebviewWindow/,
+  /\bApp\s*</,
+  /CommandScope/,
+  /\bChannel\s*</,
+  /\bRequest\s*</,
+];
 
-/**
- * Tauri 自动注入、前端不需要传的参数类型。
- * 用子串匹配而不是前缀：实际写法有 `AppHandle`、`tauri::AppHandle`、`State<'_, T>` 三种。
- */
-const INJECTED_TYPE_RE = [/AppHandle/, /State\s*</, /\bWindow\b/, /WebviewWindow/, /\bApp\s*</];
-
-/** snake_case → camelCase（Tauri 2 默认的前端参数命名） */
 function toCamel(s) {
   return s.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 }
 
-/**
- * 按顶层逗号切分参数列表，括号/尖括号/引号内的逗号不切。
- *
- * `quoteChars` 必须按语言给：Rust 的生命周期 `'_` / `'a` 用单引号，
- * 把它当字符串引号会让后面的参数全被吞进同一段（踩过：llama_start 的
- * `state: State<'_, LlamaState>` 吃掉了 `cfg: LlamaConfig`）。
- */
+/** 按顶层逗号切分参数列表（括号/尖括号/引号内不切；Rust 生命周期 'a 不当作引号）。 */
 function splitTopLevel(text, sep = ",", quoteChars = "\"'`") {
   const out = [];
   let depth = 0;
@@ -177,24 +366,27 @@ function splitTopLevel(text, sep = ",", quoteChars = "\"'`") {
   return out;
 }
 
-/** 扫 src-tauri 下所有 #[tauri::command]，返回 Map<命令名, 前端应传的参数名[]> */
+/** 扫 #[tauri::command] fn 签名 → Map<命令名, 前端应传的参数名[]（camelCase）>。 */
 function rustCommandSignatures() {
   const files = walk(path.join(ROOT, "src-tauri", "src"), (p) => p.endsWith(".rs"));
   const sigs = new Map();
-  // #[tauri::command] 与 fn 之间可能有其他属性（如 #[allow(...)]）
-  const RE = /#\[tauri::command\][\s\S]{0,200}?\bfn\s+([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\)\s*->/g;
+  const RE =
+    /#\[(?:tauri::)?command(?:\s*\(([^)]*)\))?\][\s\S]{0,240}?\bfn\s+([a-z_][a-z0-9_]*)\s*(?:<[^>]*>)?\s*\(([\s\S]*?)\)\s*(?:->|where|\{)/g;
   for (const f of files) {
     for (const m of read(f).matchAll(RE)) {
-      const name = m[1];
-      const params = splitTopLevel(m[2], ",", '"')
+      const attr = m[1] ?? "";
+      const name = m[2];
+      const snakeRename = /rename_all\s*=\s*"snake_case"/.test(attr);
+      const params = splitTopLevel(m[3], ",", '"')
         .map((p) => p.trim())
         .filter(Boolean)
         .map((p) => {
-          const mm = p.match(/^([a-z_][a-z0-9_]*)\s*:\s*([\s\S]*)$/);
+          const mm = p.match(/^(?:mut\s+)?([a-z_][a-z0-9_]*)\s*:\s*([\s\S]*)$/);
           if (!mm) return null;
           const [, pname, ptype] = mm;
           if (INJECTED_TYPE_RE.some((re) => re.test(ptype))) return null;
-          return toCamel(pname);
+          if (/^(?:tauri::)?ipc::(?:Channel|Request)/.test(ptype.trim())) return null;
+          return snakeRename ? pname : toCamel(pname);
         })
         .filter(Boolean);
       sigs.set(name, params);
@@ -203,618 +395,1013 @@ function rustCommandSignatures() {
   return sigs;
 }
 
-/** 提取一个对象字面量文本里的顶层 key（不含最外层花括号） */
-function topLevelKeys(objText) {
-  const entries = splitTopLevel(objText);
-  const keys = [];
-  let spread = false;
-  for (const raw of entries) {
-    const e = raw.trim();
-    if (!e) continue;
-    if (e.startsWith("...")) {
-      spread = true;
-      continue;
-    }
-    const m = e.match(/^([A-Za-z_$][\w$]*)\s*(?::|$)/);
-    if (m) keys.push(m[1]);
-  }
-  return { keys, spread };
-}
-
-/** 从前端源码解析 invoke 调用的 payload key。返回 Map<命令名, {file, keys, spread}[]> */
-function frontendInvokePayloads() {
-  const files = walk(path.join(ROOT, "src"), isSourceTs);
-  const result = new Map();
-  for (const f of files) {
-    const text = read(f);
-    const RE = /invoke\s*(?:<[^(]*>)?\s*\(\s*["'`]([A-Za-z0-9_]+)["'`]/g;
-    for (const m of text.matchAll(RE)) {
-      const cmd = m[1];
-      const afterName = m.index + m[0].length;
-      // 找到紧跟的 ")" 或 ","
-      let i = afterName;
-      while (i < text.length && /\s/.test(text[i])) i++;
-      if (text[i] !== ",") {
-        // 无 payload
-        add(cmd, { file: rel(f), keys: [], spread: false });
-        continue;
-      }
-      i++;
-      while (i < text.length && /\s/.test(text[i])) i++;
-      if (text[i] !== "{") {
-        // 非对象字面量（变量/数组），无法静态解析
-        add(cmd, { file: rel(f), keys: [], spread: true, opaque: true });
-        continue;
-      }
-      // 括号配对找到字面量结尾
-      let depth = 0;
-      let j = i;
-      for (; j < text.length; j++) {
-        const c = text[j];
-        if (c === "{") depth++;
-        else if (c === "}") {
-          depth--;
-          if (depth === 0) break;
-        }
-      }
-      const { keys, spread } = topLevelKeys(text.slice(i + 1, j));
-      add(cmd, { file: rel(f), keys, spread });
-    }
-  }
-  return result;
-
-  function add(cmd, entry) {
-    if (!result.has(cmd)) result.set(cmd, []);
-    result.get(cmd).push(entry);
-  }
-}
-
-function checkCommandParams() {
-  section("命令参数键名对账");
-  const sigs = rustCommandSignatures();
-  const payloads = frontendInvokePayloads();
-
-  const extra = [];
-  const missing = [];
-  const opaque = [];
-
-  for (const [cmd, calls] of payloads) {
-    const params = sigs.get(cmd);
-    if (!params) continue; // 未注册的命令已在上一节报过
-    const paramSet = new Set(params);
-    for (const call of calls) {
-      if (call.opaque) {
-        opaque.push(`${cmd} (${call.file})`);
-        continue;
-      }
-      for (const k of call.keys) {
-        if (!paramSet.has(k)) extra.push(`${cmd}.${k}  ← ${call.file}`);
-      }
-      if (!call.spread) {
-        const passed = new Set(call.keys);
-        for (const p of params) {
-          if (!passed.has(p)) missing.push(`${cmd}.${p}  ← ${call.file}`);
-        }
-      }
-    }
-  }
-
-  if (extra.length === 0 && missing.length === 0) {
-    push("ok", `${payloads.size} 个调用点的参数键名与 Rust 签名一致`);
-  } else {
-    if (extra.length) {
-      push("error", `${extra.length} 个前端参数在 Rust 签名里不存在 —— 运行时会报 invalid args`, extra);
-    }
-    if (missing.length) {
-      push("warn", `${missing.length} 个 Rust 参数前端没传（若是必填会运行时报错）`, missing);
-    }
-  }
-  if (opaque.length) {
-    push("info", `${opaque.length} 个调用点 payload 不是对象字面量，跳过检查`, opaque);
-  }
-}
-
-/** 扫前端所有 invoke 目标；返回 Map<命令名, 文件集合> */
-function frontendInvokes() {
-  const files = walk(path.join(ROOT, "src"), isSourceTs);
-  // invoke("x") / invoke<Foo[]>("x") / invoke<Record<string, number>>("x")
-  const RE = /invoke\s*(?:<[^(]*>)?\s*\(\s*["'`]([A-Za-z0-9_]+)["'`]/g;
-  const DYNAMIC = /invoke\s*(?:<[^(]*>)?\s*\(\s*[`$]/g;
-  const map = new Map();
-  const dynamic = [];
-  for (const f of files) {
-    const text = read(f);
-    for (const m of text.matchAll(RE)) {
-      const cmd = m[1];
-      if (!map.has(cmd)) map.set(cmd, new Set());
-      map.get(cmd).add(rel(f));
-    }
-    if (DYNAMIC.test(text)) dynamic.push(rel(f));
-  }
-  return { map, dynamic };
-}
-
-function checkCommandContract() {
-  section("前后端命令契约");
-  const rust = rustCommands();
-  const { map: fe, dynamic } = frontendInvokes();
-
-  const missing = [...fe.keys()].filter((c) => !rust.has(c)).sort();
-  const unused = [...rust].filter((c) => !fe.has(c)).sort();
-
-  if (missing.length === 0) {
-    push("ok", `前端 invoke 目标 ${fe.size} 个，全部在 Rust 注册（注册总数 ${rust.size}）`);
-  } else {
-    push("error", `${missing.length} 个命令前端调用但 Rust 未注册 —— 运行时必定失败`, [
-      ...brief(missing).map((c) => `${c}  ← ${[...fe.get(c)].join(", ")}`),
-    ]);
-  }
-
-  if (unused.length) {
-    push(
-      "warn",
-      `${unused.length} 个 Rust 命令前端从未调用（可能是历史遗留，也可能是改名后的孤儿）`,
-      brief(unused)
-    );
-  }
-
-  if (dynamic.length) {
-    push("info", `${dynamic.length} 个文件含无法静态解析的动态 invoke`, dynamic);
-  }
-}
-
 // ══════════════════════════════════════════════════════════
-// 1b. 团队事件名（前端 listen ↔ 后端常量）
+// 2. 前端命令引用（src/host/**、src/kernel/** 的静态表 + 字面量 invoke）
 // ══════════════════════════════════════════════════════════
-//
-// 事件名是字符串：前端 listen("team-stream") 与后端 TEAM_STREAM_EVENT 改名
-// 任一侧漏改都能编译通过，运行时监听不到、静默失效。这里按常量值对账。
 
-/** 读后端 TEAM_STREAM_EVENT 的字符串值 */
-function teamStreamEventConstant() {
-  for (const f of walk(path.join(ROOT, "src-tauri", "src"), (p) => p.endsWith(".rs"))) {
-    const m = read(f).match(/\bconst\s+TEAM_STREAM_EVENT\s*:\s*&str\s*=\s*"([^"]+)"/);
-    if (m) return { value: m[1], file: rel(f) };
-  }
-  return null;
+function frontendFiles(dirRel) {
+  return walk(path.join(ROOT, dirRel), isSourceTs).filter(
+    (f) => !FRONTEND_SKIP_PREFIXES.some((p) => rel(f).startsWith(p))
+  );
 }
 
-/** 前端 listen<T>("literal", ...) 调用点（字面量事件名才纳入） */
-function frontendListens() {
+/** 解析 `const XXX_COMMANDS = { a: "cmd", ... }` 形式的静态命令表。 */
+function parseCommandTables(files) {
+  const tables = [];
+  const RE = /(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+?)?=\s*\{/g;
+  for (const f of files) {
+    const src = read(f);
+    for (const m of src.matchAll(RE)) {
+      const name = m[1];
+      const open = m.index + m[0].length - 1;
+      const end = matchBracket(src, open, "{", "}");
+      if (end < 0) continue;
+      const body = src.slice(open + 1, end);
+      const entries = [];
+      const pairRe = /([A-Za-z_$][\w$]*)\s*:\s*["'`]([^"'`]+)["'`]/g;
+      let pm;
+      while ((pm = pairRe.exec(body)) !== null) entries.push({ key: pm[1], value: pm[2] });
+      if (entries.length) tables.push({ name, file: rel(f), entries });
+    }
+  }
+  return tables;
+}
+
+function frontendCommandRefs() {
+  const hostFiles = frontendFiles("src/host");
+  const kernelFiles = frontendFiles("src/kernel");
+  const tables = parseCommandTables([...hostFiles, ...kernelFiles]).filter((t) =>
+    /COMMAND/i.test(t.name)
+  );
+  const tableValues = new Map(); // cmd → [table.key (file)]
+  for (const t of tables) {
+    for (const e of t.entries) {
+      if (!tableValues.has(e.value)) tableValues.set(e.value, []);
+      tableValues.get(e.value).push(`${t.name}.${e.key} (${t.file})`);
+    }
+  }
+
+  // 所有 src 下的字面量 invoke("name")（若有）
+  const literalInvokes = new Map();
+  const dynamicInvokeFiles = [];
+  for (const f of frontendFiles("src")) {
+    const text = read(f);
+    const RE = /\binvoke\s*(?:<[^(]*>)?\s*\(\s*["'`]([A-Za-z0-9_]+)["'`]/g;
+    for (const m of text.matchAll(RE)) {
+      if (!literalInvokes.has(m[1])) literalInvokes.set(m[1], new Set());
+      literalInvokes.get(m[1]).add(rel(f));
+    }
+    if (/\binvoke\s*(?:<[^(]*>)?\s*\(\s*[A-Za-z_$]/.test(text)) dynamicInvokeFiles.push(rel(f));
+  }
+
+  // src/host/** 与 src/kernel/** 里出现过的全部字符串字面量（对 registered 名的引用证据）
+  const literals = new Set();
+  for (const f of [...hostFiles, ...kernelFiles]) {
+    const text = read(f);
+    const LIT = /["'`]([A-Za-z0-9_]+)["'`]/g;
+    for (const m of text.matchAll(LIT)) literals.add(m[1]);
+  }
+  return { tables, tableValues, literalInvokes, dynamicInvokeFiles, literals, hostFiles, kernelFiles };
+}
+
+/** 解析字面量 invoke("x", { ... }) 的顶层 payload key（旧式逐命令调用才可静态解析）。 */
+function literalInvokePayloads() {
   const out = [];
-  const RE = /listen\s*(?:<([^(]*?)>)?\s*\(\s*["'`]([^"'`]+)["'`]/g;
-  for (const f of walk(path.join(ROOT, "src"), isSourceTs)) {
-    for (const m of read(f).matchAll(RE)) {
-      out.push({ type: (m[1] ?? "").trim(), event: m[2], file: rel(f) });
+  for (const f of frontendFiles("src")) {
+    const text = read(f);
+    const RE = /\binvoke\s*(?:<[^(]*>)?\s*\(\s*["'`]([A-Za-z0-9_]+)["'`]\s*,\s*/g;
+    for (const m of text.matchAll(RE)) {
+      let i = m.index + m[0].length;
+      if (text[i] !== "{") continue;
+      const end = matchBracket(text, i, "{", "}");
+      if (end < 0) continue;
+      const inner = text.slice(i + 1, end);
+      const entries = splitTopLevel(inner, ",", "\"'`");
+      let spread = false;
+      const keys = [];
+      for (const raw of entries) {
+        const e = raw.trim();
+        if (!e) continue;
+        if (e.startsWith("...")) {
+          spread = true;
+          continue;
+        }
+        const km = e.match(/^([A-Za-z_$][\w$]*)\s*(?::|$)/);
+        if (km) keys.push(km[1]);
+      }
+      out.push({ cmd: m[1], file: rel(f), keys, spread });
     }
   }
   return out;
 }
 
-function checkTeamStreamEvent() {
-  section("团队事件名对账（listen ↔ TEAM_STREAM_EVENT）");
-  const constant = teamStreamEventConstant();
-  if (!constant) {
-    push("warn", "Rust 侧找不到 TEAM_STREAM_EVENT 常量，无法对账");
+function checkCommandContract() {
+  section("前后端命令契约（invoke ↔ Rust #[command] 双向对账）");
+  const reg = rustRegisteredCommands();
+  if (reg.blocks === 0 || reg.names.size === 0) {
+    check(
+      false,
+      "src-tauri/src 下找到 generate_handler![...] 注册块",
+      "未找到（W3-B 产物缺失？）src-tauri/src/lib.rs 或 main.rs 应有 tauri::generate_handler![...]"
+    );
     return;
   }
-  // 只判定「团队流」调用点：泛型写了 TeamStreamEvent，或字面量就是团队事件名
-  // （后者保证后端改名、前端没跟上的情况也能被抓到）。
-  const teamListens = frontendListens().filter(
-    (l) =>
-      l.type.includes("TeamStreamEvent") ||
-      l.event === "team-stream" ||
-      l.event === constant.value
+  const sigs = rustCommandSignatures();
+  const fe = frontendCommandRefs();
+
+  // ① 终稿表 ⊆ Rust 注册
+  const missingExpected = [...EXPECTED_COMMANDS].filter((c) => !reg.names.has(c)).sort();
+  const extraRegistered = [...reg.names].filter((c) => !EXPECTED_COMMANDS.has(c)).sort();
+  check(
+    missingExpected.length === 0,
+    `FREEZE §8 终稿 ${EXPECTED_COMMANDS.size} 条（保留 ${EXPECTED_RETAINED.length} + 新增 ${EXPECTED_NEW.length}）全部在 generate_handler! 注册`,
+    `缺 ${missingExpected.length} 条：${missingExpected.join(", ")}`
   );
-  const wrong = teamListens.filter((l) => l.event !== constant.value);
-  if (teamListens.length === 0) {
-    push("warn", "前端没有团队流 listen 调用点（若事件已下线，请同步删掉后端常量）");
-  } else if (wrong.length === 0) {
+  if (extraRegistered.length > 0) {
+    push(
+      "warn",
+      `${extraRegistered.length} 条已注册命令不在 FREEZE §8 终稿表内（若为冻结后新增需同步冻结文档）`,
+      extraRegistered
+    );
+  }
+
+  // ② 前端 → Rust（claimed 全部必须已注册）
+  const claimed = new Map(); // cmd → sources[]
+  const addClaim = (cmd, src) => {
+    if (!claimed.has(cmd)) claimed.set(cmd, []);
+    claimed.get(cmd).push(src);
+  };
+  for (const [cmd, files] of fe.literalInvokes) {
+    for (const f of files) addClaim(cmd, `invoke("${cmd}") @ ${f}`);
+  }
+  for (const [cmd, sources] of fe.tableValues) {
+    for (const s of sources) addClaim(cmd, s);
+  }
+  const missing = [...claimed.keys()].filter((c) => !reg.names.has(c)).sort();
+  if (missing.length === 0) {
     push(
       "ok",
-      `前端 ${teamListens.length} 个团队流 listen 与后端常量一致（"${constant.value}"）`
+      `前端静态命令表 ${claimed.size} 条（${fe.tables.length} 张表：${fe.tables.map((t) => t.name).join(", ") || "无"}）全部已在 Rust 注册`
     );
   } else {
     push(
       "error",
-      `${wrong.length} 个团队流 listen 的事件名与后端 TEAM_STREAM_EVENT 不一致`,
-      wrong.map((l) => `"${l.event}" ← ${l.file}（后端为 "${constant.value}"）`)
+      `${missing.length} 条前端引用的命令 Rust 未注册 —— 运行时必定失败`,
+      missing.map((c) => `${c}  ← ${claimed.get(c).join("; ")}`)
     );
+    failures.push("frontend→rust missing");
   }
-}
 
-// ══════════════════════════════════════════════════════════
-// 1c. 团队 DTO 字段名（Rust struct ↔ 前端 interface）
-// ══════════════════════════════════════════════════════════
-//
-// 浅层检查：只比「同名 struct / interface」的**顶层字段名**，用来兜住
-// team_id ↔ teamId 这类两边各自编译、运行时才断的漂移。
-//
-// 已知盲区（不硬塞的部分）：serde 的 rename/skip/flatten、内联匿名结构、
-// 以及 TeamStreamEvent 这种标签联合（type + kind 判别）都不在比对范围内；
-// 字段类型也不比，只比名字。
-
-/** 收集团队相关 Rust 结构体的顶层字段名：Map<结构体名, {fields:Set, file}> */
-function rustStructFields() {
-  const files = [
-    ...walk(path.join(ROOT, "src-tauri", "src", "commands", "team"), (p) => p.endsWith(".rs")),
-    path.join(ROOT, "src-tauri", "src", "db", "teams.rs"),
-  ].filter(existsSync);
-  const map = new Map();
-  for (const f of files) {
-    const RE = /pub\s+struct\s+([A-Za-z0-9_]+)\s*\{([\s\S]*?)\n\}/g;
-    for (const m of read(f).matchAll(RE)) {
-      const fields = new Set();
-      for (const fm of m[2].matchAll(/^\s*pub\s+([a-z_][a-z0-9_]*)\s*:/gm)) fields.add(fm[1]);
-      if (fields.size) map.set(m[1], { fields, file: rel(f) });
-    }
-  }
-  return map;
-}
-
-/** 只取对象体顶层的字段名（跳过嵌套对象/数组内部） */
-function topLevelFieldNames(body) {
-  const names = new Set();
-  let depth = 0;
-  for (const line of body.split("\n")) {
-    if (depth === 0) {
-      const m = line.trim().match(/^([A-Za-z_$][\w$]*)\??\s*:/);
-      if (m) names.add(m[1]);
-    }
-    for (const c of line) {
-      if ("{([".includes(c)) depth++;
-      else if ("})]".includes(c)) depth--;
-    }
-  }
-  return names;
-}
-
-/** 收集前端 interface 的顶层字段名：Map<接口名, {fields:Set, file}> */
-function tsInterfaceFields() {
-  const map = new Map();
-  const RE = /export\s+interface\s+([A-Za-z0-9_]+)\s*\{([\s\S]*?)\n\}/g;
-  for (const f of walk(path.join(ROOT, "src"), isSourceTs)) {
-    for (const m of read(f).matchAll(RE)) {
-      map.set(m[1], { fields: topLevelFieldNames(m[2]), file: rel(f) });
-    }
-  }
-  return map;
-}
-
-function checkTeamDtos() {
-  section("团队 DTO 字段名对账（Rust ↔ 前端 interface）");
-  const rust = rustStructFields();
-  const ts = tsInterfaceFields();
-  const paired = [...rust.keys()].filter((n) => ts.has(n)).sort();
-  if (paired.length === 0) {
-    push("info", "没有同名的 Rust struct / 前端 interface，跳过");
-    return;
-  }
-  const problems = [];
-  for (const name of paired) {
-    const r = rust.get(name);
-    const t = ts.get(name);
-    for (const f of r.fields) {
-      if (!t.fields.has(f)) problems.push(`${name}.${f}  Rust 有、前端没有（${r.file}）`);
-    }
-    for (const f of t.fields) {
-      if (!r.fields.has(f)) problems.push(`${name}.${f}  前端有、Rust 没有（${t.file}）`);
-    }
-  }
-  if (problems.length === 0) {
-    push("ok", `${paired.length} 个团队 DTO 的顶层字段名前后端一致`);
+  // ③ Rust → 前端（孤儿命令）
+  const referenced = new Set([...claimed.keys()]);
+  for (const c of reg.names) if (fe.literals.has(c)) referenced.add(c);
+  const orphans = [...reg.names].filter((c) => !referenced.has(c)).sort();
+  if (orphans.length === 0) {
+    push("ok", `Rust 注册 ${reg.names.size} 条命令全部被前端 src/host 或 src/kernel 的静态表/字面量引用（无孤儿）`);
   } else {
     push(
+      "error",
+      `${orphans.length} 条 Rust 已注册命令在前端 src/host/**、src/kernel/** 中找不到任何字面量引用（孤儿/改名后遗留）`,
+      orphans
+    );
+    failures.push("rust→frontend orphan");
+  }
+
+  // ④ 参数个数概况（camelCase）
+  const noSig = [...reg.names].filter((c) => !sigs.has(c));
+  if (noSig.length === 0) {
+    push("ok", `#[tauri::command] 签名解析：${sigs.size} 条（generate_handler! 于 ${reg.file}）`);
+  } else {
+    push("warn", `${noSig.length} 条注册命令找不到 #[tauri::command] fn 签名`, noSig);
+  }
+
+  // ⑤ 字面量 invoke("x", {...}) 的 payload key 对账（新壳用泛型 invokeTauri(name,args)，通常为 0 个调用点）
+  const payloads = literalInvokePayloads();
+  const extraKeys = [];
+  const missingKeys = [];
+  for (const call of payloads) {
+    const params = sigs.get(call.cmd);
+    if (!params) continue;
+    const set = new Set(params);
+    for (const k of call.keys) if (!set.has(k)) extraKeys.push(`${call.cmd}.${k} ← ${call.file}`);
+    if (!call.spread) {
+      for (const p of params) if (!call.keys.includes(p)) missingKeys.push(`${call.cmd}.${p} ← ${call.file}`);
+    }
+  }
+  if (payloads.length === 0) {
+    push(
+      "info",
+      `无字面量 invoke("cmd", {...}) 调用点（新壳统一经泛型 invokeTauri(name, args)）；payload 键名由各 host façade 的类型签名保证。动态 invoke 文件 ${fe.dynamicInvokeFiles.length} 个: ${fe.dynamicInvokeFiles.join(", ") || "无"}`
+    );
+  } else if (extraKeys.length === 0 && missingKeys.length === 0) {
+    push("ok", `${payloads.length} 个字面量 invoke 调用点的 payload 键名与 Rust 签名一致`);
+  } else {
+    if (extraKeys.length) {
+      push("error", `${extraKeys.length} 个前端 payload 键在 Rust 签名里不存在`, extraKeys);
+      failures.push("invoke payload extra keys");
+    }
+    if (missingKeys.length) push("warn", `${missingKeys.length} 个 Rust 参数前端未传（若必填会运行时报错）`, missingKeys);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// 3. 线协议参数名契约（registry.ts ↔ kernel-tests/w3-protocol-args.test.mjs）
+// ══════════════════════════════════════════════════════════
+
+/** 在 TS 文本里找数组字面量 `const NAME... = [ ... ]` 并切出顶层对象文本。 */
+function findArrayLiteral(src, name, prefer = true) {
+  let idx = -1;
+  if (name) {
+    const re = new RegExp(`(?:export\\s+)?const\\s+${name}\\b`);
+    const m = re.exec(src);
+    if (m) idx = m.index;
+  }
+  if (idx < 0 && prefer) {
+    // 退化：任意 `const X ... = [` 且 body 里同时含 ns/method 形式
+    const re = /(?:export\s+)?const\s+[A-Za-z_$][\w$]*\s*(?::[^=]+?)?=\s*\[/g;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      const open = m.index + m[0].length - 1;
+      const end = matchBracket(src, open, "[", "]");
+      if (end > 0 && /\bns\b[\s\S]*\bmethod\b/.test(src.slice(open, end))) return src.slice(open + 1, end);
+    }
+    return null;
+  }
+  if (idx < 0) return null;
+  const eq = src.indexOf("=", idx);
+  const open = src.indexOf("[", eq);
+  if (eq < 0 || open < 0) return null;
+  const end = matchBracket(src, open, "[", "]");
+  if (end < 0) return null;
+  return src.slice(open + 1, end);
+}
+
+function parseRegistry(src) {
+  const body = findArrayLiteral(src, "REMOTE_METHODS", true);
+  if (!body) return { entries: [], error: "找不到 REMOTE_METHODS 数组（或任何 {ns, method, args} 数组）" };
+  const entries = [];
+  for (const obj of topLevelObjects(body)) {
+    const ns = pickString(obj, ["ns", "namespace"]);
+    const method = pickString(obj, ["method"]);
+    if (!ns || !method) continue;
+    const args = pickStringArray(obj, ["args", "argNames", "params"]) ?? [];
+    entries.push({ ns, method, argNames: args });
+  }
+  return { entries, error: null };
+}
+
+function parseProtocolCallsText(src) {
+  const body = findArrayLiteral(src, "PROTOCOL_CALLS", false);
+  if (!body) return [];
+  const entries = [];
+  for (const obj of topLevelObjects(body)) {
+    const ns = pickString(obj, ["ns", "namespace"]);
+    const method = pickString(obj, ["method"]);
+    if (!ns || !method) continue;
+    const argNames = pickStringArray(obj, ["argNames", "args"]) ?? [];
+    entries.push({ ns, method, argNames });
+  }
+  return entries;
+}
+
+async function loadProtocolCalls() {
+  const abs = path.join(ROOT, "kernel-tests", "w3-protocol-args.test.mjs");
+  if (!existsSync(abs)) {
+    return {
+      calls: null,
+      error:
+        "kernel-tests/w3-protocol-args.test.mjs 不存在（W3-A 产物缺失：线协议参数名契约测试）",
+    };
+  }
+  const text = read(abs);
+  const parsed = parseProtocolCallsText(text);
+  if (parsed.length > 0) return { calls: parsed, error: null, via: "static" };
+  // 退化：动态 import 取导出数组（W3-A 约定该文件为无副作用纯 ESM，导出 PROTOCOL_CALLS）
+  try {
+    const url = pathToFileURL(abs).href + `?t=${Date.now()}`;
+    const mod = await import(url);
+    if (Array.isArray(mod.PROTOCOL_CALLS)) {
+      return {
+        calls: mod.PROTOCOL_CALLS.map((c) => ({
+          ns: c.ns,
+          method: c.method,
+          argNames: Array.isArray(c.argNames) ? [...c.argNames] : [],
+        })),
+        error: null,
+        via: "import",
+      };
+    }
+    return { calls: null, error: "kernel-tests/w3-protocol-args.test.mjs 未导出数组 PROTOCOL_CALLS" };
+  } catch (e) {
+    return {
+      calls: null,
+      error: `kernel-tests/w3-protocol-args.test.mjs 静态解析 0 条且动态 import 失败：${e?.message ?? e}`,
+    };
+  }
+}
+
+async function checkProtocolArgs() {
+  section("线协议参数名契约（src/kernel/remote/registry.ts ↔ kernel-tests/w3-protocol-args.test.mjs）");
+  const regAbs = path.join(ROOT, "src", "kernel", "remote", "registry.ts");
+  if (!existsSync(regAbs)) {
+    check(
+      false,
+      "src/kernel/remote/registry.ts 存在",
+      "不存在（W3-C 产物缺失？register 表是线协议参数名的唯一前端真相源）"
+    );
+    return;
+  }
+  const reg = parseRegistry(read(regAbs));
+  if (reg.error || reg.entries.length === 0) {
+    check(false, "registry.ts 可静态解析出 (ns, method, args[])", reg.error ?? "解析到 0 条");
+    return;
+  }
+
+  // 重复键检查
+  const seen = new Map();
+  const dupes = [];
+  for (const e of reg.entries) {
+    const k = `${e.ns}/${e.method}`;
+    if (seen.has(k)) {
+      if (JSON.stringify(seen.get(k).argNames) !== JSON.stringify(e.argNames)) dupes.push(k);
+    } else seen.set(k, e);
+  }
+  if (dupes.length) {
+    push("warn", `${dupes.length} 个 (ns, method) 在 registry.ts 重复声明且 argNames 不一致`, dupes);
+  }
+
+  const loaded = await loadProtocolCalls();
+  if (loaded.error || !loaded.calls) {
+    check(false, "kernel-tests/w3-protocol-args.test.mjs 的 PROTOCOL_CALLS 可读取", loaded.error ?? "无数据");
+    return;
+  }
+  const calls = new Map();
+  for (const c of loaded.calls) calls.set(`${c.ns}/${c.method}`, c);
+
+  const notCalled = [];
+  const argMismatch = [];
+  for (const e of reg.entries) {
+    const k = `${e.ns}/${e.method}`;
+    const c = calls.get(k);
+    if (!c) {
+      notCalled.push(k);
+      continue;
+    }
+    if (JSON.stringify(e.argNames) !== JSON.stringify(c.argNames)) {
+      argMismatch.push(
+        `${k}: registry args=[${e.argNames.join(", ")}] ≠ kernel-tests argNames=[${c.argNames.join(", ")}]`
+      );
+    }
+  }
+  const extra = [...calls.keys()].filter((k) => !seen.has(k));
+
+  if (notCalled.length === 0 && argMismatch.length === 0) {
+    push(
+      "ok",
+      `registry.ts ${reg.entries.length} 个 (ns, method, argNames[]) 与 kernel-tests 真实调用逐项一致（${loaded.via === "import" ? "import" : "静态解析"} ${loaded.calls.length} 条调用）`
+    );
+  } else {
+    if (notCalled.length) {
+      push(
+        "error",
+        `${notCalled.length} 个 registry 声明的方法在 kernel-tests/w3-protocol-args.test.mjs 里没有真实调用（参数名契约未验证）`,
+        notCalled
+      );
+      failures.push("protocol not called");
+    }
+    if (argMismatch.length) {
+      push("error", `${argMismatch.length} 个方法的线协议参数名与真实调用不一致`, argMismatch);
+      failures.push("protocol arg mismatch");
+    }
+  }
+  if (extra.length) {
+    push("info", `kernel-tests 另有 ${extra.length} 条调用未在 registry.ts 声明（允许；信息）`, brief(extra));
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// 3b. 前端 RPC wire 实参契约（src/**/*.ts(x) ↔ docs/kernel-namespaces.md 方法表）
+// ══════════════════════════════════════════════════════════
+// 背景（W7 验收 FAIL P0-1）：内核 typert 按 wire 参数名（= 方法形参名）校验 RPC 实参，
+// 前端 `kernel.rpc(ns, method, args)` 的 args 顶层键必须与文档方法表 `wire args` 集合相等。
+// 本检查解析 docs/kernel-namespaces.md 全部方法表（§4 DSH 原生 + §5 my-chat 28 ns）：
+//   | `<ns>/<method>` | `['arg1','arg2']`（备注…） | ...
+// 取该行第二个单元格里第一个 `[...]` 反引号串中的字符串字面量作为 wire argNames。
+// 再扫 src/**/*.{ts,tsx}（排除测试与 src/kernel/remote/**）里字面量目标调用：
+//   <ident>.rpc / <ident>.stream（以及裸 rpc / stream）前两参为字符串字面量、第三参为对象字面量
+//   （或省略 → 等同默认 `{}`；空 `{}` 对应 `[]`；同文件「单 return 对象字面量/形参透传」的小工具函数
+//   如 `requestArgs(x)` 也静态还原；其余变量/函数调用/展开 → 无法静态判定，info 不算错）。
+// 比对规则：前端实参顶层键集合（去重排序）必须与文档 wire args（去重排序）集合相等；
+// 文档表未收录的 (ns, method) 只报一条汇总 warn（是否升级为 error 由主代理裁决）。
+
+/** 从 text[i] 起跳过 JS/TS 字符串、模板字符串或注释；不是这三类时返回 -1。 */
+function skipLiteralOrComment(text, i) {
+  const c = text[i];
+  if (c === '"' || c === "'") {
+    for (let j = i + 1; j < text.length; j++) {
+      if (text[j] === "\\") {
+        j++;
+        continue;
+      }
+      if (text[j] === c) return j + 1;
+      if (text[j] === "\n") return j + 1; // 未闭合的普通字符串：防御性止损
+    }
+    return text.length;
+  }
+  if (c === "`") return skipTemplateLiteral(text, i);
+  if (c === "/" && text[i + 1] === "/") {
+    const nl = text.indexOf("\n", i + 2);
+    return nl < 0 ? text.length : nl + 1;
+  }
+  if (c === "/" && text[i + 1] === "*") {
+    const end = text.indexOf("*/", i + 2);
+    return end < 0 ? text.length : end + 2;
+  }
+  return -1;
+}
+
+/** 跳过模板字符串（含 `${...}` 插值嵌套）；返回闭合反引号之后的下标。 */
+function skipTemplateLiteral(text, i) {
+  let j = i + 1;
+  while (j < text.length) {
+    const c = text[j];
+    if (c === "\\") {
+      j += 2;
+      continue;
+    }
+    if (c === "`") return j + 1;
+    if (c === "$" && text[j + 1] === "{") {
+      let depth = 1;
+      j += 2;
+      while (j < text.length && depth > 0) {
+        const skipped = skipLiteralOrComment(text, j);
+        if (skipped > j) {
+          j = skipped;
+          continue;
+        }
+        if (text[j] === "{") depth++;
+        else if (text[j] === "}") depth--;
+        j++;
+      }
+      continue;
+    }
+    j++;
+  }
+  return text.length;
+}
+
+/** 括号配对（跳过字符串/模板/注释）。start 必须是 openChar；找不到返回 -1。 */
+function matchBracketRobust(text, start, openChar, closeChar) {
+  let depth = 0;
+  for (let i = start; i < text.length; ) {
+    const skipped = skipLiteralOrComment(text, i);
+    if (skipped > i) {
+      i = skipped;
+      continue;
+    }
+    const c = text[i];
+    if (c === openChar) depth++;
+    else if (c === closeChar) {
+      depth--;
+      if (depth === 0) return i;
+    }
+    i++;
+  }
+  return -1;
+}
+
+/** 按顶层分隔符切分（括号/字符串/模板/注释内不切）。 */
+function splitTopLevelRobust(text, sep = ",") {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < text.length; ) {
+    const skipped = skipLiteralOrComment(text, i);
+    if (skipped > i) {
+      cur += text.slice(i, skipped);
+      i = skipped;
+      continue;
+    }
+    const c = text[i];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    if (c === sep && depth === 0) {
+      out.push(cur);
+      cur = "";
+      i++;
+      continue;
+    }
+    cur += c;
+    i++;
+  }
+  out.push(cur);
+  return out;
+}
+
+/** 解析泛型实参 `<...>`（start 指向 `<`，跳过 `=>` 与字符串）；返回闭合 `>` 下标或 -1。 */
+function matchAngleBrackets(text, start) {
+  let depth = 0;
+  for (let i = start; i < text.length; ) {
+    const skipped = skipLiteralOrComment(text, i);
+    if (skipped > i) {
+      i = skipped;
+      continue;
+    }
+    const c = text[i];
+    if (c === "<") depth++;
+    else if (c === ">") {
+      if (text[i - 1] === "=") {
+        i++;
+        continue; // 箭头函数 =>
+      }
+      depth--;
+      if (depth === 0) return i;
+    } else if (c === ";" || c === "{" || c === "}") {
+      return -1; // 不是泛型实参（例如比较运算）
+    }
+    i++;
+  }
+  return -1;
+}
+
+/** 若 s 整体是一个无插值的字符串字面量则返回其值，否则 null。 */
+function parseStringLiteral(s) {
+  const t = s.trim();
+  if (t.length < 2) return null;
+  const q = t[0];
+  if (q !== '"' && q !== "'" && q !== "`") return null;
+  let out = "";
+  for (let i = 1; i < t.length; i++) {
+    const c = t[i];
+    if (c === "\\") {
+      const n = t[i + 1];
+      if (n === undefined) return null;
+      out += n === "n" ? "\n" : n === "t" ? "\t" : n;
+      i++;
+      continue;
+    }
+    if (q === "`" && c === "$" && t[i + 1] === "{") return null; // 带插值的模板：不是静态字面量
+    if (c === q) return i === t.length - 1 ? out : null; // 必须闭合在末尾
+    out += c;
+  }
+  return null;
+}
+
+function stripLeadingComments(s) {
+  let i = 0;
+  for (;;) {
+    while (i < s.length && /\s/.test(s[i])) i++;
+    if (s[i] === "/" && s[i + 1] === "/") {
+      const nl = s.indexOf("\n", i + 2);
+      i = nl < 0 ? s.length : nl + 1;
+      continue;
+    }
+    if (s[i] === "/" && s[i + 1] === "*") {
+      const end = s.indexOf("*/", i + 2);
+      i = end < 0 ? s.length : end + 2;
+      continue;
+    }
+    break;
+  }
+  return s.slice(i).trim();
+}
+
+function uniqSorted(arr) {
+  return [...new Set(arr)].sort();
+}
+
+/**
+ * 解析对象字面量 `{ ... }` 的顶层键名（正确处理嵌套对象/数组/字符串/模板/注释）。
+ * 返回 { keys: string[] | null, dynamic: string | null }；含展开/计算键/无法解析项时 keys=null。
+ */
+function parseObjectTopLevelKeys(objSrc) {
+  const entries = splitTopLevelRobust(objSrc.slice(1, -1));
+  const keys = [];
+  for (const rawEntry of entries) {
+    const e = stripLeadingComments(rawEntry.trim());
+    if (!e) continue;
+    if (e.startsWith("...")) return { keys: null, dynamic: "对象展开 ..." };
+    if (e.startsWith("[")) return { keys: null, dynamic: "计算键名 [..]" };
+    let m = e.match(/^(?:'([^']*)'|"([^"]*)")\s*(?::|$)/);
+    if (m) {
+      keys.push(m[1] ?? m[2]);
+      continue;
+    }
+    let rest = e.replace(/^async\s+/, "");
+    rest = rest.replace(/^(?:get|set)\s+/, "").replace(/^\*\s*/, "");
+    m = rest.match(/^([A-Za-z_$][\w$]*|\d+)\s*(?::|\(|$|\?)/);
+    if (m) {
+      keys.push(m[1]);
+      continue;
+    }
+    return { keys: null, dynamic: "无法解析的属性项" };
+  }
+  return { keys: uniqSorted(keys), dynamic: null };
+}
+
+function lineOfIndex(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i++) if (text.charCodeAt(i) === 10) line++;
+  return line;
+}
+
+/**
+ * 收集同文件里「函数体只有一个 return，返回对象字面量或透传某一形参」的小工具函数，
+ * 用于把 `kernel.rpc(ns, method, requestArgs(x))` 这类调用静态还原成 wire 顶层键。
+ * 仅支持 `function NAME(...): SimpleType { return {...}; }` / `return param;`；
+ * 其它形态（多语句/条件返回/箭头函数/跨文件导入）一律不还原 → 调用按「无法静态判定」处理。
+ */
+function collectSimpleHelpers(src) {
+  const helpers = new Map(); // name → { kind: "object", keys } | { kind: "passthrough", paramIndex } | null
+  const RE = /\bfunction\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/g;
+  let m;
+  while ((m = RE.exec(src)) !== null) {
+    const name = m[1];
+    if (helpers.has(name)) continue;
+    const open = m.index + m[0].length - 1;
+    const close = matchBracketRobust(src, open, "(", ")");
+    if (close < 0) continue;
+    const params = splitTopLevelRobust(src.slice(open + 1, close)).map((p) => {
+      const pm = p.trim().match(/^(?:\.\.\.)?([A-Za-z_$][\w$]*)/);
+      return pm ? pm[1] : null;
+    });
+    // 签名后：可选的不含花括号的返回类型注解（如 `: JsonObject`），然后是函数体 `{`
+    const bm = src.slice(close + 1).match(/^\s*(?::\s*[A-Za-z_$0-9<>.,\s|?\[\]]*)?\s*\{/);
+    if (!bm) {
+      helpers.set(name, null);
+      continue;
+    }
+    const bodyOpen = close + 1 + bm[0].length - 1;
+    const bodyClose = matchBracketRobust(src, bodyOpen, "{", "}");
+    if (bodyClose < 0) {
+      helpers.set(name, null);
+      continue;
+    }
+    helpers.set(name, analyzeSimpleHelperBody(src.slice(bodyOpen + 1, bodyClose), params));
+  }
+  return helpers;
+}
+
+function analyzeSimpleHelperBody(body, params) {
+  const stripped = stripLeadingComments(body);
+  if (!/^return\b/.test(stripped)) return null;
+  const rest = stripped.slice("return".length).trimStart();
+  // 找到顶层 `;`；其后的剩余代码必须为空（只有一条 return 语句）
+  let exprEnd = -1;
+  let depth = 0;
+  for (let i = 0; i < rest.length; ) {
+    const skipped = skipLiteralOrComment(rest, i);
+    if (skipped > i) {
+      i = skipped;
+      continue;
+    }
+    const c = rest[i];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === ";" && depth === 0) {
+      exprEnd = i;
+      break;
+    }
+    i++;
+  }
+  const expr = (exprEnd >= 0 ? rest.slice(0, exprEnd) : rest).trim();
+  const tail = exprEnd >= 0 ? stripLeadingComments(rest.slice(exprEnd + 1)) : "";
+  if (tail !== "") return null;
+  let e = expr;
+  while (e.startsWith("(") && matchBracketRobust(e, 0, "(", ")") === e.length - 1) e = e.slice(1, -1).trim();
+  if (e.startsWith("{")) {
+    const end = matchBracketRobust(e, 0, "{", "}");
+    if (end !== e.length - 1) return null;
+    const parsed = parseObjectTopLevelKeys(e);
+    return parsed.dynamic ? null : { kind: "object", keys: parsed.keys };
+  }
+  if (/^[A-Za-z_$][\w$]*$/.test(e)) {
+    const idx = params.indexOf(e);
+    if (idx >= 0) return { kind: "passthrough", paramIndex: idx };
+  }
+  return null;
+}
+
+/** 把第三参表达式静态还原为顶层键列表；无法还原时 keys=null + reason。 */
+function resolveArgObjectKeys(third, helpers) {
+  if (third.startsWith("{")) {
+    const end = matchBracketRobust(third, 0, "{", "}");
+    const tail = end > 0 ? third.slice(end + 1).trim() : null;
+    const tailOk = tail !== null && (tail === "" || /^(?:as|satisfies)\b/.test(tail));
+    if (end > 0 && tailOk) {
+      const parsed = parseObjectTopLevelKeys(third.slice(0, end + 1));
+      if (parsed.dynamic) return { keys: null, reason: `第三参对象含${parsed.dynamic}` };
+      return { keys: parsed.keys, reason: null };
+    }
+    return { keys: null, reason: "第三参为复合表达式" };
+  }
+  const hc = third.match(/^([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/);
+  if (hc && helpers.has(hc[1])) {
+    const helper = helpers.get(hc[1]);
+    const open = hc[0].lastIndexOf("(");
+    const close = matchBracketRobust(third, open, "(", ")");
+    if (helper && close === third.length - 1) {
+      if (helper.kind === "object") return { keys: helper.keys, reason: null };
+      if (helper.kind === "passthrough") {
+        const callArgs = splitTopLevelRobust(third.slice(open + 1, close)).map((s) => s.trim());
+        const inner = callArgs[helper.paramIndex];
+        if (inner !== undefined) return resolveArgObjectKeys(inner, new Map());
+      }
+    }
+  }
+  return { keys: null, reason: "第三参非对象字面量（变量/函数调用/表达式）" };
+}
+
+/** 解析 docs/kernel-namespaces.md 全部方法表行 → Map<"ns/method", {argNames, line}> + 统计。 */
+function parseKernelNamespacesDoc() {
+  const abs = path.join(ROOT, "docs", "kernel-namespaces.md");
+  const entries = new Map();
+  const stats = { exists: existsSync(abs), file: rel(abs), rows: 0, skipped: 0, duplicates: [] };
+  if (!stats.exists) return { entries, stats };
+  const lines = read(abs).split(/\r?\n/);
+  // 行首 `| `ns/method`（备注…） | `['a','b']`…`：ns/method 允许字母数字 _ $ . -（不含 @ 的包名行）；
+  // 第一单元格方法名后可有备注（如 workflows 的 `（impl `listWorkflows`）`），跳过到第一个 `|`；
+  // argNames 只取第二单元格里第一个反引号包住的 `[...]`（其后括号备注如 `（signal 末参）` 忽略）。
+  const ROW_RE = /^\|\s*`([A-Za-z0-9_$.-]+)\/([A-Za-z0-9_$.-]+)`[^|]*\|\s*`\[([^\]]*)\]`/;
+  const MAYBE_RE = /^\|\s*`[A-Za-z0-9_$.-]+\/[A-Za-z0-9_$.-]+`/;
+  for (let i = 0; i < lines.length; i++) {
+    const row = lines[i].trim();
+    if (!row.startsWith("|")) continue;
+    const m = row.match(ROW_RE);
+    if (!m) {
+      if (MAYBE_RE.test(row)) stats.skipped++; // 形似方法行但 wire args 单元格格式异常：忽略并计数
+      continue;
+    }
+    const [, ns, method, bracketBody] = m;
+    const argNames = [];
+    const STR_RE = /'([^']*)'|"([^"]*)"/g;
+    let sm;
+    // 文档里可选形参写作 `options?` / `kbId?`（TS 可选标记）；wire 实参名不含 `?`，解析时剥掉尾部 `?`。
+    while ((sm = STR_RE.exec(bracketBody)) !== null) argNames.push((sm[1] ?? sm[2]).replace(/\?$/, ""));
+    // 方括号内除字符串字面量与空白/逗号外不应有别的记号（如 `...` 占位）：有则视为格式异常行
+    if (bracketBody.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[\s,]/g, "") !== "") {
+      stats.skipped++;
+      continue;
+    }
+    stats.rows++;
+    const key = `${ns}/${method}`;
+    if (entries.has(key)) {
+      const prev = entries.get(key);
+      if (JSON.stringify(uniqSorted(prev.argNames)) !== JSON.stringify(uniqSorted(argNames))) {
+        stats.duplicates.push(
+          `${key}: 第 ${prev.line} 行 [${prev.argNames.join(",")}] ≠ 第 ${i + 1} 行 [${argNames.join(",")}]`
+        );
+      }
+      continue;
+    }
+    entries.set(key, { ns, method, argNames, line: i + 1 });
+  }
+  return { entries, stats };
+}
+
+/**
+ * 扫 src 下全部 .ts/.tsx（排除测试文件与 src/kernel/remote/）里的 rpc/stream 字面量目标调用。
+ * 返回 { file, line, via, ns, method, key, kind: "static"|"dynamic", keys, reason }[]。
+ */
+function scanFrontendRpcCalls() {
+  const files = walk(path.join(ROOT, "src"), (p) => /\.(ts|tsx)$/.test(p) && !isTestFile(p)).filter(
+    (f) => !rel(f).startsWith("src/kernel/remote/")
+  );
+  const calls = [];
+  for (const f of files) {
+    const src = read(f);
+    const helpers = collectSimpleHelpers(src);
+    for (let i = 0; i < src.length; ) {
+      const skipped = skipLiteralOrComment(src, i);
+      if (skipped > i) {
+        i = skipped;
+        continue;
+      }
+      const c = src[i];
+      if (!/[A-Za-z_$]/.test(c)) {
+        i++;
+        continue;
+      }
+      let j = i + 1;
+      while (j < src.length && /[\w$]/.test(src[j])) j++;
+      const word = src.slice(i, j);
+      if (word !== "rpc" && word !== "stream") {
+        i = j;
+        continue;
+      }
+      const member = i > 0 && src[i - 1] === ".";
+      // 名称后：跳过空白，可选泛型实参 <...>，随后必须是 `(`
+      let k = j;
+      while (k < src.length && /\s/.test(src[k])) k++;
+      if (src[k] === "<") {
+        const end = matchAngleBrackets(src, k);
+        if (end < 0) {
+          i = j;
+          continue;
+        }
+        k = end + 1;
+        while (k < src.length && /\s/.test(src[k])) k++;
+      }
+      if (src[k] !== "(") {
+        i = j;
+        continue;
+      }
+      const close = matchBracketRobust(src, k, "(", ")");
+      if (close < 0) {
+        i = j;
+        continue;
+      }
+      i = j; // 内部若还有嵌套调用（极罕见）仍会被继续扫描，字符串/注释已跳过
+      const argTexts = splitTopLevelRobust(src.slice(k + 1, close)).map((s) => s.trim());
+      if (argTexts.length < 2) continue;
+      const ns = parseStringLiteral(argTexts[0]);
+      const method = parseStringLiteral(argTexts[1]);
+      if (ns === null || method === null || ns === "" || method === "") continue;
+      const call = {
+        file: rel(f),
+        line: lineOfIndex(src, i),
+        via: member ? "member" : "bare",
+        ns,
+        method,
+        key: `${ns}/${method}`,
+        kind: "static",
+        keys: null,
+        reason: null,
+      };
+      if (argTexts.length === 2) {
+        // 第三参省略：KernelClient.rpc/stream 签名的默认值即 `{}`，等价空对象
+        call.kind = "static";
+        call.keys = [];
+        call.reason = "第三参省略（默认 {}）";
+      } else {
+        const resolved = resolveArgObjectKeys(argTexts[2], helpers);
+        if (resolved.keys === null) {
+          call.kind = "dynamic";
+          call.reason = resolved.reason;
+        } else {
+          call.kind = "static";
+          call.keys = resolved.keys;
+        }
+      }
+      calls.push(call);
+    }
+  }
+  return calls;
+}
+
+function checkFrontendRpcWireArgs() {
+  section("前端 RPC wire 实参契约（src/**/*.ts(x) rpc/stream ↔ docs/kernel-namespaces.md 方法表）");
+  const doc = parseKernelNamespacesDoc();
+  if (!doc.stats.exists) {
+    check(false, "docs/kernel-namespaces.md 存在", "不存在（wire 参数文档表缺失）");
+    return;
+  }
+  if (doc.entries.size === 0) {
+    check(false, "docs/kernel-namespaces.md 可解析出 `ns/method` → wire args[] 表", "解析到 0 条");
+    return;
+  }
+  const calls = scanFrontendRpcCalls();
+  const mismatches = [];
+  const dynamic = [];
+  const undocumented = new Map(); // key → [`file:line`]
+  let judged = 0;
+  for (const call of calls) {
+    const wire = doc.entries.get(call.key);
+    if (!wire) {
+      if (!undocumented.has(call.key)) undocumented.set(call.key, []);
+      undocumented.get(call.key).push(`${call.file}:${call.line}`);
+      continue;
+    }
+    if (call.kind !== "static") {
+      dynamic.push(`${call.file}:${call.line} ${call.key} — ${call.reason}`);
+      continue;
+    }
+    judged++;
+    const front = uniqSorted(call.keys);
+    const want = uniqSorted(wire.argNames);
+    if (JSON.stringify(front) !== JSON.stringify(want)) {
+      mismatches.push(
+        `${call.file}:${call.line} ${call.key} 前端实参顶层键 [${front.join(",")}] ≠ 文档 wire args [${want.join(",")}]`
+      );
+    }
+  }
+
+  const summary = `前端 rpc wire 实参核对 ${calls.length} 处调用（静态可判 ${judged} 处），${mismatches.length} 处不一致（wire 表 ${doc.entries.size} 条）`;
+  if (mismatches.length === 0) {
+    push("ok", summary);
+  } else {
+    push("error", summary, mismatches);
+    failures.push("frontend rpc wire args mismatch");
+  }
+
+  push(
+    "info",
+    `docs/kernel-namespaces.md 方法表解析到 ${doc.entries.size} 条（覆盖 §4 DSH 原生 + §5 my-chat 28 ns；${doc.stats.rows} 行命中，${doc.stats.skipped} 行格式异常已忽略）${doc.stats.duplicates.length ? `；${doc.stats.duplicates.length} 个重复键取值不一致` : ""}`,
+    doc.stats.duplicates.length ? doc.stats.duplicates : undefined
+  );
+  if (dynamic.length > 0) {
+    push(
+      "info",
+      `${dynamic.length} 处调用无法静态判定第三参对象形状（变量/函数调用/展开），跳过比对不算错误`,
+      dynamic
+    );
+  }
+  if (undocumented.size > 0) {
+    const locs = [...undocumented.values()].reduce((n, a) => n + a.length, 0);
+    push(
       "warn",
-      `${problems.length} 处团队 DTO 字段名对不上（serde rename / 可选字段可能误报）`,
-      problems
+      `${undocumented.size} 个 (ns, method) 不在 docs/kernel-namespaces.md wire 表中（${locs} 处调用；文档表缺失，待主代理裁决是否升级）`,
+      [...undocumented.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(
+        ([k, where]) => `${k} ← ${where.join(", ")}`
+      )
     );
   }
 }
 
 // ══════════════════════════════════════════════════════════
-// 2. i18n 文案
+// 4. i18n 文案
 // ══════════════════════════════════════════════════════════
 
-/** 收集所有已定义的 i18n key */
 function definedI18nKeys() {
   const dir = path.join(ROOT, "src", "lib", "i18n");
-  const files = walk(dir, (p) => /\.ts$/.test(p) && !isTestFile(p));
-  // 形如  "namespace.key": { zh: "...", en: "..." },
-  const RE = /^\s*"([A-Za-z0-9_.\-]+)"\s*:\s*\{/gm;
+  const files = walk(dir, (p) => /\.tsx?$/.test(p) && !isTestFile(p));
   const keys = new Set();
+  const RE_OBJ = /^\s*["']([A-Za-z0-9_.\-]+)["']\s*:\s*\{/gm;
+  const RE_STR = /^\s*["']([A-Za-z0-9_.\-]+)["']\s*:\s*["'`]/gm;
   for (const f of files) {
-    for (const m of read(f).matchAll(RE)) keys.add(m[1]);
+    const text = read(f);
+    for (const m of text.matchAll(RE_OBJ)) if (m[1].includes(".")) keys.add(m[1]);
+    for (const m of text.matchAll(RE_STR)) if (m[1].includes(".")) keys.add(m[1]);
   }
   return keys;
 }
 
-/** 收集前端引用的 i18n key（硬引用：t("key")） */
 function usedI18nKeys() {
-  const files = walk(path.join(ROOT, "src"), isSourceTs);
-  // 要求 key 带点：i18n key 全部是 namespace.name，能过滤掉 t("x") 这类同名调用
-  // lookbehind 排除 foo.t( 之类的链式调用
-  const RE = /(?<![\w$.])t\(\s*["']([A-Za-z0-9_\-]+\.[A-Za-z0-9_.\-]+)["']/g;
+  const i18nDir = path.join(ROOT, "src", "lib", "i18n") + path.sep;
+  const files = frontendFiles("src").filter((f) => !f.startsWith(i18nDir));
   const map = new Map();
+  const add = (key, f) => {
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(rel(f));
+  };
+  const RE_DIRECT = /(?<![\w$.])t\(\s*["']([A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+)["']/g;
+  const RE_I18N_T = /\.i18n\.t\(\s*["']([A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+)["']/g;
   for (const f of files) {
-    for (const m of read(f).matchAll(RE)) {
-      if (!map.has(m[1])) map.set(m[1], new Set());
-      map.get(m[1]).add(rel(f));
+    const text = read(f);
+    for (const m of text.matchAll(RE_DIRECT)) add(m[1], f);
+    for (const m of text.matchAll(RE_I18N_T)) add(m[1], f);
+  }
+  // 内置面板清单里的 nameKey / descriptionKey / labelKey
+  const panelsAbs = path.join(ROOT, "src", "panels", "builtin.panels.json");
+  if (existsSync(panelsAbs)) {
+    const RE_KEY = /"(?:nameKey|descriptionKey|labelKey)"\s*:\s*"([A-Za-z0-9_.\-]+)"/g;
+    for (const m of read(panelsAbs).matchAll(RE_KEY)) {
+      if (!map.has(m[1])) map.set(m[1], new Set(["src/panels/builtin.panels.json"]));
     }
   }
   return map;
 }
 
-/**
- * 源码里出现的所有字符串字面量（排除 i18n 定义目录）。
- *
- * 为什么需要：有些 key 不以 t("key") 形式出现 —— 例如 classify.ts 返回
- * "error.authTitle"，调用方再把这个返回值交给渲染层查表。只看 t() 会把
- * 这类「间接引用」误判为未使用。这里把所有字面量收集起来兜底。
- */
 function sourceLiteralCounts() {
   const i18nDir = path.join(ROOT, "src", "lib", "i18n") + path.sep;
-  const files = walk(path.join(ROOT, "src"), isSourceTs).filter((f) => !f.startsWith(i18nDir));
+  const files = frontendFiles("src").filter((f) => !f.startsWith(i18nDir));
   const LIT = /["'`]([A-Za-z0-9_.\-]+)["'`]/g;
   const counts = new Map();
   for (const f of files) {
-    for (const m of read(f).matchAll(LIT)) {
-      counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
-    }
+    for (const m of read(f).matchAll(LIT)) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
   }
   return counts;
 }
 
-/**
- * 内置插件清单（src/plugins/builtin/panels.json）里声明的 labelKey。
- * 这些引用不在 .ts/.tsx 里，单独抽取后并入「已引用 key」：
- * 既避免被当作未使用，也让未定义的 labelKey 被报成错误。
- */
-function panelLabelKeys() {
-  const abs = path.join(ROOT, "src", "plugins", "builtin", "panels.json");
-  if (!existsSync(abs)) return [];
-  const keys = [];
-  const RE = /"labelKey"\s*:\s*"([A-Za-z0-9_.\-]+)"/g;
-  for (const m of read(abs).matchAll(RE)) keys.push(m[1]);
-  return keys;
-}
-
 function checkI18n() {
-  section("i18n 文案");
+  section("i18n 文案（t() 引用 ↔ 定义）");
   const defined = definedI18nKeys();
+  if (defined.size === 0) {
+    check(false, "src/lib/i18n 下解析到已定义 key", "0 条（i18n 分片缺失？）");
+    return;
+  }
   const used = usedI18nKeys();
-  for (const key of panelLabelKeys()) {
-    if (!used.has(key)) used.set(key, new Set(["src/plugins/builtin/panels.json"]));
-  }
-  const literalCounts = sourceLiteralCounts();
-
-  // 硬错误：t("key") 直接引用但没定义 —— 只有当 key 是 t() 的立即参数时才确定
+  const literals = sourceLiteralCounts();
   const missing = [...used.keys()].filter((k) => !defined.has(k)).sort();
-  // 未使用：既没有 t("key")，其字符串也没在别处出现过（含被当作返回值传递的间接引用）
-  const unused = [...defined]
-    .filter((k) => !used.has(k) && !literalCounts.has(k))
-    .sort();
+  const unused = [...defined].filter((k) => !used.has(k) && !literals.has(k)).sort();
 
   if (missing.length === 0) {
-    push("ok", `引用 ${used.size} 个 key，全部有定义（已定义总数 ${defined.size}）`);
+    push("ok", `引用 ${used.size} 个 key，全部有定义（已定义总数 ${defined.size}，含旧 1327 key + v6 分片）`);
   } else {
-    push("error", `${missing.length} 个 key 被引用但未定义 —— UI 会直接显示原始 key`, [
-      ...brief(missing).map((k) => `${k}  ← ${[...used.get(k)].join(", ")}`),
-    ]);
+    push(
+      "error",
+      `${missing.length} 个 key 被引用但未定义 —— UI 会直接显示原始 key`,
+      brief(missing, 30).map((k) => `${k}  ← ${[...(used.get(k) ?? [])].join(", ")}`)
+    );
+    failures.push("i18n missing keys");
   }
-
   if (unused.length) {
-    // 死 key 要一个个删，列全才有用，不截断
-    push("warn", `${unused.length} 个 key 已定义但源码里找不到任何引用`, unused);
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-// 3. 设置键配对
-// ══════════════════════════════════════════════════════════
-
-function checkSettingsKeys() {
-  section("设置键配对（dbGetSetting / dbSaveSetting）");
-  const files = walk(path.join(ROOT, "src"), isSourceTs);
-  const GET = /dbGetSetting\(\s*["']([^"']+)["']/g;
-  const SAVE = /dbSaveSetting\(\s*["']([^"']+)["']\s*,/g;
-
-  const get = new Map();
-  const save = new Map();
-  for (const f of files) {
-    const text = read(f);
-    const r = rel(f);
-    for (const m of text.matchAll(GET)) if (!get.has(m[1])) get.set(m[1], r);
-    for (const m of text.matchAll(SAVE)) if (!save.has(m[1])) save.set(m[1], r);
-  }
-
-  // 读取可能被包装（例如 useSettingsStore/parse.ts 的 safe("draw_engine")），
-  // 所以「只读/只写」只对**在源码里仅出现一次**的键下结论；出现多次说明还有
-  // 别的引用路径，静态判断不了，直接放过。
-  const counts = sourceLiteralCounts();
-  const isOrphan = (k) => (counts.get(k) ?? 0) <= 1;
-
-  const readOnly = [...get.keys()].filter((k) => !save.has(k) && isOrphan(k)).sort();
-  const writeOnly = [...save.keys()].filter((k) => !get.has(k) && isOrphan(k)).sort();
-
-  if (get.size === 0 && save.size === 0) {
-    push("info", "没有字面量形式的设置键（全部走常量），本项跳过");
-  } else {
-    push("ok", `字面量设置键：读 ${get.size} 个 / 写 ${save.size} 个`);
-    if (readOnly.length) {
-      push("warn", `${readOnly.length} 个键只读不写（永远拿到默认值）`, brief(readOnly));
-    }
-    if (writeOnly.length) {
-      push("warn", `${writeOnly.length} 个键只写不读（存了没人用）`, brief(writeOnly));
-    }
-    const skipped = [...new Set([...get.keys(), ...save.keys()])].filter((k) => !isOrphan(k));
-    if (skipped.length) {
-      push("info", `${skipped.length} 个键有多处引用（可能是包装函数），未做只读/只写判定`);
-    }
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-// 4. 模块测试覆盖
-// ══════════════════════════════════════════════════════════
-
-function checkTestCoverage() {
-  section("模块测试覆盖");
-
-  // 测试文件名的命名不统一（theme-store.test.ts 测 useThemeStore），按文件名判会
-  // 大量误报。改成看「模块名是否在任何测试文件里出现过」—— import 路径、变量名
-  // 都算，比文件名可靠。
-  const testFiles = walk(path.join(ROOT, "src"), isTestFile);
-  const testText = testFiles.map(read).join("\n");
-
-  const targets = [
-    { dir: path.join(ROOT, "src", "lib"), label: "src/lib" },
-    { dir: path.join(ROOT, "src", "stores"), label: "src/stores" },
-  ];
-  const missingFe = [];
-  for (const { dir, label } of targets) {
-    if (!existsSync(dir)) continue;
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isFile() || !isSourceTs(e.name)) continue;
-      if (e.name === "index.ts" || e.name === "tauri.ts") continue;
-      const base = e.name.replace(/\.(ts|tsx)$/, "");
-      if (!testText.includes(base)) missingFe.push(`${label}/${e.name}`);
-    }
-  }
-  if (missingFe.length === 0) {
-    push("ok", "src/lib 与 src/stores 下每个模块都在测试里出现过");
-  } else {
-    push("warn", `${missingFe.length} 个前端模块在测试里从未出现`, brief(missingFe, 12));
-  }
-
-  // Rust：commands/ 下每个模块都要有测试。
-  //   · 顶层 foo.rs 与同名目录 foo/ 属同一模块（测试常拆在子目录 tests.rs 里），
-  //     由该 .rs 统一判定；
-  //   · 没有同名 .rs 的目录（如 commands/team/）是独立模块，递归检查其中每个
-  //     非 mod.rs 的 .rs —— team 的测试是内联 #[cfg(test)] mod tests，不是独立文件。
-  const rustDir = path.join(ROOT, "src-tauri", "src", "commands");
-  const missingRs = [];
-  const hasTest = (p) => /#\[cfg\(test\)\]/.test(read(p));
-  const relToCommands = (p) => `commands/${path.relative(rustDir, p).split(path.sep).join("/")}`;
-  if (existsSync(rustDir)) {
-    for (const e of readdirSync(rustDir, { withFileTypes: true })) {
-      if (SKIP_DIRS.has(e.name)) continue;
-      if (e.isDirectory()) {
-        // 有同名 .rs 的目录已由该文件统一判定（测试可在任意子文件）
-        if (existsSync(path.join(rustDir, `${e.name}.rs`))) continue;
-        // 目录即模块：递归检查其中每个 .rs
-        for (const abs of walk(path.join(rustDir, e.name), (p) => p.endsWith(".rs"))) {
-          if (path.basename(abs) === "mod.rs") continue; // 纯模块声明
-          if (!hasTest(abs)) missingRs.push(relToCommands(abs));
-        }
-        continue;
-      }
-      if (!e.isFile() || !e.name.endsWith(".rs") || e.name === "mod.rs") continue;
-      const abs = path.join(rustDir, e.name);
-      const stem = e.name.replace(/\.rs$/, "");
-      // 拆分后的模块：实现在同名目录里，测试可能在任何子文件
-      const subDir = path.join(rustDir, stem);
-      const subHasTest =
-        existsSync(subDir) && walk(subDir, (p) => p.endsWith(".rs")).some(hasTest);
-      if (!hasTest(abs) && !subHasTest) missingRs.push(relToCommands(abs));
-    }
-  }
-  if (existsSync(rustDir)) {
-    if (missingRs.length === 0) {
-      push("ok", "src-tauri/src/commands 下每个模块都有测试");
-    } else {
-      push("warn", `${missingRs.length} 个 Rust 命令模块没有测试`, brief(missingRs, 12));
-    }
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-// 5. 运行时产物（--smoke）
-// ══════════════════════════════════════════════════════════
-
-const RUNTIME_ASSETS = [
-  { path: "src-tauri/resources/llama/llama-server.exe", what: "内置 llama-server" },
-  { path: "src-tauri/resources/sdcpp/sd-server.exe", what: "内置 sd-server" },
-  { path: "src/public/tesseract/worker.min.js", what: "OCR worker" },
-  { path: "src/public/tesseract/tesseract-core-simd-lstm.wasm.js", what: "OCR WASM 核心" },
-];
-
-function checkRuntimeAssets() {
-  section("运行时产物");
-  const missing = [];
-  for (const a of RUNTIME_ASSETS) {
-    const abs = path.join(ROOT, a.path);
-    if (!existsSync(abs)) {
-      missing.push(`${a.path}  (${a.what})`);
-      continue;
-    }
-    const size = statSync(abs).size;
-    if (size === 0) missing.push(`${a.path}  (${a.what}，文件为空)`);
-  }
-  if (missing.length === 0) {
-    push("ok", `${RUNTIME_ASSETS.length} 项运行时产物全部就位`);
-  } else {
-    push("warn", `${missing.length} 项运行时产物缺失 —— 跑 node scripts/fetch-runtimes.mjs`, missing);
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-// 5b. 运行时二进制可执行性（--runtime）
-// ══════════════════════════════════════════════════════════
-//
-// 文件存在 ≠ 能跑。打包最容易踩的坑是缺 DLL / 依赖，构建机上好好的，
-// 换台机器一启动就 STATUS_DLL_NOT_FOUND。这里真把二进制拉起来一次。
-
-const RUNTIME_BINS = [
-  { path: "src-tauri/resources/llama/llama-server.exe", what: "llama-server" },
-  { path: "src-tauri/resources/sdcpp/sd-server.exe", what: "sd-server" },
-];
-
-function checkRuntimeBins() {
-  section("运行时二进制可执行性");
-  for (const b of RUNTIME_BINS) {
-    const abs = path.join(ROOT, b.path);
-    if (!existsSync(abs)) {
-      push("warn", `${b.what} 文件不存在，跳过`);
-      continue;
-    }
-    // --version 打印后退出；即使退出码非 0，只要能输出就说明 DLL 依赖齐了
-    const r = spawnSync(abs, ["--version"], {
-      timeout: 20_000,
-      encoding: "utf8",
-      windowsHide: true,
-    });
-    if (r.error) {
-      push("error", `${b.what} 无法启动：${r.error.code ?? r.error.message}`);
-      continue;
-    }
-    // Windows 上异常退出（缺 DLL 等）status 是负数或超大无符号数
-    const crashed = typeof r.status === "number" && (r.status < 0 || r.status > 0x80000000);
-    if (crashed) {
-      push("error", `${b.what} 启动即崩（status ${r.status}，常见是缺 DLL）`);
-    } else {
-      push("ok", `${b.what} 可执行（退出码 ${r.status}）`);
-    }
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-// 6. 门禁汇总（--gates）
-// ══════════════════════════════════════════════════════════
-
-const GATES = ["typecheck", "lint", "format", "test", "rustfmt", "rust-test", "rust-clippy"];
-
-function checkGates() {
-  section("门禁（gate.mjs）");
-  for (const g of GATES) {
-    // inherit stdio：门禁的进度直接给用户看，不吞输出
-    const r = spawnSync(process.execPath, [path.join(ROOT, "scripts", "gate.mjs"), g], {
-      cwd: ROOT,
-      stdio: "inherit",
-      timeout: 10 * 60 * 1000,
-    });
-    if (r.status === 0) push("ok", `${g} 通过`);
-    else push("error", `${g} 失败（退出码 ${r.status ?? r.signal}）`);
+    // 迁移期：旧面板未重建，旧 key 暂时未引用属预期；只报总数，不逐条刷屏
+    push(
+      "info",
+      `${unused.length} 个已定义 key 当前源码中无引用（迁移期旧面板未重建属预期；W9 全量面板后复核）`,
+      brief(unused, 10)
+    );
   }
 }
 
@@ -848,58 +1435,47 @@ function summarize() {
   const errors = count("error");
   const warns = count("warn");
   const oks = count("ok");
-  process.stdout.write(
-    `\n${"─".repeat(56)}\n结果：${errors} 错误 · ${warns} 警告 · ${oks} 通过\n`
-  );
-
-  // 未覆盖的能力，明说不装懂
+  process.stdout.write(`\n${"─".repeat(56)}\n结果：${errors} 错误 · ${warns} 警告 · ${oks} 通过\n`);
   process.stdout.write(
     [
       "",
       "未覆盖（静态分析看不见，需靠测试/真机）：",
-      "  · 功能逻辑与状态机是否正确",
-      "  · 外部服务能否真的出结果（--runtime 只验二进制能启动）",
+      "  · 命令参数在泛型 invokeTauri(name, args) 里的运行时键名",
+      "  · 内核 RPC 的真实往返（kernel-tests / kernel-smoke）",
       "",
     ].join("\n")
   );
-
   return errors > 0 || (OPT.strict && warns > 0) ? 1 : 0;
 }
 
-// ══════════════════════════════════════════════════════════
-// 主流程
-// ══════════════════════════════════════════════════════════
-
-function main() {
+async function main() {
+  if (ARGS.has("--gates")) {
+    section("门禁（--gates 已废弃）");
+    push(
+      "info",
+      "audit.mjs 自身是 `node scripts/gate.mjs all` 的 contract 步；--gates 不再嵌套执行门禁（避免递归），请直接跑 gate all。"
+    );
+  }
+  if (ARGS.has("--smoke") || ARGS.has("--runtime")) {
+    section("运行时产物（--smoke / --runtime 已废弃）");
+    push("info", "0.6.0 的内核装配检查已移至 `node scripts/gate.mjs kernel-smoke` 与 bundle-budget。");
+  }
   checkCommandContract();
-  checkTeamStreamEvent();
-  checkTeamDtos();
-  checkCommandParams();
+  await checkProtocolArgs();
+  checkFrontendRpcWireArgs();
   checkI18n();
-  checkSettingsKeys();
-  checkTestCoverage();
-  if (OPT.smoke) checkRuntimeAssets();
-  if (OPT.runtime) checkRuntimeBins();
-  if (OPT.gates) checkGates();
 
   if (OPT.json) {
-    process.stdout.write(
-      JSON.stringify(
-        SECTIONS.map((s) => ({ title: s.title, lines: s.lines })),
-        null,
-        2
-      ) + "\n"
-    );
+    process.stdout.write(JSON.stringify(SECTIONS, null, 2) + "\n");
     const errors = SECTIONS.flatMap((s) => s.lines).filter((l) => l.level === "error").length;
     return errors > 0 ? 1 : 0;
   }
-
   render();
   return summarize();
 }
 
 try {
-  process.exitCode = main();
+  process.exitCode = await main();
 } catch (e) {
   process.stderr.write(`audit.mjs 自身异常：${e?.stack || e}\n`);
   process.exitCode = 2;

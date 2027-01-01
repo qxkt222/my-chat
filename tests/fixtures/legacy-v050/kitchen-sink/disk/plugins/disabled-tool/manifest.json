@@ -1,0 +1,1 @@
+{"schemaVersion":2,"id":"disabled-tool","name":"停用工具","version":"0.1.0","category":"work","permissions":["storage"],"entry":"main.mjs"}

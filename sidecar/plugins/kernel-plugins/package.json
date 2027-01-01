@@ -1,0 +1,48 @@
+{
+  "name": "@mychat/kernel-plugins",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-plugins` — Remote namespace `plugins` (FC-04/FR-PLUG-1/2/3): v3 plugin install/update/uninstall/enable (ZIP validation, limits, path safety, engines, sha256 → v6\\files\\plugins\\<id>\\, staging/trash/rollback), registry mychat_plugins.plugins, v3 KV mychat_plugin_storage (1MB quota), audit ring mychat_plugin_audit, Host-half overlay fragment $DSH_HOME/plugins-overlay/<id>.yml → kernel.configChanged. Owner W6-C.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./pure": {
+      "default": "./lib/pure.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "yaml": "2.9.1",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts",
+        "src/service.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "plugins"
+      ],
+      "stub": false,
+      "owner": "W6-C",
+      "wave": "W6-C",
+      "implemented": true
+    }
+  }
+}

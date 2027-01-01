@@ -1,0 +1,5 @@
+# 合成 Host 半补丁（DSh cordis patch 行）
+- id: host-kv-probe
+  name: mychat-plugin-host-kv
+  config:
+    store: ext_hostkv_kv

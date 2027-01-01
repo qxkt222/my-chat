@@ -1,0 +1,38 @@
+{
+  "name": "@mychat/kernel-presets",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-presets` — Remote namespace `presets`: mychat_settings (regex_rules/model_wrappers/presets/tavern_assistant + generic plain settings), v6/files/presets/*.json files and DSH tokenMeter usage (00-FREEZE R14; owner W5-C).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "kernel": {
+      "namespaces": [
+        "presets"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W5-C",
+      "wave": "W5-C"
+    }
+  }
+}

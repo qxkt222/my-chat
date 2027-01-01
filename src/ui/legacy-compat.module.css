@@ -1,0 +1,41 @@
+/* legacy-compat 样式：旧 Button 变体在主控件基础上的补充（只用 token，无字面颜色/字号）。 */
+
+.danger {
+  border-color: transparent;
+  background-color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-label-on-color);
+}
+
+.accent {
+  border-color: var(--mc-brand-200);
+  background-color: var(--mc-brand-50);
+  color: var(--mc-brand-700);
+}
+
+.spinner {
+  display: inline-block;
+  width: calc(var(--sp-3) + var(--sp-1));
+  height: calc(var(--sp-3) + var(--sp-1));
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--mc-radius-pill);
+  animation: legacySpin 0.8s linear infinite;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes legacySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

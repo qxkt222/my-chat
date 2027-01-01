@@ -1,0 +1,1 @@
+{"id":"preset-1","name":"基础角色扮演","description":"带宏占位符的主提示词","template":"你是 {{char}}，正在与 {{user}} 对话。\n{{description}}\n{{personality}}","is_preset":true,"created_at":"2026-01-01T00:00:00.000Z","enabled":true,"group":"包A","order":2}

@@ -1,27 +1,32 @@
-// games/ui/KeymapEditor.tsx — 键位映射编辑（契约 docs/games-contract.md §4 / §8.3）
+// games/ui/KeymapEditor.tsx — 键位映射编辑（契约 docs/games-contract.md §4 / §8.3；0.6.0 W7-B 适配）
 //
 // 列出 meta.controls 的动作与当前有效键位；点击「改键」进入录制态：
 // 下一次 keydown（忽略纯修饰键）即设为该动作的新键位，Esc 取消录制。
 // 录制监听挂在 window 捕获阶段并 stopImmediatePropagation，避免游戏容器收到。
+// 0.6.0：键位读写/文案经注入的 `services`（GameShellServices），不再 import 旧 store / i18n。
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatKeyLabel, mergeKeymap, normalizeKey } from "@/games/keymap";
-import { useGamesStore } from "@/stores/useGamesStore";
 import type { GameMeta } from "@/games/types";
-import { Button } from "@/components/ui/Button";
-import { useT } from "@/lib/i18n";
+import { Button } from "@/ui/legacy-compat";
+import type { GameShellServices } from "./services";
 
 export interface KeymapEditorProps {
   meta: GameMeta;
   gameId: string;
+  services: GameShellServices;
   onClose: () => void;
 }
 
 const MODIFIER_KEYS = ["Shift", "Control", "Alt", "Meta"];
 
-export function KeymapEditor({ meta, gameId, onClose }: KeymapEditorProps) {
-  const t = useT();
-  const keybinds = useGamesStore((s) => s.keybinds[gameId]);
+export function KeymapEditor({ meta, gameId, services, onClose }: KeymapEditorProps) {
+  const t = services.t;
+  const keybinds = useSyncExternalStore(
+    services.subscribe,
+    () => services.getKeybinds(gameId),
+    () => services.getKeybinds(gameId)
+  );
   const [recording, setRecording] = useState<string | null>(null);
   const actions = Object.keys(meta.controls);
   const effective = mergeKeymap(meta.controls, keybinds);
@@ -37,15 +42,15 @@ export function KeymapEditor({ meta, gameId, onClose }: KeymapEditorProps) {
         setRecording(null);
         return;
       }
-      useGamesStore.getState().setKeybind(gameId, recording, [normalizeKey(e.key)]);
+      services.setKeybind(gameId, recording, [normalizeKey(e.key)]);
       setRecording(null);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [recording, gameId]);
+  }, [recording, gameId, services]);
 
   const resetAll = (): void => {
-    useGamesStore.getState().resetKeybinds(gameId);
+    services.resetKeybinds(gameId);
     setRecording(null);
   };
 

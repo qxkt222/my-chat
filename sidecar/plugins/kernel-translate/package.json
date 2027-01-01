@@ -1,0 +1,47 @@
+{
+  "name": "@mychat/kernel-translate",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-translate` — Remote namespace `translate`: Google/DeepL/LibreTranslate (vault-backed) + local-llama/auxiliary via DSH llm; chunking, retry/backoff and bounded concurrency (owner W5-F).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./pure": {
+      "default": "./lib/pure.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "translate"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W5-F",
+      "wave": "W5-F"
+    }
+  }
+}

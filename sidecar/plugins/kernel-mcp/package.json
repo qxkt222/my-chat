@@ -1,0 +1,44 @@
+{
+  "name": "@mychat/kernel-mcp",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-mcp` — Remote namespace `mcpPolicy` (R24: tools/pre-execute allow/ask/deny policy + grants + audit ring + lite→tools.restrict + overlay config bridge + mcpManager passthrough). Owner W5-D.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./pure": {
+      "default": "./lib/pure.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/pure.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "mcpPolicy"
+      ],
+      "stub": false,
+      "owner": "W5-D",
+      "wave": "W5-D"
+    }
+  }
+}

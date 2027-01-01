@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.wrap-up",
+  "name": "Wrap Up",
+  "version": "1.0.0",
+  "description": "合成 legacy v1 声明式插件：命令 + 输入变换 + 输出变换",
+  "author": "W8-H fixtures",
+  "commands": [
+    { "name": "wrap", "description": "把内容包进标记", "template": "[[wrap args={{args}}]]\n{{lastUserMessage}}" }
+  ],
+  "prompts": [
+    { "id": "polish", "label": "润色", "template": "请润色以下内容：\n\n" }
+  ],
+  "transforms": [
+    { "id": "strip-signature", "pattern": "\\n--\\s*sent from my chat\\s*$", "replacement": "", "stage": "input" },
+    { "id": "censor-word", "pattern": "秘密基地", "replacement": "某地", "stage": "output" }
+  ],
+  "http": [
+    { "id": "ping-api", "method": "GET", "urlTemplate": "https://api.example.com/ping?q={{q}}", "headers": { "Accept": "application/json" } }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.notes-reader",
+  "name": "Notes Reader",
+  "version": "1.0.0",
+  "description": "合成 v3 UI 半夹具：只读 notes 命名空间并可使用插件 KV 存储",
+  "author": "W8-H fixtures",
+  "engines": { "mychat": ">=0.6.0 <0.7.0" },
+  "permissions": ["kernel:notes.read", "storage:kv", "ui:notify"],
+  "ui": {
+    "entry": "ui/index.js",
+    "contributes": {
+      "panels": [{ "id": "notes-reader-panel", "labelKey": "notes-reader" }],
+      "commands": [{ "id": "notes-reader-refresh", "title": "Refresh notes count" }],
+      "palette": true
+    }
+  }
+}

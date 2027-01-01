@@ -1,5 +1,5 @@
 {
-  "//": "严格度说明（2026-09-25 最严健康度审查）：noPropertyAccessFromIndexSignature(TS4111) 经探针实测会报 163 处，全部是索引签名下的 obj.k 写法；本项目持久化层大量按动态 key 读配置/预设，改成 obj[k] 是零类型收益的机械改写，故不启用并在闸门文档中如实记录为「未启用」而非「全绿」。",
+  "//": "严格度说明（2026-09-25 最严健康度审查）：noPropertyAccessFromIndexSignature(TS4111) 经探针实测会报 163 处，全部是索引签名下的 obj.k 写法；本项目持久化层大量按动态 key 读配置/预设，改成 obj[k] 是零类型收益的机械改写，故不启用并在闸门文档中如实记录为「未启用」而非「全绿」。0.6.0：exclude 列出的是 W3-0 保留搬迁、但尚未接上新宿主/新内核的旧壳遗留文件（见 reports/W3-0-scaffold.md「待接线清单」）；对应 owner 完成接线后从 exclude 移除即可重新纳入类型检查。",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -30,5 +30,20 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/lib/emotion.ts",
+    "src/lib/summarize.ts",
+    "src/lib/baseline.ts",
+    "src/lib/budget-warning.ts",
+    "src/lib/category-shell.ts",
+    "src/lib/model-picker.ts",
+    "src/lib/ocr.ts",
+    "src/lib/perf.ts",
+    "src/lib/plugin-mode.ts",
+    "src/lib/reports.ts",
+    "src/lib/updater.ts"
+  ]
 }

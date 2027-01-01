@@ -1,0 +1,45 @@
+{
+  "name": "@mychat/kernel-ext-api",
+  "version": "0.6.0",
+  "private": true,
+  "description": "my-chat kernel plugin `@mychat/kernel-ext-api` — Remote namespace `extTokens` + the opt-in loopback external API `/ext/v1` (node:http on 127.0.0.1:<extPort>, Bearer mcx_ tokens stored as sha256, scopes read|write|chat|admin, 60 req/min, 10 MB bodies, SSE runs, /events WS, openapi.json). Owns domain `mychat_ext`.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "dsh": "0.4.0-rc.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.2",
+    "zod": "4.6.6"
+  },
+  "mychat": {
+    "build": {
+      "entries": [
+        "src/core.ts",
+        "src/server.ts",
+        "src/backend.ts"
+      ]
+    },
+    "kernel": {
+      "namespaces": [
+        "extTokens"
+      ],
+      "stub": false,
+      "implemented": true,
+      "owner": "W6-B",
+      "wave": "W6-B"
+    }
+  }
+}

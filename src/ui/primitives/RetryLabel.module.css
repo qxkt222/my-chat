@@ -1,0 +1,14 @@
+/* Ported from @deepseek-ai/dsh-client-ui-primitives@0.4.0-rc.2 (MIT, Copyright (c) 2026 DeepSeek) — see src/ui/primitives/LICENSE.
+ * Local changes: import specifiers without .ts/.tsx extensions; otherwise verbatim. */
+.retry {
+  display: grid;
+  place-items: center;
+}
+
+.retry > * {
+  grid-area: 1 / 1;
+}
+
+.retry > span:first-child[aria-hidden="true"] {
+  visibility: hidden;
+}

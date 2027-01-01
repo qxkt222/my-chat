@@ -1,0 +1,1403 @@
+{
+  "phase": "fresh-profile",
+  "startedAt": "2027-01-01T12:51:00.086Z",
+  "exe": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\my-chat.exe",
+  "sandbox": "D:\\AgentSandbox\\w10b-install\\sandbox\\fresh",
+  "port": 9531,
+  "pid": 37324,
+  "cdpTargetAtMs": 659,
+  "target": {
+    "title": "about:blank",
+    "url": "http://tauri.localhost/"
+  },
+  "boot": {
+    "ready": true,
+    "cdpTargetAtMs": 659,
+    "coldStartReadyMs": 4225,
+    "readyAfterCdpMs": 3566,
+    "overlaySeenDuringBoot": false,
+    "pillStatesSeen": [
+      "starting",
+      "ready"
+    ],
+    "pillLast": "ready",
+    "page": {
+      "pill": "ready",
+      "ov": false,
+      "rs": "complete",
+      "title": "My Chat",
+      "hash": ""
+    },
+    "screenshot": {
+      "file": "screens/fresh-ready.png",
+      "w": 1280,
+      "h": 840,
+      "bytes": 34377
+    },
+    "pageAfter4s": {
+      "href": "http://tauri.localhost/",
+      "hash": "",
+      "title": "My Chat",
+      "ov": false,
+      "bodyText": "MC\n我的 AI 助手\n工作\n娱乐\n按空间变气质\n工作\n›\n工作台\n搜索或跳转 (Ctrl+K)\n未选择模型\n检查器\n就绪\n通知\n概览\n工作台\n工作\n对话\nCtrl+1\n团队\nCtrl+2\n翻译\nCtrl+3\n绘图\nCtrl+4\n效率\n笔记\n日程待办\n代码终端\n阅读订阅\n资源\n知识库\n技能\n记忆\n工具\nMCP\n插件\n预设\n系统\n模型与服务商\nCtrl+7\n设置\nCtrl+,\n命令面板\nCtrl+K\n设置\n收起侧栏 (Ctrl+B)\n工作台\n\n继续上次的工作，或看看今天有什么\n\n刷新\n继续上次\n还没有对话\n\n开始一次新对话，记录你的想法\n\n新建对话\n运行中任务\n没有运行中的任务\n\n有会话、后台作业或工作流运行时，会显示在这里\n\n今日日程\n今天没有日程\n\n在日程待办里添加带时间的任务或提醒\n\n打开日程待办\n最近笔记\n欢迎使用 my-chat 笔记\n欢迎使用 my chat 笔记 用 Markdown 书写，支持 双链 与反向链接。 右侧「AI 动作」可以续写、改写、摘要、翻译、提取待办或问答；结果会产生一条可恢复的修订记录。 通过导入 / 导出与 .md 文件互通。 试着链接到 欢迎… · 20:51\n置顶\n伙伴问候\n还没有 AI 伙伴\n\n创建一位伙伴，让它每天陪你聊聊\n\n去创建伙伴\n最近团队\n还没有团队\n\n把多个代理组成团队，分工完成目标\n\n新建团队\n快捷新建\n新建对话\n新建笔记\n新",
+      "panelHosts": [
+        "dashboard"
+      ]
+    }
+  },
+  "procsAtReady": [
+    {
+      "pid": 37324,
+      "name": "my-chat.exe",
+      "ppid": 6908,
+      "wsMB": 34.5,
+      "privMB": 8.4,
+      "exe": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\my-chat.exe",
+      "cmd": "\"D:\\AgentSandbox\\w10b-install\\My Chat Test\\my-chat.exe\""
+    },
+    {
+      "pid": 6820,
+      "name": "msedgewebview2.exe",
+      "ppid": 37324,
+      "wsMB": 114.2,
+      "privMB": 32.8,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=my-chat.exe --webview-exe-version=0.6.0 --user-data-dir=\"D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\"
+    },
+    {
+      "pid": 7216,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 10.8,
+      "privMB": 2.7,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\wv2\\EBWebView /prefetch:4 /pfhostedapp:f2aaa2032c5dca3646a1946890"
+    },
+    {
+      "pid": 32896,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 109.8,
+      "privMB": 155.1,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\wv2\\EBWebView\" --webview-ex"
+    },
+    {
+      "pid": 32280,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 42.6,
+      "privMB": 12.6,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"D:\\AgentSand"
+    },
+    {
+      "pid": 35136,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 21.7,
+      "privMB": 7.5,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"D:\\AgentS"
+    },
+    {
+      "pid": 29652,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 97.1,
+      "privMB": 52.6,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\wv2\\EBWebView\" --webview-exe-name=my-chat.exe --webview-e"
+    },
+    {
+      "pid": 7332,
+      "name": "node.exe",
+      "ppid": 37324,
+      "wsMB": 286.7,
+      "privMB": 296.8,
+      "exe": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\resources\\kernel\\node\\node.exe",
+      "cmd": "\"\\\\?\\D:\\AgentSandbox\\w10b-install\\My Chat Test\\resources\\kernel\\node\\node.exe\" \"\\\\?\\D:\\AgentSandbox\\w10b-install\\My Chat Test\\resources\\kernel\\app\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js\" --profile mychat"
+    },
+    {
+      "pid": 30304,
+      "name": "powershell.exe",
+      "ppid": 6908,
+      "wsMB": 81.6,
+      "privMB": 60.4,
+      "exe": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "cmd": "powershell.exe -NoProfile -Command \"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $p = Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*w10b-install*') -or ($_.ExecutablePath -like '*w10b-install*') } | Select-Objec"
+    }
+  ],
+  "procsAfter4s": [
+    {
+      "pid": 37324,
+      "name": "my-chat.exe",
+      "ppid": 6908,
+      "wsMB": 34.5,
+      "privMB": 8.4,
+      "exe": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\my-chat.exe",
+      "cmd": "\"D:\\AgentSandbox\\w10b-install\\My Chat Test\\my-chat.exe\""
+    },
+    {
+      "pid": 6820,
+      "name": "msedgewebview2.exe",
+      "ppid": 37324,
+      "wsMB": 114.4,
+      "privMB": 32.9,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=my-chat.exe --webview-exe-version=0.6.0 --user-data-dir=\"D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\"
+    },
+    {
+      "pid": 7216,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 10.8,
+      "privMB": 2.7,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\wv2\\EBWebView /prefetch:4 /pfhostedapp:f2aaa2032c5dca3646a1946890"
+    },
+    {
+      "pid": 32896,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 108.8,
+      "privMB": 139.4,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\wv2\\EBWebView\" --webview-ex"
+    },
+    {
+      "pid": 32280,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 42.8,
+      "privMB": 12.6,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"D:\\AgentSand"
+    },
+    {
+      "pid": 35136,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 21.8,
+      "privMB": 7.5,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"D:\\AgentS"
+    },
+    {
+      "pid": 29652,
+      "name": "msedgewebview2.exe",
+      "ppid": 6820,
+      "wsMB": 97.1,
+      "privMB": 52.6,
+      "exe": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+      "cmd": "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\wv2\\EBWebView\" --webview-exe-name=my-chat.exe --webview-e"
+    },
+    {
+      "pid": 7332,
+      "name": "node.exe",
+      "ppid": 37324,
+      "wsMB": 288.9,
+      "privMB": 298,
+      "exe": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\resources\\kernel\\node\\node.exe",
+      "cmd": "\"\\\\?\\D:\\AgentSandbox\\w10b-install\\My Chat Test\\resources\\kernel\\node\\node.exe\" \"\\\\?\\D:\\AgentSandbox\\w10b-install\\My Chat Test\\resources\\kernel\\app\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js\" --profile mychat"
+    },
+    {
+      "pid": 26072,
+      "name": "powershell.exe",
+      "ppid": 6908,
+      "wsMB": 81.6,
+      "privMB": 60.5,
+      "exe": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "cmd": "powershell.exe -NoProfile -Command \"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $p = Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*w10b-install*') -or ($_.ExecutablePath -like '*w10b-install*') } | Select-Objec"
+    }
+  ],
+  "tempDirs": {
+    "appdata_com_my_chat": [
+      "v6/",
+      "v6/dsh-home/",
+      "v6/files/",
+      "v6/logs/",
+      "v6/migration/",
+      "v6/reports/",
+      "v6/secrets/",
+      "v6/updates/",
+      "v6/workspace/"
+    ],
+    "localappdata": [
+      "node-addon-native-custom-loader/",
+      "node-addon-native-custom-loader/native-cache/",
+      "node-addon-native-custom-loader/native-cache/node-addon-require-builtin-win32-x64-msvc/"
+    ],
+    "wv2Top": [
+      "EBWebView/"
+    ]
+  },
+  "panels": {
+    "total": 27,
+    "okCount": 27,
+    "errorCount": 0,
+    "missingCount": 0,
+    "items": [
+      {
+        "id": "dashboard",
+        "loadMs": 19,
+        "settled": {
+          "host": true,
+          "hostId": "dashboard",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/dashboard",
+          "host": true,
+          "hostId": "dashboard",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 400,
+          "textHead": "工作台\n\n继续上次的工作，或看看今天有什么\n\n刷新\n继续上次\n还没有对话\n\n开始一次新对话，记录你的想法\n\n新建对话\n运行中任务\n没有运行中的任务\n\n有会话、后台作业或工作流运行时",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-dashboard"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 651
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-dashboard.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 34377
+        }
+      },
+      {
+        "id": "chat",
+        "loadMs": 372,
+        "settled": {
+          "host": true,
+          "hostId": "chat",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/chat",
+          "host": true,
+          "hostId": "chat",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 258,
+          "textHead": "新建对话\n全部项目\n未分组\n显示归档\n\n没有匹配的会话\n\n共 0 个会话\n\n新对话\n空闲\n智能体预设\nmychat-work\nchat\nmychat-code\nmychat-tav",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-chat"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 512
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-chat.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 31551
+        }
+      },
+      {
+        "id": "team",
+        "loadMs": 345,
+        "settled": {
+          "host": true,
+          "hostId": "team",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/team",
+          "host": true,
+          "hostId": "team",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 173,
+          "textHead": "代理团队\n\n团队 = 目标 + 成员 + 任务；成员是 subagent，任务在共享任务板上\n\n团队\n运行台\n旧团队\n新建团队\n刷新\n\n共 0 个\n\n还没有代理团队\n\n新建一个团队",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-team"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 427
+        },
+        "ok": true
+      },
+      {
+        "id": "translate",
+        "loadMs": 335,
+        "settled": {
+          "host": true,
+          "hostId": "translate",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/translate",
+          "host": true,
+          "hostId": "translate",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 184,
+          "textHead": "翻译\n\n双栏翻译工作区 · 分块、并发与重试由内核翻译引擎完成\n\n翻译引擎\nGoogle 翻译\nDeepL\nLibreTranslate\n本地模型\n辅助模型\n目标语言\n中文\nEng",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-translate"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 438
+        },
+        "ok": true
+      },
+      {
+        "id": "draw",
+        "loadMs": 346,
+        "settled": {
+          "host": true,
+          "hostId": "draw",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/draw",
+          "host": true,
+          "hostId": "draw",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 306,
+          "textHead": "绘图\nAI 绘图工作区\n提示词\n反向提示词\n生成参数\n尺寸\n512x512\n768x768\n1024x1024\n1024x1536\n1536x1024\n步数\nCFG\n种子\n采样器\n",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-draw"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 561
+        },
+        "ok": true
+      },
+      {
+        "id": "notes",
+        "loadMs": 369,
+        "settled": {
+          "host": true,
+          "hostId": "notes",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/notes",
+          "host": true,
+          "hostId": "notes",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 879,
+          "textHead": "笔记\n\n本地 Markdown 笔记、双向链接与 AI 写作\n\n新建笔记\n每日笔记\n导入 .md\n导出 .md\n刷新\n文件夹\n+ 文件夹\n全部笔记\n置顶\n收藏\n\n还没有文件夹\n\n标",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-notes"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 1134
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-notes.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 54815
+        }
+      },
+      {
+        "id": "todo",
+        "loadMs": 390,
+        "settled": {
+          "host": true,
+          "hostId": "todo",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/todo",
+          "host": true,
+          "hostId": "todo",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 189,
+          "textHead": "日程待办\n待办、日程与自动化工作流\n待办\n自动化\n添加\n支持 今天/明天/后天/周X/下周X/YYYY-MM-DD 与 HH:mm；无日期进收件箱\n智能列表\n收件箱\n0\n今天\n0\n",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-todo"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 445
+        },
+        "ok": true
+      },
+      {
+        "id": "code",
+        "loadMs": 355,
+        "settled": {
+          "host": true,
+          "hostId": "code",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/code",
+          "host": true,
+          "hostId": "code",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 334,
+          "textHead": "默认工作区\n权限预设\nread-only\nworkspace-write\ndanger-full-access\n运行\n工作区\n默认工作区 · 本地\n添加\n浏览…\n文件\n快速打开\n刷",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-code"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 591
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-code.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 36409
+        }
+      },
+      {
+        "id": "rss",
+        "loadMs": 353,
+        "settled": {
+          "host": true,
+          "hostId": "rss",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/rss",
+          "host": true,
+          "hostId": "rss",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 238,
+          "textHead": "阅读\n\nRSS / Atom 订阅、稍后读与 AI 摘要\n\nAI 生成摘要\n生成今日摘要\n刷新全部\n筛选\n全部\n0\n未读\n0\n收藏\n0\n稍后读\n0\n订阅源\n导入 OPML\n导出 O",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-rss"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 495
+        },
+        "ok": true
+      },
+      {
+        "id": "knowledge",
+        "loadMs": 330,
+        "settled": {
+          "host": true,
+          "hostId": "knowledge",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/knowledge",
+          "host": true,
+          "hostId": "knowledge",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 132,
+          "textHead": "知识库\n\n知识库管理、文档索引、检索调试与会话挂载\n\n知识库\n检索调试\n会话挂载\n知识库\n0\n文档\n0\n分块\n0\n已嵌入\n0\n向量来源\n无\n知识库列表\n0 个知识库\n新建知识库\n还",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-knowledge"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 387
+        },
+        "ok": true
+      },
+      {
+        "id": "skills",
+        "loadMs": 327,
+        "settled": {
+          "host": true,
+          "hostId": "skills",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/skills",
+          "host": true,
+          "hostId": "skills",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 140,
+          "textHead": "技能\n\n可复用的系统提示词与能力绑定（skillStore 域 + SKILL.md 投影）\n\n刷新\n技能库\nDSH 原生目录\n新建技能\n共 0 个技能\n重新生成投影\n还没有技能\n",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-skills"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 395
+        },
+        "ok": true
+      },
+      {
+        "id": "memory",
+        "loadMs": 325,
+        "settled": {
+          "host": true,
+          "hostId": "memory",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/memory",
+          "host": true,
+          "hostId": "memory",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 210,
+          "textHead": "记忆\n\n长期记忆的增删改查、标签与权重、检索预览与记忆图谱\n\n记忆库\n检索预览\n记忆图谱\n共 0 条记忆\n0\n已启用 0\n0\n已停用 0\n0\n0 个标签\n0\n新建记忆\n刷新\n还没有",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-memory"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 465
+        },
+        "ok": true
+      },
+      {
+        "id": "mcp",
+        "loadMs": 324,
+        "settled": {
+          "host": true,
+          "hostId": "mcp",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/mcp",
+          "host": true,
+          "hostId": "mcp",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 133,
+          "textHead": "MCP 服务器\n\n管理 MCP 服务器、工具策略、授权、对话白名单与调用审计\n\n刷新\n服务器\n工具与策略\n授权\n对话白名单\n审计\n共 0 台服务器\n添加服务器\n还没有 MCP 服务",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-mcp"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 389
+        },
+        "ok": true
+      },
+      {
+        "id": "plugins",
+        "loadMs": 327,
+        "settled": {
+          "host": true,
+          "hostId": "plugins",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/plugins",
+          "host": true,
+          "hostId": "plugins",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 1142,
+          "textHead": "插件中心\n\n管理已安装插件、插件市场、旧格式插件与用户脚本\n\n已安装\n市场\n旧格式\n脚本\n开发者\n从文件安装 v3 插件\n刷新\n共 0 项\n还没有安装插件\n\n从文件安装 v3 插件",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-plugins"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 1396
+        },
+        "ok": true
+      },
+      {
+        "id": "presets",
+        "loadMs": 324,
+        "settled": {
+          "host": true,
+          "hostId": "presets",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/presets",
+          "host": true,
+          "hostId": "presets",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 89,
+          "textHead": "预设\n\n提示词预设、正则规则与用量统计\n\n提示词\n正则\n用量\n共 0 个文件\n刷新\n新建\n导入\n还没有提示词预设\n\n新建一条预设，或粘贴 / 导入酒馆预设 JSON\n\n新建\n导入",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-presets"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 343
+        },
+        "ok": true
+      },
+      {
+        "id": "models",
+        "loadMs": 332,
+        "settled": {
+          "host": true,
+          "hostId": "models",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/models",
+          "host": true,
+          "hostId": "models",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 1601,
+          "textHead": "模型与服务商\n\n配置模型路由、默认模型、辅助模型、本地运行时与重试策略\n\n提供商\n模型\n辅助模型\n本地运行时\n重试与超时\n刷新\n导入旧模型配置\n新建自定义提供商\n官方\nOpenAI",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-models"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 1860
+        },
+        "ok": true
+      },
+      {
+        "id": "settings",
+        "loadMs": 336,
+        "settled": {
+          "host": true,
+          "hostId": "settings",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/settings",
+          "host": true,
+          "hostId": "settings",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 215,
+          "textHead": "设置\n\n外观、生成、内核与安全、数据与迁移、语音、快捷键、外部接口、关于与诊断\n\n外观\n生成\n内核与安全\n数据与迁移\n语音\n快捷键\n外部接口\n关于\n诊断\n\n主题、强调色、字号、界面",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-settings"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 468
+        },
+        "ok": true
+      },
+      {
+        "id": "roleplay",
+        "loadMs": 320,
+        "settled": {
+          "host": true,
+          "hostId": "roleplay",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/roleplay",
+          "host": true,
+          "hostId": "roleplay",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 100,
+          "textHead": "角色扮演\n新对话\n新建群聊\n\n还没有角色扮演会话，点「新对话」选一张角色卡开始\n\n当前 Persona：未设置\nPersona\n角色扮演\n\n选一张角色卡，开始沉浸式对话；也可以创建",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-roleplay"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 300
+        },
+        "ok": true
+      },
+      {
+        "id": "simulate",
+        "loadMs": 332,
+        "settled": {
+          "host": true,
+          "hostId": "simulate",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/simulate",
+          "host": true,
+          "hostId": "simulate",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 86,
+          "textHead": "推演\n回合推演、世界状态与时间线\n推演\n新建推演\n\n还没有推演会话\n点「新建推演」开始世界演化\n\n欢迎来到推演室\n\n新建一次推演，或从左侧选择一个已有推演开始。\n\n新建推演",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-simulate"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 284
+        },
+        "ok": true
+      },
+      {
+        "id": "search",
+        "loadMs": 326,
+        "settled": {
+          "host": true,
+          "hostId": "search",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/search",
+          "host": true,
+          "hostId": "search",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 215,
+          "textHead": "搜索\n\n17 家服务商聚合搜索、一键跳转与 AI 摘要\n\n搜索\n设置\n搜索模式\n内嵌聚合\n跳转式\n服务商\n智谱\n元宝\nStepFun\nDeepSeek\n博查\nTavily\nExa\n",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-search"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 414
+        },
+        "ok": true
+      },
+      {
+        "id": "games",
+        "loadMs": 329,
+        "settled": {
+          "host": true,
+          "hostId": "games",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/games",
+          "host": true,
+          "hostId": "games",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 1399,
+          "textHead": "小游戏\n\n经典小游戏，全部原生运行 · 34 款\n\n游玩窗口\n应用内占满\n独立窗口\n导入游戏\n重新扫描\n全部\n街机\n益智\n棋类\n文字\n纸牌\n休闲\n贪吃蛇\n街机\n\n控制小蛇吃食物变长",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-games"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 1599
+        },
+        "ok": true
+      },
+      {
+        "id": "music",
+        "loadMs": 325,
+        "settled": {
+          "host": true,
+          "hostId": "music",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/music",
+          "host": true,
+          "hostId": "music",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 112,
+          "textHead": "音乐\n本地音乐库与播客\n还没有音乐\n\n添加音乐文件夹后扫描本地歌曲（mp3 / flac / wav / ogg / m4a）\n\n添加音乐文件夹\n扫描文件夹\n\n宿主暂无目录选择器，",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-music"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 313
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-music.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 24372
+        }
+      },
+      {
+        "id": "video",
+        "loadMs": 316,
+        "settled": {
+          "host": true,
+          "hostId": "video",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/video",
+          "host": true,
+          "hostId": "video",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 109,
+          "textHead": "视频\n本地视频库与播放器\n还没有视频\n\n添加视频文件或扫描文件夹，建立本地海报墙（mp4 / webm / mkv / mov）\n\n添加视频\n扫描文件夹\n宿主暂无目录选择器，请粘贴",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-video"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 310
+        },
+        "ok": true
+      },
+      {
+        "id": "gallery",
+        "loadMs": 327,
+        "settled": {
+          "host": true,
+          "hostId": "gallery",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/gallery",
+          "host": true,
+          "hostId": "gallery",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 154,
+          "textHead": "图库相册\nAI 绘图、导入与截帧的统一图像库\n搜索\n排序\n创建时间\n添加时间\n文件大小\n导入图片…\n刷新\n资料库\n时间线\n收藏\n回收站\n来源\nAI 绘图\n导入\n截帧\n头像\n相册\n\n",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-gallery"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 354
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-gallery.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 27853
+        }
+      },
+      {
+        "id": "companion",
+        "loadMs": 319,
+        "settled": {
+          "host": true,
+          "hostId": "companion",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/companion",
+          "host": true,
+          "hostId": "companion",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 174,
+          "textHead": "认识一位新伙伴\n\n从角色卡挑选一位熟悉的角色，或亲手写下名字、性格与说话风格——TA 会记得你，也会有自己的小情绪。\n\n从角色卡选择\n新建伙伴\n名字\n头像路径（可选）\n性格 / 人",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-companion"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 375
+        },
+        "ok": true,
+        "shot": {
+          "file": "screens/panel-companion.png",
+          "w": 1280,
+          "h": 840,
+          "bytes": 31982
+        }
+      },
+      {
+        "id": "characters",
+        "loadMs": 319,
+        "settled": {
+          "host": true,
+          "hostId": "characters",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/characters",
+          "host": true,
+          "hostId": "characters",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 105,
+          "textHead": "角色卡\n\n0 张角色卡\n\n导入\n新建角色\n角色卡\n我的角色\n暂无角色卡。导入酒馆角色卡或新建一个开始扮演。\n\n支持 .json（V1/V2/V3）与 .png（尾部嵌入 JSON ",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-characters"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 304
+        },
+        "ok": true
+      },
+      {
+        "id": "lorebook",
+        "loadMs": 323,
+        "settled": {
+          "host": true,
+          "hostId": "lorebook",
+          "root": true,
+          "loading": false,
+          "err": false,
+          "rerr": false
+        },
+        "s1": {
+          "hash": "#/lorebook",
+          "host": true,
+          "hostId": "lorebook",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootBox": [
+            1048,
+            768
+          ],
+          "textLen": 187,
+          "textHead": "世界书（Lorebook）\n\n支持酒馆世界书 JSON、角色卡内嵌世界书，以及角色卡 JSON（提取其内嵌世界书）\n\n导入\n主世界书\n0 条\n\n（尚无独立世界书，先导入）\n\n新建世",
+          "panelError": false,
+          "rootError": false,
+          "unavailable": false,
+          "loading": false,
+          "panelTestIds": [
+            "panel-lorebook"
+          ]
+        },
+        "late": {
+          "panelError": false,
+          "rootError": false,
+          "textLen": 386
+        },
+        "ok": true
+      }
+    ]
+  },
+  "license": {
+    "steps": {
+      "before": {
+        "hash": "#/settings?tab=about",
+        "aboutPage": true,
+        "version": "0.6.0",
+        "kernelVersion": "0.6.0",
+        "dshVersion": "0.4.0-rc.2",
+        "node": "v24.22.3",
+        "openBtn": true,
+        "openBtnText": "查看第三方许可",
+        "licenseSection": "第三方许可\n\n第三方组件许可见安装包内 THIRD_PARTY_NOTICES.txt（MIT / BSD / LGPL 等）。\n\n查看第三方许可"
+      },
+      "shotAbout": {
+        "file": "screens/about-before-license.png",
+        "w": 1280,
+        "h": 840,
+        "bytes": 29881
+      },
+      "clicked": true,
+      "modal": {
+        "pre": true,
+        "dialog": true,
+        "ariaModal": "true",
+        "dialogRole": "dialog",
+        "preLen": 407440,
+        "lines": 7141,
+        "first160": "================================================================================\nTHIRD-PARTY NOTICES — my-chat 0.6.0 kernel (DSH sidecar)\n======================",
+        "containsThirdPartyNotices": true,
+        "containsMyChatKernel": true,
+        "containsSidecarAppendix": true,
+        "scrollable": true,
+        "scrollHeight": 169594,
+        "clientHeight": 382,
+        "statusText": "",
+        "dialogText": "第三方许可\n\nTHIRD_PARTY_NOTICES.txt · 共 7140 行\n\n============================================================================="
+      },
+      "shotModal": {
+        "file": "screens/about-license-modal.png",
+        "w": 1280,
+        "h": 840,
+        "bytes": 37221
+      },
+      "afterEsc": {
+        "dialogStillOpen": false,
+        "preStill": false
+      },
+      "reopenClicked": true,
+      "reopened": {
+        "pre": true,
+        "closeBtn": true
+      },
+      "closeClicked": true,
+      "afterClose": {
+        "dialogStillOpen": false,
+        "preStill": false
+      }
+    },
+    "ok": true
+  },
+  "cdpConsoleTail": [],
+  "exit": {
+    "gracefulAttempted": true,
+    "browserCloseSent": true,
+    "afterGraceful": [
+      {
+        "name": "my-chat.exe",
+        "pid": 37324
+      },
+      {
+        "name": "node.exe",
+        "pid": 7332
+      },
+      {
+        "name": "powershell.exe",
+        "pid": 5340
+      }
+    ],
+    "forceKill": true,
+    "residual": [
+      {
+        "name": "powershell.exe",
+        "pid": 21600,
+        "cmd": "powershell.exe -NoProfile -Command \"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $p = Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*w10b-install*') -or ($_.ExecutablePath -like '*w10b-install*') } | Select-Objec"
+      }
+    ],
+    "residualCount": 1,
+    "childExitCode": 1,
+    "gracefulClosedApp": false
+  },
+  "kernelLogTail": "[1798807860] [gateway] 监听 127.0.0.1:33627；数据根 D:\\AgentSandbox\\w10b-install\\sandbox\\fresh\\appdata\\com.my-chat\\v6\n[1798807864] [supervisor] 内核就绪 generation=1 port=17186 version=0.4.0-rc.2\n",
+  "finishedAt": "2027-01-01T12:54:20.959Z"
+}

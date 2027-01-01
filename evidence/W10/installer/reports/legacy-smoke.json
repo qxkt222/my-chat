@@ -1,0 +1,227 @@
+{
+  "phase": "synthetic-legacy-old-root",
+  "startedAt": "2027-01-01T12:54:57.559Z",
+  "exe": "D:\\AgentSandbox\\w10b-install\\My Chat Test\\my-chat.exe",
+  "sandbox": "D:\\AgentSandbox\\w10b-install\\sandbox\\legacy",
+  "port": 9532,
+  "oldRoot": "D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat",
+  "newRoot": "D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat\\v6",
+  "seed": {
+    "exe": "D:\\1233344\\二\\my-chat\\src-tauri\\target\\debug\\deps\\my_chat_lib-45bb72d040a7ac93.exe",
+    "ms": 72,
+    "ok": true,
+    "line": "{\"command\":\"seed_sled\",\"ok\":true,\"result\":{\"sledDir\":\"D:\\\\AgentSandbox\\\\w10b-install\\\\sandbox\\\\legacy\\\\appdata\\\\com.my-chat\\\\sled_db\",\"total\":7,\"trees\":{\"conversations\":1,\"db_meta\":1,\"messages\":2,\"models\":1,\"settings\":2}}}"
+  },
+  "oldRootBaseline": {
+    "sha256": "5c82b689723b8463a3819206b059287bea5b57492e8fd73fc334a0bf280a72e3",
+    "files": 4,
+    "bytes": 1762,
+    "topLevel": [
+      "adapters",
+      "app_mode.txt",
+      "characters",
+      "conversations",
+      "games",
+      "knowledge",
+      "plugins",
+      "presets",
+      "schema_version.txt",
+      "simulation",
+      "skills",
+      "sled_db",
+      "tavern"
+    ]
+  },
+  "oldRootTopAfterSeed": [
+    "adapters",
+    "app_mode.txt",
+    "characters",
+    "conversations",
+    "games",
+    "knowledge",
+    "plugins",
+    "presets",
+    "schema_version.txt",
+    "simulation",
+    "skills",
+    "sled_db",
+    "tavern"
+  ],
+  "pid": 34484,
+  "cdpTargetAtMs": 440,
+  "boot": {
+    "overlaySeen": true,
+    "firstOverlayAtMs": 1172,
+    "wizardAtMs": 1971,
+    "wizardState": {
+      "ov": true,
+      "wz": true,
+      "inv": true,
+      "start": true,
+      "startDisabled": false,
+      "startText": "开始迁移",
+      "pill": "starting",
+      "err": false,
+      "loading": false
+    },
+    "pillDuringWizard": "starting",
+    "cdpTargetAtMs": 440
+  },
+  "wizardDetail": {
+    "overlayRole": "dialog",
+    "overlayAriaModal": "true",
+    "overlayTextHead": "欢迎升级到 my-chat 0.6.0\n\n检测到 0.5.0 旧数据。迁移会把旧数据完整复制到 v6 目录，旧数据保持只读不变。\n\n旧数据盘点\n\n旧数据目录：D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat\n\n旧库：5 棵树，7 个键\n\n磁盘文件：1 个，6 B\n\n磁盘余量：可用 107 GB，需要 32.0 MB 空间充足\n\n迁移阶段：尚未开始\n\n进度\n\n等待开始…\n\n迁移报告摘要\n\n还没有迁移报告。\n\n开始迁移\n重试\n回看\n回滚\n进入应用\n\n依次导出旧库、收集文件、登记浏览器数据、转换并校验。",
+    "wizard": {
+      "text": "欢迎升级到 my-chat 0.6.0\n\n检测到 0.5.0 旧数据。迁移会把旧数据完整复制到 v6 目录，旧数据保持只读不变。\n\n旧数据盘点\n\n旧数据目录：D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat\n\n旧库：5 棵树，7 个键\n\n磁盘文件：1 个，6 B\n\n磁盘余量：可用 107 GB，需要 32.0 MB 空间充足\n\n迁移阶段：尚未开始\n\n进度\n\n等待开始…\n\n迁移报告摘要\n\n还没有迁移报告。\n\n开始迁移\n重试\n回看\n回滚\n进入应用\n\n依次导出旧库、收集文件、登记浏览器数据、转换并校验。",
+      "dataPhase": null,
+      "disabled": null
+    },
+    "inventory": {
+      "text": "旧数据盘点\n\n旧数据目录：D:\\AgentSandbox\\w10b-install\\sandbox\\legacy\\appdata\\com.my-chat\n\n旧库：5 棵树，7 个键\n\n磁盘文件：1 个，6 B\n\n磁盘余量：可用 107 GB，需要 32.0 MB 空间充足\n\n迁移阶段：尚未开始",
+      "dataPhase": null,
+      "disabled": null
+    },
+    "invSled": {
+      "text": "旧库：5 棵树，7 个键",
+      "dataPhase": null,
+      "disabled": null
+    },
+    "invFiles": {
+      "text": "磁盘文件：1 个，6 B",
+      "dataPhase": null,
+      "disabled": null
+    },
+    "invSpace": {
+      "text": "磁盘余量：可用 107 GB，需要 32.0 MB 空间充足",
+      "dataPhase": null,
+      "disabled": null
+    },
+    "preflightNotOk": null,
+    "error": null,
+    "phase": {
+      "text": "迁移阶段：尚未开始",
+      "dataPhase": "none",
+      "disabled": null
+    },
+    "start": {
+      "text": "开始迁移",
+      "disabled": false
+    },
+    "pill": "starting"
+  },
+  "oldRootAfterWizard": {
+    "sha256": "5c82b689723b8463a3819206b059287bea5b57492e8fd73fc334a0bf280a72e3",
+    "files": 4,
+    "bytes": 1762,
+    "topLevel": [
+      "adapters",
+      "app_mode.txt",
+      "characters",
+      "conversations",
+      "games",
+      "knowledge",
+      "plugins",
+      "presets",
+      "schema_version.txt",
+      "simulation",
+      "skills",
+      "sled_db",
+      "tavern",
+      "v6"
+    ]
+  },
+  "oldRootUnchangedAfterWizard": true,
+  "wizardScreenshot": {
+    "file": "screens/legacy-wizard-preflight.png",
+    "w": 1280,
+    "h": 840,
+    "bytes": 15896
+  },
+  "migration": {
+    "clicked": true,
+    "phases": [],
+    "phasesSeen": [
+      "none",
+      "complete"
+    ],
+    "final": {
+      "phase": "complete",
+      "stage": null,
+      "reportStatus": "通过",
+      "doneStatus": "complete",
+      "err": null,
+      "progress": {
+        "value": null,
+        "text": ""
+      }
+    },
+    "finalDetail": {
+      "phase": "迁移阶段：已完成",
+      "reportStatus": "通过",
+      "checks": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "overlayStill": true,
+      "pill": "starting"
+    },
+    "screenshot": {
+      "file": "screens/legacy-wizard-after-migrate.png",
+      "w": 1280,
+      "h": 840,
+      "bytes": 20004
+    },
+    "artifacts": {
+      "state.json": {
+        "phase": "complete",
+        "runId": "df1bf187-57e7-44d9-8921-8b7decead04b"
+      },
+      "report.json": {
+        "status": "complete",
+        "failures": [],
+        "checks": {
+          "d1": true,
+          "d2": true,
+          "d3": true,
+          "d4": true,
+          "d5": true,
+          "d6": true
+        },
+        "runId": "df1bf187-57e7-44d9-8921-8b7decead04b"
+      }
+    }
+  },
+  "oldRootAfter": {
+    "sha256": "5c82b689723b8463a3819206b059287bea5b57492e8fd73fc334a0bf280a72e3",
+    "files": 4,
+    "bytes": 1762,
+    "topLevel": [
+      "adapters",
+      "app_mode.txt",
+      "characters",
+      "conversations",
+      "games",
+      "knowledge",
+      "plugins",
+      "presets",
+      "schema_version.txt",
+      "simulation",
+      "skills",
+      "sled_db",
+      "tavern",
+      "v6"
+    ]
+  },
+  "oldRootUnchangedAfterAll": true,
+  "exit": {
+    "forceKill": true,
+    "residual": [],
+    "residualCount": 0,
+    "childExitCode": null
+  },
+  "finishedAt": "2027-01-01T12:55:06.046Z"
+}
