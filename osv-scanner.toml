@@ -1,0 +1,37 @@
+# OSV-Scanner 忽略清单（Security workflow 用 `--config=osv-scanner.toml` 加载）。
+# 只收「无法通过升级修复」的条目：优先升级依赖，升级不动的才登记在这里并写明原因与到期日。
+# 到期后条目自动失效，Security workflow 会重新报出来 —— 到期前复核（有修复版就升，不再需要就删）。
+
+# ── 依赖链上的未维护 crate（无已知可利用漏洞的修复版本；上游 crate 未维护）──
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0057" # fxhash — no longer maintained
+effectiveUntil = 2027-07-01
+reason = "sled 0.34.7 传递依赖（仅 legacy_migration 只读打开 v0.5.0 旧库）；sled 停更无替代，迁移模块不可替换存储"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0384" # instant — unmaintained
+effectiveUntil = 2027-07-01
+reason = "parking_lot 0.11 ← sled 0.34.7 传递依赖；同上，仅迁移路径使用"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0192" # ttf-parser — unmaintained
+effectiveUntil = 2027-07-01
+reason = "lopdf ← pdf-extract 传递依赖（知识库 PDF 文本提取）；上游未维护，暂无替代"
+
+# ── Linux 目标专用依赖（Tauri zbus）；Windows 发行版（NSIS/MSI）不包含 ──
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371" # zbus_names — unmaintained
+effectiveUntil = 2027-07-01
+reason = "Tauri 在 Linux 目标上的 zbus 依赖链；本项目只发布 Windows 安装包，Cargo.lock 因跨平台解析才出现"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370" # zvariant — unmaintained
+effectiveUntil = 2027-07-01
+reason = "Tauri 在 Linux 目标上的 zbus 依赖链；本项目只发布 Windows 安装包"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372" # zvariant_derive — unmaintained
+effectiveUntil = 2027-07-01
+reason = "Tauri 在 Linux 目标上的 zbus 依赖链；本项目只发布 Windows 安装包"

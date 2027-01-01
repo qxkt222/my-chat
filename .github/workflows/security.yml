@@ -4,8 +4,9 @@ name: Security
 # - OSV-Scanner：根 package-lock / sidecar/package-lock / src-tauri/Cargo.lock 对 osv.dev 漏洞库，
 #   SARIF 结果上传 Security → Code scanning。
 # - 生产依赖审计：npm audit --omit=dev（根包；devDependencies 只由 OSV 扫描报告）。
-# 当前依赖树有存量漏洞（根包全在 dev 依赖；sidecar 生产依赖 domutils 等；Cargo.lock 若干 RUSTSEC），
-# 所以 OSV 任务先只报告不阻断（fail-on-vuln: false）。清完存量后改成 true 即成为阻断门禁。
+# 存量漏洞已清（dependabot 升级 + zip 9 + sidecar domutils override + cargo update）；
+# 仅剩 6 条无法升级修复的 unmaintained advisory，登记在根目录 osv-scanner.toml（带原因 + 到期日 2027-07-01）。
+# fail-on-vuln: true 为阻断门禁：新出现的漏洞（或忽略条目到期后重新报出）会让本 workflow 失败。
 
 on:
   push:
@@ -27,10 +28,11 @@ jobs:
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.1
     with:
       scan-args: |-
+        --config=osv-scanner.toml
         --lockfile=package-lock.json
         --lockfile=sidecar/package-lock.json
         --lockfile=src-tauri/Cargo.lock
-      fail-on-vuln: false
+      fail-on-vuln: true
 
   npm-audit-prod:
     name: 生产依赖审计（npm audit --omit=dev，根包）
