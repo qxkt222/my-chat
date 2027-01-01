@@ -45,3 +45,9 @@ coverage/
 # 审查过程截图（临时产物，不入库）
 audit-shot-*.png
 b7-evidence/
+
+# ── vendored DSH 包完整入库（2027-01-02）──
+# 上面的 dist/ 与 node_modules/ 规则误伤了 sidecar/vendor 内的包文件；完整性校验
+# （sidecar/vendor-manifest.json 的 per-package integrity / bundleSha256）覆盖包内全部文件，
+# 缺任何 dist/ 或嵌套 node_modules/ 都会让干净 clone / CI 的 assemble-kernel 校验失败。
+!sidecar/vendor/**
